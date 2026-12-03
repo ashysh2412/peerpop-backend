@@ -24,61 +24,63 @@ export type CreatorRow = {
   total_count: number;
 };
 
-/** `viewer` is null when signed out, "me" on your own card, or how you're connected. */
+/**
+ * A creator as a big photo card: the face first (people pick collab partners by how they look on
+ * camera), with name, city and audience over the bottom of the photo, then niches and one action.
+ * `viewer` is null when signed out, "me" on your own card, or how you're connected.
+ */
 export function CreatorCard({ row, viewer }: { row: CreatorRow; viewer: ConnectionState | "me" | null }) {
-  const photo = avatarUrl(row.photo_path);
-  const followers = row.max_followers === null ? null : compactNumber(row.max_followers);
+  const url = avatarUrl(row.photo_path);
+  const audience =
+    row.max_followers === null ? null : `${compactNumber(row.max_followers)} ${row.max_followers_verified ? "subs" : "followers"}`;
+  const niches = row.niches.map((n) => labelFor(NICHES, n)).join(" · ");
   return (
-    <div className="group flex flex-col overflow-hidden rounded-3xl border border-line bg-card transition hover:-translate-y-0.5 hover:shadow-[0_12px_32px_-16px_color-mix(in_oklab,var(--brand)_40%,transparent)]">
-      <Link href={`/creators/${row.handle}`} className={`relative block aspect-[4/5] overflow-hidden ${photo ? "bg-sunken" : tintFor(row.handle)}`}>
-        {photo ? (
+    <div className="card flex flex-col overflow-hidden transition-shadow hover:shadow-[0_8px_24px_rgba(16,15,25,0.08)]">
+      <Link href={`/creators/${row.handle}`} className="group relative block aspect-[4/5] overflow-hidden">
+        {url ? (
           <Image
-            src={photo}
+            src={url}
             alt={row.display_name}
             fill
-            sizes="(min-width: 1024px) 280px, 50vw"
-            className="object-cover transition duration-500 group-hover:scale-105"
+            sizes="(min-width: 1280px) 300px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+            className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
         ) : (
-          <span className="flex h-full w-full items-center justify-center pb-10 text-7xl font-semibold text-ink/60">
-            {row.display_name.charAt(0).toUpperCase()}
+          <span className={`absolute inset-0 flex items-center justify-center ${tintFor(row.display_name)}`}>
+            <span className="-mt-8 text-5xl font-semibold text-ink/40 sm:text-7xl">{row.display_name.charAt(0).toUpperCase()}</span>
           </span>
         )}
-        <span
-          className={`absolute inset-x-0 bottom-0 px-3.5 pt-12 pb-3 ${photo ? "bg-gradient-to-t from-black/80 via-black/45 to-transparent text-white" : "text-ink"}`}
-        >
-          <span className="flex items-center gap-1 font-bold">
+        {/* Dark fade only over a photo; on the plain colour tile the text is dark instead. */}
+        {url && <span className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/75 via-black/30 to-transparent" />}
+        {row.open_to_collab && (
+          <span className="absolute top-2.5 left-2.5 rounded-full bg-card/95 px-2.5 py-1 text-xs font-semibold text-success shadow-sm">Open to collab</span>
+        )}
+        <span className={`absolute inset-x-0 bottom-0 flex flex-col gap-0.5 p-3 sm:p-4 ${url ? "text-white" : "text-ink"}`}>
+          <span className="flex items-center gap-1.5 text-base leading-tight font-semibold sm:text-lg">
             <span className="truncate">{row.display_name}</span>
-            {row.has_verified && <BadgeCheck size={16} className="shrink-0" aria-label="Verified YouTube channel" />}
+            {row.has_verified && <BadgeCheck size={17} className="shrink-0" aria-label="Verified YouTube channel" />}
           </span>
-          <span className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs ${photo ? "text-white/90" : "text-ink/70"}`}>
+          <span className={`flex flex-wrap items-center gap-x-3 text-xs sm:text-sm ${url ? "text-white/90" : "text-ink/70"}`}>
             {row.city_slug && (
               <span className="flex min-w-0 items-center gap-1">
-                <MapPin size={12} className="shrink-0" /> <span className="truncate">{labelFor(CITIES, row.city_slug)}</span>
+                <MapPin size={13} className="shrink-0" /> <span className="truncate">{labelFor(CITIES, row.city_slug)}</span>
               </span>
             )}
-            {followers && (
-              <span className="font-semibold whitespace-nowrap">
-                {followers} {row.max_followers_verified ? "subs" : "followers"}
-              </span>
-            )}
+            {audience && <span className="shrink-0 font-semibold">{audience}</span>}
           </span>
         </span>
-        {row.open_to_collab && (
-          <span className="absolute top-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-emerald-700 shadow-sm">Open to collab</span>
-        )}
       </Link>
-      <div className="flex flex-1 flex-col gap-3 p-3">
-        {row.niches.length > 0 && <p className="truncate text-xs font-medium text-muted">{row.niches.map((n) => labelFor(NICHES, n)).join(" · ")}</p>}
+      <div className="flex flex-1 flex-col gap-3 p-3 sm:p-4">
+        <p className="truncate text-sm text-muted">{niches || "Creator"}</p>
         <div className="mt-auto">
           {viewer === "me" ? (
             <Link href="/settings/profile" className="btn-secondary btn-sm w-full">
               Edit profile
             </Link>
           ) : viewer ? (
-            <ConnectPanel otherId={row.user_id} name={row.display_name} state={viewer} compact />
+            <ConnectPanel otherId={row.user_id} name={row.display_name} state={viewer} compact primary />
           ) : (
-            <Link href="/login?next=/creators" className="btn-secondary btn-sm w-full">
+            <Link href="/login?next=/creators" className="btn-primary btn-sm w-full">
               Sign in to connect
             </Link>
           )}

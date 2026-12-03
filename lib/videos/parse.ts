@@ -77,7 +77,7 @@ export function parseVideoUrl(input: string): ParsedVideo | null {
 
 /** The player address for videos that play inside Peerpop (Instagram opens on Instagram instead). */
 export function embedUrl(platform: VideoPlatform, externalId: string) {
-  if (platform === "youtube") return `https://www.youtube-nocookie.com/embed/${externalId}?autoplay=1`;
+  if (platform === "youtube") return `https://www.youtube-nocookie.com/embed/${externalId}?autoplay=1&rel=0&playsinline=1&modestbranding=1`;
   if (platform === "drive") return `https://drive.google.com/file/d/${externalId}/preview`;
   if (platform === "vimeo") {
     const [id, hash] = externalId.split("/");

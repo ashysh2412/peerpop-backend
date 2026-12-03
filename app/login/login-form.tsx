@@ -1,6 +1,7 @@
 "use client";
 
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Mail } from "lucide-react";
+import { EmptyIcon } from "@/components/empty-icon";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -122,7 +123,7 @@ function GoogleRedirectButton({ next, onError }: { next: string; onError: (m: st
     if (error) onError(friendly(error.message));
   }
   return (
-    <button type="button" onClick={go} className="btn-secondary h-12 w-full text-[15px]">
+    <button type="button" onClick={go} className="btn-secondary h-12 w-full text-base">
     <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden>
       <path
         fill="#FFC107"
@@ -254,12 +255,12 @@ export function LoginForm({ next }: { next: string }) {
     />
   );
   const submit = (label: string, busyLabel: string) => (
-    <button type="submit" disabled={busy} className="btn-primary mt-1 h-12 w-full text-[15px]">
+    <button type="submit" disabled={busy} className="btn-primary mt-1 h-12 w-full text-base">
       {busy ? busyLabel : label}
     </button>
   );
   const errorLine = error && (
-    <p role="alert" className="text-center text-sm text-red-600">
+    <p role="alert" className="text-center text-sm text-danger">
       {error}
     </p>
   );
@@ -287,7 +288,7 @@ export function LoginForm({ next }: { next: string }) {
   if (step.name === "code") {
     return (
       <form onSubmit={verify(step.reason)} className="flex flex-col gap-4 text-center">
-        <span className="text-4xl">📬</span>
+        <EmptyIcon icon={Mail} />
         <div>
           <p className="font-semibold">Check your email</p>
           <p className="mt-1 text-muted">

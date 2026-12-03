@@ -1,29 +1,33 @@
 import type { Metadata } from "next";
-import { BadgeCheck, ChevronRight, Flag, ImagePlus, Lock, MapPin, MessageCircle, MoreHorizontal, Pencil, Plus, Users } from "lucide-react";
-import Image from "next/image";
+import { BadgeCheck, ChevronRight, CircleCheck, Flag, Lock, MapPin, MessageCircle, MoreHorizontal, Pencil, Plus, UserMinus, Users } from "lucide-react";
 import Link from "next/link";
 import { ProfileLink } from "@/components/profile-link";
 import { CollabIcon, InstagramIcon, YouTubeIcon } from "@/components/brand-icons";
-import { SocialLinks } from "@/components/social-links";
+import { SocialIcons } from "@/components/social-links";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
+import { AvatarZoom } from "@/components/avatar-zoom";
 import { ContactBox } from "@/components/contact-box";
 import { Dropdown } from "@/components/dropdown";
-import { postImageUrl } from "@/components/post-card";
+import { PostCard } from "@/components/post-card";
 import { ConnectPanel } from "@/components/connect-panel";
 import { VideoEmbed } from "@/components/video-embed";
 import { YouTubeStats } from "@/components/youtube-stats";
 import { CITIES, LANGUAGES, NICHES, SKILLS, labelFor } from "@/lib/catalog";
-import { getOpenCollabsBy } from "@/lib/collabs/data";
-import { getConnection, getContactFor, getMutualCount, involvesOfficial, stateFor } from "@/lib/connections/data";
-import { getPhotosBy } from "@/lib/feed/data";
+import { getMyCollabs, getOpenCollabsBy, isOpen } from "@/lib/collabs/data";
+import { getConnection, getContactFor, getMutuals, getWaitingRequests, involvesOfficial, stateFor } from "@/lib/connections/data";
+import { getFeedPostsBy, getStarterSteps } from "@/lib/feed/data";
+import { getInbox } from "@/lib/messages/data";
+import { removeConnection } from "@/app/network/actions";
+import { ConfirmForm } from "@/components/confirm-form";
+import { ProfileActivity } from "@/components/profile-activity";
 import { compactNumber } from "@/lib/format";
 import { getProfileByHandle, getPublicPlatforms, getVideos } from "@/lib/profile/data";
 import type { PlatformAccount } from "@/lib/profile/types";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
-import { CardsSkeleton } from "@/components/skeleton";
+import { ProfileSkeleton } from "@/components/skeleton";
 
 export const metadata: Metadata = { title: "Creator · Peerpop" };
 
@@ -33,8 +37,8 @@ function currentTime() {
 
 export default function CreatorPage({ params, searchParams }: PageProps<"/creators/[handle]">) {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-7 px-4 py-6 sm:py-10">
-      <Suspense fallback={<CardsSkeleton />}>
+    <main className="page">
+      <Suspense fallback={<ProfileSkeleton />}>
         <Creator params={params} searchParams={searchParams} />
       </Suspense>
     </main>
@@ -48,31 +52,36 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
   const profile = await getProfileByHandle(supabase, decodeURIComponent(handle));
   if (!profile) notFound();
 
+  const now = currentTime();
+  const {
+    data: { user },
+  } = await getSessionUser(supabase);
   const [
     allPlatforms,
     allVideos,
-    allPhotos,
+    allPosts,
     collabs,
-    {
-      data: { user },
-    },
   ] = await Promise.all([
     getPublicPlatforms(supabase, profile.user_id),
     getVideos(supabase, profile.user_id),
-    getPhotosBy(supabase, profile.user_id),
-    getOpenCollabsBy(supabase, profile.user_id, new Date(currentTime()).toISOString()),
-    getSessionUser(supabase),
+    getFeedPostsBy(supabase, user?.id ?? null, profile, 5),
+    getOpenCollabsBy(supabase, profile.user_id, new Date(now).toISOString()),
   ]);
   const isMe = user?.id === profile.user_id;
-  const [connection, mutual, contact, official] =
+  const [connection, mutuals, contact, official] =
     user && !isMe
       ? await Promise.all([
           getConnection(supabase, user.id, profile.user_id),
-          getMutualCount(supabase, profile.user_id),
+          getMutuals(supabase, profile.user_id),
           getContactFor(supabase, profile.user_id),
           involvesOfficial(supabase, user.id, profile.user_id),
         ])
-      : [null, 0, null, false];
+      : [null, { total: 0, people: [] }, null, false];
+  // Your own profile also shows what's happening around you, so you never have to go looking.
+  const activity =
+    isMe && user
+      ? await Promise.all([getWaitingRequests(supabase, user.id), getInbox(supabase), getMyCollabs(supabase, user.id), getStarterSteps(supabase, profile)])
+      : null;
 
   // Private profiles hide their work from people who aren't connected, unless they applied to your collab.
   // The database decides (can_see_work), so this matches what it lets through.
@@ -83,257 +92,393 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
     !(await supabase.rpc("can_see_work", { owner: profile.user_id })).data;
   const platforms = locked ? [] : allPlatforms;
   const videos = locked ? [] : allVideos;
-  const photos = locked ? [] : allPhotos;
+  const posts = locked ? [] : allPosts;
   const city = profile.city_slug ? labelFor(CITIES, profile.city_slug) : null;
   const verified = platforms.some((p) => p.source === "verified");
-  const stats = headlineStats(platforms);
+  const third: [string, string] = activity
+    ? ["Connections", String(activity[3].connections)]
+    : mutuals.total > 0
+      ? ["Mutual", String(mutuals.total)]
+      : ["Platforms", String(platforms.length)];
+  const stats = headlineStats(platforms, third);
+  const role = profile.skills.map((s) => labelFor(SKILLS, s)).join(", ");
+  const firstName = profile.display_name.split(" ")[0];
+  const state = user && !isMe ? stateFor(user.id, connection) : null;
+  // Fill the last row of the Work grid with "Add video" slots, so the empty space is the shape of what goes there.
+  const slots = isMe && videos.length < 6 ? (videos.length === 0 ? 3 : (3 - (videos.length % 3)) % 3) : 0;
 
-  return (
-    <>
-      {isMe && <ProfileLink handle={profile.handle} />}
-      {note === "reported" && (
-        <p className="rounded-xl bg-sunken px-4 py-3 text-sm">Thanks for telling us. We&apos;ll look at this profile and act if it breaks the rules.</p>
+  const actions = (
+    <div className="flex flex-wrap items-center gap-2">
+      {isMe && (
+        <Link href="/settings/profile" className="btn-dark">
+          <Pencil size={16} /> Edit profile
+        </Link>
       )}
+      {state && (
+        <>
+          {(connection?.status === "accepted" || official) && (
+            <Link href={`/messages/${profile.handle}`} className="btn-primary">
+              <MessageCircle size={16} /> Message
+            </Link>
+          )}
+          <ConnectPanel otherId={profile.user_id} name={profile.display_name} state={state} />
+          <Dropdown
+            className="relative"
+            summary={
+              <>
+                <MoreHorizontal size={18} />
+                <span className="sr-only">More options</span>
+              </>
+            }
+            summaryClassName="btn-secondary h-10 w-10 cursor-pointer list-none p-0 [&::-webkit-details-marker]:hidden"
+          >
+            <div className="card absolute right-0 z-20 mt-2 w-52 p-1.5 text-left shadow-lg">
+              {state.kind === "connected" && (
+                <ConfirmForm action={removeConnection} message={`Remove ${profile.display_name} from your connections?`}>
+                  <input type="hidden" name="id" value={state.id} />
+                  <button type="submit" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft">
+                    <UserMinus size={15} /> Remove connection
+                  </button>
+                </ConfirmForm>
+              )}
+              <Link href={`/creators/${profile.handle}/report`} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-sunken">
+                <Flag size={15} /> Report or block
+              </Link>
+            </div>
+          </Dropdown>
+        </>
+      )}
+      {!user && (
+        <Link href={`/login?next=${encodeURIComponent(`/creators/${profile.handle}`)}`} className="btn-primary">
+          Sign in to connect
+        </Link>
+      )}
+    </div>
+  );
 
-      <header className="flex flex-col items-center gap-5 pt-2 text-center sm:flex-row sm:items-start sm:gap-7 sm:text-left">
-        <div className="shrink-0 rounded-full bg-brand-gradient p-[3px]">
-          <div className="rounded-full bg-surface p-[3px]">
-            <Avatar path={profile.photo_path} name={profile.display_name} size={128} />
+  // Who they are, at a glance, in a compact header: photo and name, one line of details, the bio,
+  // and on the right what you can do plus the headline numbers.
+  const hero = (
+    <section className="card overflow-hidden">
+      <div className="h-16 bg-brand-gradient sm:h-20" />
+      <div className="flex flex-col gap-4 px-5 pb-5 sm:px-6 md:flex-row md:items-start md:gap-8">
+        <div className="min-w-0 flex-1">
+          <div className="-mt-10 flex items-end gap-4">
+            <AvatarZoom path={profile.photo_path} name={profile.display_name} size={96} className="shrink-0 ring-4 ring-card" />
+            <div className="min-w-0 pb-1">
+              <h1 className="flex items-center gap-1.5 text-2xl font-semibold tracking-tight">
+                <span className="truncate">{profile.display_name}</span>
+                {verified && <BadgeCheck size={20} className="shrink-0 text-brand-ink" aria-label="Verified YouTube channel" />}
+              </h1>
+              {role && <p className="truncate text-sm text-ink">{role}</p>}
+            </div>
           </div>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
+            {city && (
+              <span className="flex items-center gap-1">
+                <MapPin size={14} /> {city}
+              </span>
+            )}
+            {profile.open_to_collab && (
+              <span className="flex items-center gap-1 font-medium text-success">
+                <CircleCheck size={14} /> Open to collab
+              </span>
+            )}
+            {isMe && profile.is_private && (
+              <span className="flex items-center gap-1">
+                <Lock size={14} /> Private
+              </span>
+            )}
+            {mutuals.total > 0 && (
+              <span className="flex items-center gap-1">
+                <Users size={14} /> {mutuals.total} mutual
+              </span>
+            )}
+            {(platforms.length > 0 || isMe) && (
+              <SocialIcons platforms={platforms} addHref={isMe ? "/settings/profile#platforms" : undefined} />
+            )}
+          </div>
+          {profile.bio && <p className="mt-3 max-w-2xl text-sm leading-relaxed whitespace-pre-line">{profile.bio}</p>}
         </div>
-        <div className="flex min-w-0 flex-1 flex-col items-center gap-3 sm:items-start">
-          <div className="flex flex-col items-center gap-1 sm:items-start">
-            <h1 className="flex items-center gap-1.5 text-3xl font-semibold tracking-tight">
-              <span className="truncate">{profile.display_name}</span>
-              {verified && <BadgeCheck size={24} className="shrink-0 text-brand-ink" aria-label="Verified YouTube channel" />}
-            </h1>
-            <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-muted sm:justify-start">
-              {city && (
-                <span className="flex items-center gap-1">
-                  <MapPin size={14} /> {city}
-                </span>
-              )}
-              {mutual > 0 && (
-                <span className="flex items-center gap-1">
-                  <Users size={14} /> {mutual} mutual
-                </span>
-              )}
-              {profile.open_to_collab && <span className="chip-green">Open to collab</span>}
-              {isMe && profile.is_private && (
-                <span className="chip">
-                  <Lock size={12} /> Private
-                </span>
-              )}
-            </p>
+        <div className="flex shrink-0 flex-col gap-3 md:items-end md:pt-4">
+          <div className="flex flex-wrap items-center gap-2 md:justify-end">
+            {actions}
+            {isMe && <ProfileLink handle={profile.handle} variant="button" />}
           </div>
+          {stats.length > 0 && (
+            <dl className="grid grid-cols-3 divide-x divide-line rounded-xl border border-line md:w-[320px]">
+              {stats.map(([label, value, isVerified]) => (
+                <div key={label} className="flex flex-col-reverse items-center gap-0.5 px-3 py-2.5">
+                  <dt className="text-xs text-muted">{label}</dt>
+                  <dd className="flex items-center gap-1 text-lg font-semibold tabular-nums">
+                    {value}
+                    {isVerified && <BadgeCheck size={14} className="text-brand-ink" aria-label="Verified" />}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </div>
+      </div>
+    </section>
+  );
 
-          <SocialLinks platforms={platforms} addHref={isMe ? "/settings/profile#platforms" : undefined} />
-
-          {/* What they can do comes first: it's what collaborators look for. */}
-          {profile.skills.length > 0 && (
-            <div className="flex flex-wrap justify-center gap-2 sm:justify-start">
-              {profile.skills.map((s, i) => (
-                <span
-                  key={s}
-                  className={`rounded-full px-3.5 py-1.5 text-[13px] font-semibold text-ink ${["bg-pop-yellow/60", "bg-pop-sky/60", "bg-pop-mint/60", "bg-pop-pink/45", "bg-pop-lilac/80"][i % 5]}`}
-                >
-                  {labelFor(SKILLS, s)}
+  const about = (profile.skills.length > 0 || profile.niches.length > 0 || profile.languages.length > 0) && (
+    <Panel title="About" action={isMe && <EditLink href="/settings/profile#profile" />}>
+      <dl className="flex flex-col gap-4 text-sm">
+        {profile.skills.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <dt className="text-xs font-semibold tracking-wide text-muted uppercase">Skills</dt>
+            <dd className="flex flex-wrap gap-1.5">
+              {profile.skills.map((sk) => (
+                <span key={sk} className="chip-strong">
+                  {labelFor(SKILLS, sk)}
                 </span>
               ))}
-            </div>
-          )}
-          {(profile.niches.length > 0 || profile.languages.length > 0) && (
-            <p className="flex flex-wrap justify-center gap-1.5 sm:justify-start">
+            </dd>
+          </div>
+        )}
+        {profile.niches.length > 0 && (
+          <div className="flex flex-col gap-2 border-t border-line pt-4">
+            <dt className="text-xs font-semibold tracking-wide text-muted uppercase">Niches</dt>
+            <dd className="flex flex-wrap gap-1.5">
               {profile.niches.map((n) => (
-                <span key={n} className="chip-brand px-3 py-1 text-[13px]">
+                <span key={n} className="chip text-ink">
                   {labelFor(NICHES, n)}
                 </span>
               ))}
-              {profile.languages.map((l) => (
-                <span key={l} className="chip px-3 py-1 text-[13px]">
-                  {labelFor(LANGUAGES, l)}
-                </span>
-              ))}
-            </p>
-          )}
-          {profile.bio && <p className="max-w-xl leading-relaxed whitespace-pre-line">{profile.bio}</p>}
-
-          <div className="flex flex-wrap justify-center gap-2 sm:justify-start">
-            {user && !isMe && <ConnectPanel otherId={profile.user_id} name={profile.display_name} state={stateFor(user.id, connection)} />}
-            {user && !isMe && (connection?.status === "accepted" || official) && (
-              <Link href={`/messages/${profile.handle}`} className="btn-primary">
-                <MessageCircle size={16} /> Message
-              </Link>
-            )}
-            {user && !isMe && (
-              <Dropdown
-                className="relative"
-                summary={<><MoreHorizontal size={18} /><span className="sr-only">More options</span></>}
-                summaryClassName="btn-secondary h-10 w-10 cursor-pointer list-none p-0 [&::-webkit-details-marker]:hidden"
-              >
-                <div className="card absolute right-0 z-20 mt-2 w-48 p-1.5 text-left shadow-lg sm:left-0 sm:right-auto">
-                  <Link href={`/creators/${profile.handle}/report`} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-sunken">
-                    <Flag size={15} /> Report or block
-                  </Link>
-                </div>
-              </Dropdown>
-            )}
-            {!user && (
-              <Link href={`/login?next=${encodeURIComponent(`/creators/${profile.handle}`)}`} className="btn-primary">
-                Sign in to connect
-              </Link>
-            )}
-            {isMe && (
-              <Link href="/settings/profile" className="btn-secondary">
-                <Pencil size={16} /> Edit profile
-              </Link>
-            )}
+            </dd>
           </div>
-        </div>
-      </header>
+        )}
+        {profile.languages.length > 0 && (
+          <div className="flex flex-col gap-1 border-t border-line pt-4">
+            <dt className="text-xs font-semibold tracking-wide text-muted uppercase">Speaks</dt>
+            <dd className="font-medium">{profile.languages.map((l) => labelFor(LANGUAGES, l)).join(", ")}</dd>
+          </div>
+        )}
+      </dl>
+    </Panel>
+  );
 
-      {stats.length > 0 && (
-        <dl className="grid grid-cols-3 divide-x divide-line rounded-3xl border border-line bg-card py-4">
-          {stats.map(([label, value, isVerified]) => (
-            <div key={label} className="flex flex-col items-center gap-0.5 px-2 text-center">
-              <dd className="flex items-center gap-1 text-xl font-semibold tracking-tight sm:text-2xl">
-                {value}
-                {isVerified && <BadgeCheck size={16} className="text-brand-ink" aria-label="Verified" />}
-              </dd>
-              <dt className="text-xs font-medium text-muted">{label}</dt>
-            </div>
-          ))}
-        </dl>
+  const sideTop = (
+    <div className="flex min-w-0 flex-col gap-5">
+      {activity && (
+        <ProfileActivity
+          requests={activity[0]}
+          replies={activity[1].filter((c) => c.unread > 0 && !c.last_from_me).slice(0, 3)}
+          collabs={activity[2].filter((c) => isOpen(c, now)).slice(0, 3)}
+          steps={activity[3]}
+          now={now}
+        />
       )}
+      {about}
+      {contact && (
+        <Panel title="Contact">
+          <ContactBox name={profile.display_name} contact={contact} plain />
+        </Panel>
+      )}
+    </div>
+  );
 
+  const sideBottom = (platforms.length > 0 || mutuals.total > 0) && (
+    <div className="flex min-w-0 flex-col gap-5">
+      {platforms.length > 0 && (
+        <Panel title="Channels" action={isMe && <EditLink href="/settings/profile#youtube" />}>
+          <div className="flex flex-col gap-3">
+            {platforms.map((p) => (
+              <PlatformCard key={p.id} account={p} />
+            ))}
+          </div>
+        </Panel>
+      )}
+      {mutuals.total > 0 && (
+        <Panel title={`Mutual connections · ${mutuals.total}`}>
+          <ul className="-mx-2 flex flex-col">
+            {mutuals.people.map((m) => (
+              <li key={m.handle}>
+                <Link href={`/creators/${m.handle}`} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm font-medium hover:bg-sunken">
+                  <Avatar path={m.photo_path} name={m.display_name} size={32} /> {m.display_name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+    </div>
+  );
+
+  const main = (
+    <div className="@container flex min-w-0 flex-col gap-5">
       {locked && (
-        <div className="empty">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-sunken text-ink">
-            <Lock size={22} />
-          </span>
-          <p className="font-semibold text-ink">This profile is private</p>
-          <p className="max-w-sm text-sm">Connect with {profile.display_name.split(" ")[0]} to see their posts, videos and Instagram or YouTube.</p>
+        <div className="card flex flex-col gap-2 p-6">
+          <p className="flex items-center gap-2 font-semibold">
+            <Lock size={18} /> This profile is private
+          </p>
+          <p className="text-sm text-muted">Connect with {firstName} to see their posts, videos and Instagram or YouTube.</p>
         </div>
       )}
-
-      {contact && <ContactBox name={profile.display_name} contact={contact} />}
 
       {(videos.length > 0 || isMe) && (
-        <section className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lg font-bold">Work</h2>
-            {isMe && videos.length > 0 && videos.length < 6 && (
+        <Panel
+          title="Work"
+          action={
+            isMe &&
+            videos.length > 0 &&
+            (videos.length < 6 && slots === 0 ? (
               <Link href="/settings/profile#videos" className="btn-secondary btn-sm">
                 <Plus size={15} /> Add video
               </Link>
-            )}
-          </div>
-          {isMe && videos.length === 0 && (
-            <Link href="/settings/profile#videos" className="empty transition hover:border-brand/40">
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-gradient text-ink">
-                <Plus size={22} />
-              </span>
-              <p className="font-semibold text-ink">Add your best videos</p>
-              <p className="max-w-sm text-sm">Paste YouTube or Instagram links. They play right here, so collaborators can see your work.</p>
-            </Link>
-          )}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            ) : (
+              <EditLink href="/settings/profile#videos" />
+            ))
+          }
+        >
+          <div className="grid grid-cols-2 gap-3 @lg:grid-cols-3">
             {videos.map((v) => (
               <figure key={v.id} className="flex flex-col gap-2">
                 <VideoEmbed video={v} />
                 {v.title && <figcaption className="line-clamp-2 text-xs font-medium text-muted">{v.title}</figcaption>}
               </figure>
             ))}
+            {Array.from({ length: slots }, (_, i) => (
+              <Link
+                key={i}
+                href="/settings/profile#videos"
+                className={`${i === 2 ? "hidden @lg:flex" : "flex"} aspect-video flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-field/60 bg-card text-sm font-medium text-muted transition-colors hover:border-ink hover:text-ink`}
+              >
+                <Plus size={20} aria-hidden /> Add video
+              </Link>
+            ))}
           </div>
-        </section>
+          {isMe && videos.length === 0 && <p className="text-sm text-muted">Paste YouTube or Instagram links. They play right here, so collaborators can see your work.</p>}
+        </Panel>
       )}
 
-      {(photos.length > 0 || isMe) && (
+      {collabs.length > 0 && (
+        <Panel title={`Open collabs · ${collabs.length}`} flush>
+          <ul className="-mx-5 divide-y divide-line border-t border-line sm:-mx-6">
+            {collabs.map((c) => (
+              <li key={c.id}>
+                <Link href={`/collabs/${c.id}`} className="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-surface sm:px-6">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sunken text-ink">
+                    <CollabIcon size={20} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{c.title}</span>
+                    <span className="flex flex-wrap gap-x-3 text-sm text-muted">
+                      <span>Needs {c.roles_needed.map((r) => labelFor(SKILLS, r).toLowerCase()).join(", ")}</span>
+                      {c.city_slug && (
+                        <span className="flex items-center gap-1">
+                          <MapPin size={13} /> {labelFor(CITIES, c.city_slug)}
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                  <ChevronRight size={18} className="shrink-0 text-muted" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+
+      {(posts.length > 0 || isMe) && (
         <section className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lg font-bold">Photos</h2>
-            {isMe && photos.length > 0 && (
+          <div className="flex items-center justify-between gap-3 px-1">
+            <h2 className="text-base font-semibold tracking-tight">Posts</h2>
+            {isMe && posts.length > 0 && (
               <Link href="/home#compose" className="btn-secondary btn-sm">
-                <ImagePlus size={15} /> Add photo
+                <Plus size={15} /> New post
               </Link>
             )}
           </div>
-          {isMe && photos.length === 0 && (
-            <Link href="/home#compose" className="empty transition hover:border-brand/40">
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-gradient text-ink">
-                <ImagePlus size={22} />
-              </span>
-              <p className="font-semibold text-ink">Add photos of your work</p>
-              <p className="max-w-sm text-sm">Post a photo from Home and it shows up here too, so collaborators can see your style.</p>
-            </Link>
-          )}
-          {photos.length > 0 && (
-            <div className="grid grid-cols-3 gap-1 overflow-hidden rounded-2xl sm:gap-1.5">
-              {photos.map((ph) => (
-                <Link key={ph.id} href={`/posts/${ph.id}`} className="relative aspect-square overflow-hidden bg-sunken">
-                  <Image
-                    src={postImageUrl(ph.image_path)}
-                    alt=""
-                    fill
-                    sizes="(min-width: 768px) 250px, 33vw"
-                    className="object-cover transition duration-300 hover:scale-105"
-                  />
-                </Link>
-              ))}
+          {posts.length > 0 ? (
+            // The same cards as the Home feed: photos, video, likes and comments that open right here.
+            posts.map((p) => <PostCard key={p.id} post={p} me={user?.id ?? null} now={now} />)
+          ) : (
+            <div className="card flex items-center gap-3 border-dashed p-4 text-sm">
+              <span className="min-w-0 flex-1 text-muted">No posts yet. Share what you&apos;re working on, or a photo of your setup.</span>
+              <Link href="/home#compose" className="btn-secondary btn-sm">
+                Write a post
+              </Link>
             </div>
           )}
         </section>
       )}
 
-      {collabs.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-bold">Open collabs</h2>
-          {collabs.map((c) => (
-            <Link key={c.id} href={`/collabs/${c.id}`} className="card-link flex items-center gap-3 p-4">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-ink">
-                <CollabIcon size={20} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold">{c.title}</span>
-                <span className="block truncate text-xs text-muted">
-                  Needs {c.roles_needed.map((r) => labelFor(SKILLS, r).toLowerCase()).join(", ")}
-                  {c.city_slug && ` · ${labelFor(CITIES, c.city_slug)}`}
-                </span>
-              </span>
-              <ChevronRight size={18} className="text-muted" />
-            </Link>
-          ))}
-        </section>
+      {!locked && !isMe && videos.length === 0 && posts.length === 0 && collabs.length === 0 && (
+        <div className="empty">
+          <p className="font-semibold text-ink">{firstName} hasn&apos;t shared any work yet</p>
+          <p className="max-w-sm text-sm">Their videos, posts and open collabs will show up here.</p>
+        </div>
       )}
+    </div>
+  );
 
-      {platforms.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-bold">Channels</h2>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {platforms.map((p) => (
-              <PlatformCard key={p.id} account={p} />
-            ))}
-          </div>
-        </section>
+  // Header across the top; below it the work on the left and the details on the right.
+  // Phones: header, about and contact, the work, then channels and mutual connections.
+  return (
+    <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-5">
+      {note === "reported" && (
+        <p className="rounded-xl bg-sunken px-4 py-3 text-sm">Thanks for telling us. We&apos;ll look at this profile and act if it breaks the rules.</p>
       )}
-    </>
+      {hero}
+      {/* Wide: work on the left across both rows; details on the right (row 1), channels and mutuals under them (row 2). */}
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr]">
+        <div className="lg:col-start-2 lg:row-start-1">{sideTop}</div>
+        <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">{main}</div>
+        {sideBottom && <div className="lg:col-start-2 lg:row-start-2">{sideBottom}</div>}
+      </div>
+    </div>
   );
 }
 
-/** The three numbers shown under the name, from the verified channel when there is one. */
-function headlineStats(platforms: PlatformAccount[]): [string, string, boolean][] {
-  const main = platforms.find((p) => p.source === "verified" && p.stats) ?? platforms.find((p) => p.self_followers !== null);
-  if (!main) return [];
+/** On your own profile: jumps to the matching part of Edit profile. */
+function EditLink({ href }: { href: string }) {
+  return (
+    <Link href={href} className="btn-ghost btn-sm -mr-2">
+      <Pencil size={14} /> Edit
+    </Link>
+  );
+}
+
+/** One titled section of the profile, in its own card. */
+function Panel({
+  title,
+  action,
+  flush = false,
+  children,
+}: {
+  title: string;
+  action?: React.ReactNode;
+  /** Ends in an edge-to-edge list, so no padding under it. */
+  flush?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className={`card flex flex-col gap-4 p-5 sm:px-6 ${flush ? "overflow-hidden pb-0!" : ""}`}>
+      <header className="flex items-center justify-between gap-3">
+        <h2 className="text-base font-semibold tracking-tight">{title}</h2>
+        {action}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+/** The three numbers under the header: the biggest audience across channels, its average views, then `third`. */
+function headlineStats(platforms: PlatformAccount[], third: [string, string]): [string, string, boolean][] {
+  const reach = (p: PlatformAccount) =>
+    p.source === "verified" && p.stats ? (p.stats.followers_hidden ? 0 : (p.stats.followers ?? 0)) : (p.self_followers ?? 0);
+  const main = [...platforms].sort((a, b) => reach(b) - reach(a))[0];
+  if (!main || (reach(main) === 0 && !(main.source === "verified" && main.stats))) return [];
   const v = main.source === "verified" && main.stats ? main.stats : null;
   const followers = v ? (v.followers_hidden ? "Hidden" : compactNumber(v.followers)) : compactNumber(main.self_followers);
   const views = v ? compactNumber(v.avg_views_last10) : compactNumber(main.self_avg_views);
-  const uploads = v?.uploads_per_week ?? null;
   return [
-    [main.platform === "youtube" ? "Subscribers" : "Followers", followers ?? "–", !!v],
+    [v && main.platform === "youtube" ? "Subscribers" : "Followers", followers ?? "–", !!v],
     ["Avg views", views ?? "–", !!v && views !== null],
-    uploads !== null
-      ? ["Videos a week", uploads >= 1 ? String(uploads) : `${Math.round(uploads * 4)}/mo`, true]
-      : ["Platforms", String(platforms.length), false],
+    [third[0], third[1], false],
   ];
 }
 
@@ -347,7 +492,7 @@ function PlatformCard({ account }: { account: PlatformAccount }) {
   const verified = account.source === "verified";
   const followers = compactNumber(account.self_followers);
   return (
-    <a href={account.url ?? "#"} target="_blank" rel="noreferrer" className="card-link flex flex-col gap-3 p-5">
+    <a href={account.url ?? "#"} target="_blank" rel="noreferrer" className="flex flex-col gap-3 rounded-xl border border-line p-4 transition-colors hover:bg-surface">
       <span className="flex items-center gap-3">
         <span className={`flex h-10 w-10 items-center justify-center rounded-xl text-white ${style.icon}`}>
           <style.Glyph size={20} />

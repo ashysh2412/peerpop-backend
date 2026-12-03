@@ -1,9 +1,12 @@
 "use client";
 
+import { Ban, Camera, Link2, Mail, Phone, PlaySquare, UserRound } from "lucide-react";
 import Image from "next/image";
+import { YouTubeIcon } from "@/components/brand-icons";
 import { useActionState } from "react";
 import { IdentityFields, InterestFields, LinkFields } from "@/components/profile-fields";
 import { PhotoUpload } from "@/components/photo-upload";
+import { SaveBar } from "@/components/save-bar";
 import { Field, FormMessage, SubmitButton, inputClass, secondaryButton } from "@/components/ui";
 import type { Contacts, FormState, PlatformAccount, Profile, ProfileVideo } from "@/lib/profile/types";
 import {
@@ -16,12 +19,33 @@ import {
   setPhoto,
 } from "./actions";
 
+/** Each settings section's icon, matching the menu on the left. */
+const ICONS: Record<string, (p: { size: number }) => React.ReactNode> = {
+  photo: Camera,
+  profile: UserRound,
+  videos: PlaySquare,
+  youtube: (p) => <YouTubeIcon size={p.size} />,
+  platforms: Link2,
+  contact: Phone,
+  emails: Mail,
+  blocked: Ban,
+};
+
+/** A settings section: icon, title and a line on what it's for, then its form. */
 export function Card({ id, title, description, children }: { id?: string; title: string; description?: string; children: React.ReactNode }) {
+  const Icon = id ? ICONS[id] : undefined;
   return (
-    <section id={id} className="flex scroll-mt-24 flex-col gap-5 card p-5 sm:p-6">
-      <div>
-        <h2 className="text-lg font-bold">{title}</h2>
-        {description && <p className="mt-1 text-sm text-muted">{description}</p>}
+    <section id={id} className="card flex scroll-mt-32 flex-col lg:scroll-mt-24 gap-5 p-5 sm:p-6">
+      <div className="flex items-start gap-3">
+        {Icon && (
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sunken text-ink" aria-hidden>
+            <Icon size={18} />
+          </span>
+        )}
+        <div className="min-w-0">
+          <h2 className="text-lg font-semibold">{title}</h2>
+          {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
+        </div>
       </div>
       {children}
     </section>
@@ -30,7 +54,7 @@ export function Card({ id, title, description, children }: { id?: string; title:
 
 export function PhotoSection({ userId, photoPath }: { userId: string; photoPath: string | null }) {
   return (
-    <Card title="Photo">
+    <Card id="photo" title="Photo" description="A clear face photo gets more replies than a logo.">
       <PhotoUpload userId={userId} initialPath={photoPath} name="photo_path" onUploaded={setPhoto} />
     </Card>
   );
@@ -39,7 +63,7 @@ export function PhotoSection({ userId, photoPath }: { userId: string; photoPath:
 export function ProfileSection({ profile }: { profile: Profile }) {
   const [state, action] = useActionState<FormState, FormData>(saveProfile, {});
   return (
-    <Card title="Profile">
+    <Card id="profile" title="Details" description="Your name, bio, city and what you make.">
       <form action={action} className="flex flex-col gap-5">
         <IdentityFields profile={profile} errors={state.errors} />
         <InterestFields profile={profile} errors={state.errors} />
@@ -68,10 +92,7 @@ export function ProfileSection({ profile }: { profile: Profile }) {
             <span className="block text-sm text-muted">Only your connections see your posts, videos, photos and Instagram or YouTube. Others see your name, city and skills, so they can still send a request.</span>
           </span>
         </label>
-        <div className="flex items-center gap-4">
-          <SubmitButton>Save profile</SubmitButton>
-          <FormMessage state={state} />
-        </div>
+        <SaveBar state={state} label="Save profile" />
       </form>
     </Card>
   );
@@ -80,13 +101,10 @@ export function ProfileSection({ profile }: { profile: Profile }) {
 export function LinksSection({ platforms }: { platforms: PlatformAccount[] }) {
   const [state, action] = useActionState<FormState, FormData>(saveProfileLinks, {});
   return (
-    <Card id="platforms" title="Channels" description="Leave a field empty to remove that channel.">
+    <Card id="platforms" title="Instagram & links" description="Your Instagram and other channels. Leave a field empty to remove it.">
       <form action={action} className="flex flex-col gap-5">
         <LinkFields platforms={platforms} errors={state.errors} />
-        <div className="flex items-center gap-4">
-          <SubmitButton>Save channels</SubmitButton>
-          <FormMessage state={state} />
-        </div>
+        <SaveBar state={state} label="Save channels" />
       </form>
     </Card>
   );
@@ -156,7 +174,7 @@ export function VideosSection({ videos }: { videos: ProfileVideo[] }) {
             <input id="title" name="title" maxLength={200} className={inputClass} />
           </Field>
           <div className="flex items-center gap-4">
-            <SubmitButton pendingText="Adding…">Pin video</SubmitButton>
+            <SubmitButton pendingText="Adding…" variant="secondary">Pin video</SubmitButton>
             <FormMessage state={state} />
           </div>
         </form>
@@ -169,6 +187,7 @@ export function ContactsSection({ contacts }: { contacts: Contacts }) {
   const [state, action] = useActionState<FormState, FormData>(saveContacts, {});
   return (
     <Card
+      id="contact"
       title="Contact details"
       description="Private. Only shown to creators after you accept their connection or collab request."
     >
@@ -201,10 +220,7 @@ export function ContactsSection({ contacts }: { contacts: Contacts }) {
             className={inputClass}
           />
         </Field>
-        <div className="flex items-center gap-4">
-          <SubmitButton>Save contact details</SubmitButton>
-          <FormMessage state={state} />
-        </div>
+        <SaveBar state={state} label="Save contact details" />
       </form>
     </Card>
   );

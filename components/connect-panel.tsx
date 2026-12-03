@@ -8,11 +8,12 @@ import type { ConnectionState } from "@/lib/connections/data";
 import type { FormState } from "@/lib/profile/types";
 import { FormMessage } from "./ui";
 
-function ConnectButton({ compact }: { compact: boolean }) {
+function ConnectButton({ compact, primary = false }: { compact: boolean; primary?: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className={`btn-primary ${compact ? "btn-sm w-full" : ""}`}>
-      <UserPlus size={compact ? 15 : 17} /> {pending ? "Sending…" : "Connect"}
+    <button type="submit" disabled={pending} className={compact ? `${primary ? "btn-primary" : "btn-secondary"} btn-sm w-full` : "btn-primary"}>
+      {/* In lists (compact) Connect is white, so a column of people isn't a column of yellow. */}
+      <UserPlus size={compact ? 15 : 17} className="shrink-0" /> {pending ? "Sending…" : "Connect"}
     </button>
   );
 }
@@ -23,6 +24,7 @@ export function ConnectPanel({
   name,
   state,
   compact = false,
+  primary = false,
   note,
 }: {
   otherId: string;
@@ -30,6 +32,8 @@ export function ConnectPanel({
   state: ConnectionState;
   /** Search cards: no note field, and no remove or decline buttons. */
   compact?: boolean;
+  /** Compact but still the card's main action (Creators grid): a yellow Connect. */
+  primary?: boolean;
   /** A ready-made hello sent with the request (Jodi suggestions). */
   note?: string;
 }) {
@@ -38,44 +42,33 @@ export function ConnectPanel({
 
   if (state.kind === "connected" && compact) {
     return (
-      <span className="chip-green justify-center py-1.5">
-        <Check size={14} /> Connected
+      <span className="inline-flex h-8 items-center gap-1.5 text-sm font-medium text-success">
+        <Check size={15} /> Connected
       </span>
     );
   }
   if (state.kind === "sent" && compact) {
     return (
-      <span className="chip justify-center py-1.5">
-        <Clock size={14} /> Request sent
+      <span className="inline-flex h-8 items-center gap-1.5 text-sm font-medium text-muted">
+        <Clock size={15} /> Request sent
       </span>
     );
   }
 
+  // Connected is a status, not a button. Removing lives in the profile's "…" menu, away from Message.
   if (state.kind === "connected") {
     return (
-      <form
-        action={removeConnection}
-        onSubmit={(e) => {
-          if (!confirm(`Remove ${name} from your connections?`)) e.preventDefault();
-        }}
-        className="flex items-center gap-3"
-      >
-        <span className="chip-green px-3.5 py-2 text-sm">
-          <Check size={15} /> Connected
-        </span>
-        <input type="hidden" name="id" value={state.id} />
-        <button type="submit" className="btn-ghost btn-sm">
-          Remove
-        </button>
-      </form>
+      <span className="inline-flex h-10 items-center gap-1.5 text-sm font-medium text-success">
+        <Check size={16} /> Connected
+      </span>
     );
   }
 
   if (state.kind === "sent") {
     return (
       <form action={removeConnection} className="flex items-center gap-3">
-        <span className="chip px-3.5 py-2 text-sm">
-          <Clock size={15} /> Request sent
+        <span className="inline-flex items-center gap-1.5 text-sm font-medium text-muted">
+          <Clock size={16} /> Request sent
         </span>
         <input type="hidden" name="id" value={state.id} />
         <button type="submit" className="btn-ghost btn-sm">
@@ -122,7 +115,7 @@ export function ConnectPanel({
   }
 
   if (state.kind === "declined" && !state.canRetry) {
-    return <span className="chip justify-center py-1.5">Request declined</span>;
+    return <span className="inline-flex h-8 items-center text-sm text-muted">Request declined</span>;
   }
 
   return (
@@ -131,7 +124,7 @@ export function ConnectPanel({
       {note && !writing && <input type="hidden" name="message" value={note} />}
       {writing && <textarea name="message" maxLength={300} rows={2} placeholder={`Say hi to ${name} (optional)`} className="textarea" />}
       <div className={`flex items-center gap-2 ${compact ? "flex-col items-stretch" : "flex-wrap"}`}>
-        <ConnectButton compact={compact} />
+        <ConnectButton compact={compact} primary={primary} />
         {!writing && !compact && (
           <button type="button" onClick={() => setWriting(true)} className="btn-ghost btn-sm">
             Add a note

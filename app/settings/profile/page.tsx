@@ -1,10 +1,22 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { SettingsShell } from "@/components/settings-shell";
 import { ProfileLink } from "@/components/profile-link";
 import { Suspense } from "react";
-import { getOwnContacts, getOwnPlatforms, getVideos, requireUser } from "@/lib/profile/data";
+import { SettingsSkeleton } from "@/components/skeleton";
+import {
+  getOwnContacts,
+  getOwnPlatforms,
+  getVideos,
+  requireUser,
+} from "@/lib/profile/data";
 import { ensureProfile } from "@/lib/profile/ensure";
-import { ContactsSection, LinksSection, PhotoSection, ProfileSection, VideosSection } from "./sections";
+import {
+  ContactsSection,
+  LinksSection,
+  PhotoSection,
+  ProfileSection,
+  VideosSection,
+} from "./sections";
 import { YouTubeSection } from "./youtube-section";
 import { BlockedList } from "@/components/blocked-list";
 import { getEmailSettings } from "@/lib/email/settings";
@@ -14,8 +26,8 @@ export const metadata: Metadata = { title: "Edit profile · Peerpop" };
 
 export default function SettingsProfilePage() {
   return (
-    <main className="page-narrow flex flex-col gap-6">
-      <Suspense fallback={<p className="text-muted">Loading…</p>}>
+    <main className="page">
+      <Suspense fallback={<SettingsSkeleton />}>
         <Settings />
       </Suspense>
     </main>
@@ -33,27 +45,27 @@ async function Settings() {
   ]);
 
   return (
-    <>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-        <h1 className="page-title">My profile</h1>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-medium">
-          <Link href="/settings/password" className="text-muted hover:text-ink">
-            Change password
-          </Link>
-          <Link href={`/creators/${profile.handle}`} className="text-brand-ink hover:underline">
-            See how others see it →
-          </Link>
-        </div>
-      </div>
+    <SettingsShell
+      current="profile"
+      me={{
+        handle: profile.handle,
+        name: profile.display_name,
+        photo: profile.photo_path,
+      }}
+      title="Edit profile"
+      subtitle="What creators and brands see when they open your profile."
+    >
       <ProfileLink handle={profile.handle} editable />
       <PhotoSection userId={user.id} photoPath={profile.photo_path} />
       <ProfileSection profile={profile} />
       <VideosSection videos={videos} />
-      <YouTubeSection account={platforms.find((p) => p.platform === "youtube")} />
+      <YouTubeSection
+        account={platforms.find((p) => p.platform === "youtube")}
+      />
       <LinksSection platforms={platforms} />
       <ContactsSection contacts={contacts} />
       <EmailSection settings={emailSettings} />
       <BlockedList supabase={supabase} />
-    </>
+    </SettingsShell>
   );
 }

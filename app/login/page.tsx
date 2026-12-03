@@ -29,7 +29,7 @@ async function LoginBody({ searchParams }: Pick<PageProps<"/login">, "searchPara
   return (
     <>
       {params.error === "link" && (
-        <p role="alert" className="text-center text-sm text-red-600">
+        <p role="alert" className="text-center text-sm text-danger">
           That sign-in link has expired or was already used. Try again.
         </p>
       )}

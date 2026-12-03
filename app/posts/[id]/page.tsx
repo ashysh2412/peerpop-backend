@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
@@ -11,7 +11,11 @@ import { getComments, getPost } from "@/lib/feed/data";
 import { createClient } from "@/lib/supabase/server";
 import { deleteComment } from "../actions";
 import { getSessionUser } from "@/lib/supabase/session";
-import { CardsSkeleton } from "@/components/skeleton";
+import { PostPageSkeleton } from "@/components/skeleton";
+import { AppShell, loadShell } from "@/components/app-shell";
+import { CollabsRail, RailSection } from "@/components/rail";
+import { CITIES, labelFor } from "@/lib/catalog";
+import { listCollabs } from "@/lib/collabs/data";
 
 export const metadata: Metadata = { title: "Post · Peerpop" };
 
@@ -21,11 +25,8 @@ function currentTime() {
 
 export default function PostPage({ params }: PageProps<"/posts/[id]">) {
   return (
-    <main className="page-narrow flex flex-col gap-4">
-      <Link href="/home" className="flex items-center gap-1 self-start text-sm font-medium text-muted hover:text-ink">
-        <ArrowLeft size={16} /> Back to feed
-      </Link>
-      <Suspense fallback={<CardsSkeleton />}>
+    <main className="page">
+      <Suspense fallback={<PostPageSkeleton />}>
         <Post params={params} />
       </Suspense>
     </main>
@@ -43,9 +44,32 @@ async function Post({ params }: { params: PageProps<"/posts/[id]">["params"] }) 
   const [post, comments] = await Promise.all([getPost(supabase, me, id), getComments(supabase, id)]);
   if (!post) notFound();
   const now = currentTime();
+  const [shell, { collabs }] = user
+    ? await Promise.all([loadShell(supabase, user), listCollabs(supabase, { city: null, niche: null, role: null }, 0, new Date(now).toISOString())])
+    : [null, { collabs: [] }];
+
+  // Right column: who wrote it (one tap to their profile or a message), then open collabs.
+  const right = (
+    <>
+      <RailSection title="Posted by">
+        <Link href={`/creators/${post.author_handle}`} className="flex items-center gap-3">
+          <Avatar path={post.author_photo} name={post.author_name} size={48} />
+          <span className="min-w-0">
+            <span className="block truncate font-semibold hover:underline">{post.author_name}</span>
+            {post.author_city && <span className="block text-sm text-muted">{labelFor(CITIES, post.author_city)}</span>}
+          </span>
+        </Link>
+        <Link href={`/creators/${post.author_handle}`} className="btn-secondary btn-sm">
+          View profile
+        </Link>
+      </RailSection>
+      <CollabsRail collabs={collabs.slice(0, 4)} />
+    </>
+  );
 
   return (
-    <>
+    <AppShell shell={shell} right={right}>
+      <BackLink href="/home">Back to feed</BackLink>
       <PostCard post={post} me={me} now={now} linkToPost={false} />
       <section className="card flex flex-col gap-5 p-4 sm:p-5">
         {me ? (
@@ -81,6 +105,6 @@ async function Post({ params }: { params: PageProps<"/posts/[id]">["params"] }) 
           ))}
         </ul>
       </section>
-    </>
+    </AppShell>
   );
 }

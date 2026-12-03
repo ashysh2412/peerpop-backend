@@ -1,127 +1,80 @@
 import type { Metadata } from "next";
-import { MessageCircle, Search } from "lucide-react";
-import Link from "next/link";
 import { Suspense } from "react";
-import { Avatar } from "@/components/avatar";
-import { secondaryButton } from "@/components/ui";
-import { CITIES, labelFor } from "@/lib/catalog";
+import { loadShell } from "@/components/app-shell";
+import { PeopleRail } from "@/components/rail";
+import { StickyRail } from "@/components/sticky-rail";
+import { type NetworkPerson, NetworkList } from "@/components/network-list";
+import { parseNetworkTab } from "@/lib/network/href";
+import { updatedLabel } from "@/components/youtube-stats";
+import { NetworkSkeleton } from "@/components/skeleton";
+import { CITIES, NICHES, SKILLS, labelFor } from "@/lib/catalog";
 import { getNetwork } from "@/lib/connections/data";
+import { getMatches, getSuggestions } from "@/lib/feed/data";
 import { requireUser } from "@/lib/profile/data";
-import { ensureProfile } from "@/lib/profile/ensure";
-import { acceptConnection, declineConnection, removeConnection } from "./actions";
-import { CardsSkeleton } from "@/components/skeleton";
 
 export const metadata: Metadata = { title: "My network · Peerpop" };
 
-const TABS = [
-  ["connections", "Connections"],
-  ["received", "Requests"],
-  ["sent", "Sent"],
-] as const;
-type Tab = (typeof TABS)[number][0];
-
 export default function NetworkPage({ searchParams }: PageProps<"/network">) {
   return (
-    <main className="page-narrow flex flex-col gap-5">
-      <h1 className="page-title">My network</h1>
-      <Suspense fallback={<CardsSkeleton />}>
+    <main className="page">
+      <Suspense fallback={<NetworkSkeleton />}>
         <Network searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
+function currentTime() {
+  return Date.now();
+}
+
 async function Network({ searchParams }: Pick<PageProps<"/network">, "searchParams">) {
   const { supabase, user } = await requireUser("/network");
-  await ensureProfile(supabase, user);
-  const [{ tab: rawTab, q }, network] = await Promise.all([searchParams, getNetwork(supabase, user.id)]);
-  const tab: Tab = TABS.some(([t]) => t === rawTab) ? (rawTab as Tab) : network.received.length ? "received" : "connections";
-  const query = typeof q === "string" ? q.trim().toLowerCase() : "";
+  const shell = await loadShell(supabase, user);
+  const [{ tab: rawTab }, network, nearby] = await Promise.all([
+    searchParams,
+    getNetwork(supabase, user.id),
+    getSuggestions(supabase, shell.profile, 12),
+  ]);
+  // Nobody new nearby: fall back to Jodi matches, which always has someone (newest members at worst).
+  const pool = nearby.length > 0 ? nearby : (await getMatches(supabase, shell.profile, null)).slice(0, 12);
+  // Peerpop's own account isn't someone to "know".
+  const { data: official } = await supabase.from("official_accounts").select("user_id");
+  const skip = new Set((official ?? []).map((o) => o.user_id));
+  const people = pool.filter((p) => !skip.has(p.user_id)).slice(0, 8);
+  const tab = parseNetworkTab(rawTab);
+  const now = currentTime();
 
-  let rows = network[tab];
-  if (tab === "connections" && query) {
-    rows = rows.filter((r) => `${r.profile.display_name} ${r.profile.handle}`.toLowerCase().includes(query));
-  }
+  type Row = (typeof network.connections)[number];
+  const person = (r: Row, since: string): NetworkPerson => {
+    const p = r.profile;
+    return {
+      id: r.id,
+      handle: p.handle,
+      name: p.display_name,
+      photo: p.photo_path,
+      meta: [p.city_slug ? labelFor(CITIES, p.city_slug) : null, p.skills?.[0] ? labelFor(SKILLS, p.skills[0]) : null].filter(Boolean).join(" · "),
+      niches: (p.niches ?? []).map((n) => labelFor(NICHES, n)),
+      since,
+      note: r.message,
+    };
+  };
+  const month = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+  const connections = network.connections.map((r) => person(r, `Since ${month(r.responded_at ?? r.created_at)}`));
+  const requests = network.received.map((r) => person(r, `asked ${updatedLabel(r.created_at, now)}`));
+  const sent = network.sent.map((r) => person(r, `Requested ${updatedLabel(r.created_at, now)}`));
 
   return (
-    <>
-      <nav className="tabs self-start">
-        {TABS.map(([t, label]) => (
-          <Link key={t} href={`/network?tab=${t}`} className={t === tab ? "tab-active" : "tab"}>
-            {label} <span className="opacity-60">{network[t].length}</span>
-          </Link>
-        ))}
-      </nav>
-
-      {tab === "connections" && network.connections.length > 0 && (
-        <form method="get" action="/network" className="relative">
-          <input type="hidden" name="tab" value="connections" />
-          <Search size={17} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" />
-          <input name="q" defaultValue={query} placeholder="Search your connections" className="input pl-10" />
-        </form>
+    // No profile card or quick links here: the list gets the room, and suggestions sit on the right.
+    <div className="mx-auto grid w-full max-w-[1240px] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]">
+      <NetworkList tab={tab} connections={connections} requests={requests} sent={sent} />
+      {people.length > 0 && (
+        <StickyRail>
+          <aside className="flex min-w-0 flex-col gap-4">
+            <PeopleRail people={people} />
+          </aside>
+        </StickyRail>
       )}
-
-      {rows.length === 0 ? (
-        <div className="empty">
-          <span className="text-4xl">{tab === "received" ? "📭" : "👋"}</span>
-          <p className="font-semibold text-ink">
-            {tab === "connections"
-              ? query
-                ? "No connections match"
-                : "No connections yet"
-              : tab === "received"
-                ? "No requests waiting"
-                : "You haven't sent any requests"}
-          </p>
-          {tab !== "received" && !query && (
-            <Link href="/creators" className="btn-primary btn-sm mt-1">
-              Find creators
-            </Link>
-          )}
-        </div>
-      ) : (
-        <ul className="card divide-y divide-line">
-          {rows.map((r) => {
-            return (
-              <li key={r.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-                <Link href={`/creators/${r.profile.handle}`} className="flex min-w-0 flex-1 items-center gap-3">
-                  <Avatar path={r.profile.photo_path} name={r.profile.display_name} size={48} />
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold hover:underline">{r.profile.display_name}</p>
-                    <p className="truncate text-sm text-muted">{r.profile.city_slug ? labelFor(CITIES, r.profile.city_slug) : "Creator"}</p>
-                    {tab === "received" && r.message && <p className="mt-1.5 rounded-xl bg-sunken px-3 py-2 text-sm">&ldquo;{r.message}&rdquo;</p>}
-                  </div>
-                </Link>
-                <div className="flex gap-2">
-                  {tab === "received" && (
-                    <>
-                      <form action={acceptConnection}>
-                        <input type="hidden" name="id" value={r.id} />
-                        <button className="btn-primary btn-sm">Accept</button>
-                      </form>
-                      <form action={declineConnection}>
-                        <input type="hidden" name="id" value={r.id} />
-                        <button className={secondaryButton}>Decline</button>
-                      </form>
-                    </>
-                  )}
-                  {tab === "sent" && (
-                    <form action={removeConnection}>
-                      <input type="hidden" name="id" value={r.id} />
-                      <button className={secondaryButton}>Withdraw</button>
-                    </form>
-                  )}
-                  {tab === "connections" && (
-                    <Link href={`/messages/${r.profile.handle}`} className="btn-primary btn-sm">
-                      <MessageCircle size={15} /> Message
-                    </Link>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </>
+    </div>
   );
 }

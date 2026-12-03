@@ -2,6 +2,9 @@
 
 import { type ReactNode, useState } from "react";
 
+// The chosen tab is brand yellow here: these two tabs are the main switch on Home.
+const ACTIVE = "tab bg-brand font-semibold text-ink shadow-[0_1px_2px_rgba(16,15,25,0.12)] hover:text-ink";
+
 /** Feed and Collabs on Home. Both are already loaded, so switching is instant. */
 export function HomeTabs({ initial, collabCount, feed, collabs }: { initial: "feed" | "collabs"; collabCount: number; feed: ReactNode; collabs: ReactNode }) {
   const [tab, setTab] = useState(initial);
@@ -15,17 +18,20 @@ export function HomeTabs({ initial, collabCount, feed, collabs }: { initial: "fe
   const onCollabs = tab === "collabs";
   return (
     <>
-      <nav className="tabs sticky top-[72px] z-20 w-full shadow-sm">
-        <button type="button" onClick={() => show("feed")} className={`flex-1 text-center ${onCollabs ? "tab" : "tab-active"}`}>
+      {/* Pinned under the 64px header on a page-coloured strip; posts slide under it. */}
+      <div className="sticky top-16 z-20 -mx-1 -my-2 bg-surface px-1 py-2">
+      <nav className="tabs w-full border border-line bg-card!">
+        <button type="button" onClick={() => show("feed")} className={`flex-1 text-center ${onCollabs ? "tab" : ACTIVE}`}>
           Feed
         </button>
-        <button type="button" onClick={() => show("collabs")} className={`flex flex-1 items-center justify-center gap-1.5 ${onCollabs ? "tab-active" : "tab"}`}>
+        <button type="button" onClick={() => show("collabs")} className={`flex flex-1 items-center justify-center gap-1.5 ${onCollabs ? ACTIVE : "tab"}`}>
           Collabs
           {collabCount > 0 && (
-            <span className={`rounded-full px-1.5 text-[11px] font-bold ${onCollabs ? "bg-card text-ink" : "bg-brand text-ink"}`}>{collabCount}</span>
+            <span className={`rounded-full px-1.5 text-xs font-semibold tabular-nums ${onCollabs ? "bg-card/80 text-ink" : "bg-sunken text-ink"}`}>{collabCount}</span>
           )}
         </button>
       </nav>
+      </div>
       <div className={onCollabs ? "hidden" : "contents"}>{feed}</div>
       <div className={onCollabs ? "contents" : "hidden"}>{collabs}</div>
     </>

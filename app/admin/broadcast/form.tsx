@@ -1,6 +1,6 @@
 "use client";
 
-import { Send } from "lucide-react";
+import { CheckCircle2, Send } from "lucide-react";
 import { useActionState, useState } from "react";
 import { FormMessage, SubmitButton } from "@/components/ui";
 import { defaultText, personalise, type BroadcastAudience } from "@/lib/admin/broadcast";
@@ -21,7 +21,7 @@ export function BroadcastForm({ counts, sampleName }: { counts: Record<Broadcast
   if (state.ok) {
     return (
       <div className="card flex flex-col gap-2 p-5">
-        <p className="text-lg font-semibold">✅ {state.message}</p>
+        <p className="flex items-center gap-2 text-lg font-semibold"><CheckCircle2 size={20} className="text-success" /> {state.message}</p>
         <p className="text-sm text-muted">Replies show up in the Peerpop account&apos;s Messages.</p>
       </div>
     );

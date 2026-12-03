@@ -230,3 +230,60 @@ export async function getStarterSteps(supabase: Client, me: { user_id: string; p
   ]);
   return { photo: !!me.photo_path, video: (videos ?? 0) > 0, post: (posts ?? 0) > 0, posts: posts ?? 0, connections: connections ?? 0 };
 }
+
+export type ProfilePost = { id: string; body: string; image_path: string | null; created_at: string; likes: number; comments: number };
+
+/** A creator's latest posts (not in groups), newest first, with like and comment counts, for their profile. */
+/**
+ * Someone's latest posts in the feed's shape, so a profile can show them exactly as Home does
+ * (photos, video, likes, inline comments). Group posts stay in their group.
+ */
+export async function getFeedPostsBy(
+  supabase: Client,
+  me: string | null,
+  author: { user_id: string; handle: string; display_name: string; photo_path: string | null; city_slug: string | null },
+  limit = 5,
+): Promise<FeedPost[]> {
+  const { data } = await supabase
+    .from("posts")
+    .select("id, author_id, body, link_url, image_path, created_at, post_likes(count), post_comments(count)")
+    .eq("author_id", author.user_id)
+    .is("group_id", null)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  type Row = { id: string; author_id: string; body: string; link_url: string | null; image_path: string | null; created_at: string; post_likes: { count: number }[]; post_comments: { count: number }[] };
+  const rows = (data ?? []) as unknown as Row[];
+  if (rows.length === 0) return [];
+  const { data: mine } = me
+    ? await supabase.from("post_likes").select("post_id").eq("user_id", me).in("post_id", rows.map((r) => r.id))
+    : { data: [] as { post_id: string }[] };
+  const liked = new Set((mine ?? []).map((l) => l.post_id));
+  const posts: FeedPost[] = rows.map(({ post_likes, post_comments, ...r }) => ({
+    ...r,
+    author_handle: author.handle,
+    author_name: author.display_name,
+    author_photo: author.photo_path,
+    author_city: author.city_slug,
+    like_count: post_likes[0]?.count ?? 0,
+    comment_count: post_comments[0]?.count ?? 0,
+    liked_by_me: liked.has(r.id),
+    is_connection: false,
+  }));
+  return withMoreImages(supabase, posts);
+}
+
+export async function getPostsBy(supabase: Client, authorId: string, limit = 5) {
+  const { data } = await supabase
+    .from("posts")
+    .select("id, body, image_path, created_at, post_likes(count), post_comments(count)")
+    .eq("author_id", authorId)
+    .is("group_id", null)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  type Row = Omit<ProfilePost, "likes" | "comments"> & { post_likes: { count: number }[]; post_comments: { count: number }[] };
+  return ((data ?? []) as unknown as Row[]).map(({ post_likes, post_comments, ...p }) => ({
+    ...p,
+    likes: post_likes[0]?.count ?? 0,
+    comments: post_comments[0]?.count ?? 0,
+  })) as ProfilePost[];
+}

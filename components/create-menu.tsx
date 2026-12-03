@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import { Dropdown } from "./dropdown";
 
 const item =
-  "flex items-center gap-3 rounded-2xl px-3 py-3 text-[15px] font-medium hover:bg-sunken";
+  "flex items-center gap-3 rounded-2xl px-3 py-3 text-base font-medium hover:bg-sunken";
 
 /** The big middle button of the phone tab bar: start a post, a collab or a group. */
 export function CreateMenu() {

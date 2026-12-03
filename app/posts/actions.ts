@@ -1,7 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { POST_IMAGE_BUCKET, POST_MAX_PHOTOS, POST_VIDEO_BUCKET } from "@/lib/feed/data";
+import { POST_IMAGE_BUCKET, POST_MAX_PHOTOS, POST_VIDEO_BUCKET, getComments } from "@/lib/feed/data";
 import { isOwnAvatarPath } from "@/lib/profile/avatar";
 import { requireUser } from "@/lib/profile/data";
 import type { FormState } from "@/lib/profile/types";
@@ -168,4 +168,12 @@ export async function deleteComment(form: FormData) {
   // The database lets only the commenter or the post's author delete it.
   await supabase.from("post_comments").delete().eq("id", id);
   refresh();
+}
+
+/** Comments for the inline thread under a post in the feed, plus who's asking (to show Delete). */
+export async function loadComments(postId: string) {
+  const { supabase, user } = await requireUser("/home");
+  if (!UUID.test(postId)) return { me: user.id, comments: [] };
+  const comments = await getComments(supabase, postId);
+  return { me: user.id, comments };
 }

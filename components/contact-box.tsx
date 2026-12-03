@@ -2,17 +2,29 @@ import { Mail, MessageCircle, StickyNote } from "lucide-react";
 import type { Contacts } from "@/lib/profile/types";
 
 /** Contact details, shown once two creators are connected or a collab interest is accepted. */
-export function ContactBox({ name, contact }: { name: string; contact: Contacts }) {
+export function ContactBox({
+  name,
+  contact,
+  inset = false,
+  plain = false,
+}: {
+  name: string;
+  contact: Contacts;
+  /** Inside another card: a light well, not a card in a card. */
+  inset?: boolean;
+  /** Just the buttons and note: the surrounding section already has a "Contact" heading. */
+  plain?: boolean;
+}) {
   return (
-    <section className="card flex flex-col gap-3 border-emerald-200 bg-emerald-50/60 p-5 dark:border-emerald-900 dark:bg-emerald-950/40">
-      <h2 className="text-sm font-bold text-emerald-800 dark:text-emerald-300">Contact {name}</h2>
+    <section className={plain ? "flex flex-col gap-3" : inset ? "flex flex-col gap-3 rounded-xl bg-sunken p-4" : "card flex flex-col gap-3 p-5"}>
+      {!plain && <h2 className="text-sm font-semibold text-ink">Contact {name}</h2>}
       <div className="flex flex-wrap gap-2">
         {contact.contact_whatsapp && (
           <a
             href={`https://wa.me/${contact.contact_whatsapp.replace("+", "")}`}
             target="_blank"
             rel="noreferrer"
-            className="btn btn-sm bg-emerald-600 text-white hover:bg-emerald-700"
+            className="btn-secondary btn-sm"
           >
             <MessageCircle size={15} /> WhatsApp {contact.contact_whatsapp}
           </a>
@@ -24,7 +36,7 @@ export function ContactBox({ name, contact }: { name: string; contact: Contacts 
         )}
       </div>
       {contact.contact_note && (
-        <p className="flex gap-2 text-sm text-emerald-900 dark:text-emerald-100">
+        <p className="flex gap-2 text-sm text-ink">
           <StickyNote size={15} className="mt-0.5 shrink-0" /> {contact.contact_note}
         </p>
       )}

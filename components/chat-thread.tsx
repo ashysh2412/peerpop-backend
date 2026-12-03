@@ -28,7 +28,12 @@ function stillDeletable(createdAt: string) {
   return Date.now() - new Date(createdAt).getTime() <= DELETE_WINDOW_MS;
 }
 
-type Other = { id: string; handle: string; name: string; photo: string | null };
+type Other = { id: string; handle: string; name: string; photo: string | null; /** City and what they do, under the name. */ sub?: string };
+
+/** Messages from the same person within this long sit together as one run, with one time under the last. */
+const RUN_MS = 5 * 60 * 1000;
+
+const STARTERS = ["Loved your last reel!", "Want to collab on something?", "Are you shooting this weekend?"];
 
 /** One conversation. New messages from the other person arrive live. */
 export function ChatThread({
@@ -136,8 +141,8 @@ export function ChatThread({
   }
 
   return (
-    <section className="card flex h-[calc(100dvh-210px-env(safe-area-inset-bottom))] min-h-[420px] flex-col overflow-hidden md:h-[calc(100dvh-150px)]">
-      <header className="flex items-center gap-3 border-b border-line px-4 py-3">
+    <section data-chat-screen className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-card md:static md:z-auto md:h-[calc(100dvh-150px)] md:min-h-[420px] md:rounded-2xl md:border md:border-line md:shadow-[0_1px_2px_rgba(16,15,25,0.04)]">
+      <header className="flex items-center gap-3 border-b border-line px-4 pt-[max(env(safe-area-inset-top),12px)] pb-3 md:py-3">
         <Link
           href="/messages"
           className="-ml-1 flex h-9 w-9 items-center justify-center rounded-full hover:bg-sunken lg:hidden"
@@ -150,7 +155,10 @@ export function ChatThread({
           className="flex min-w-0 items-center gap-3 hover:underline"
         >
           <Avatar path={other.photo} name={other.name} size={40} />
-          <span className="truncate font-semibold">{other.name}</span>
+          <span className="min-w-0">
+            <span className="block truncate font-semibold">{other.name}</span>
+            {other.sub && <span className="block truncate text-xs text-muted">{other.sub}</span>}
+          </span>
         </Link>
         <Link
           href={`/creators/${other.handle}/report`}
@@ -162,71 +170,68 @@ export function ChatThread({
         </Link>
       </header>
 
-      <div className="flex flex-1 flex-col gap-1.5 overflow-y-auto px-4 py-4">
+      <div className="flex flex-1 flex-col overflow-y-auto px-4 py-4">
         {messages.length === 0 && (
-          <p className="m-auto max-w-xs text-center text-sm text-muted">
-            Say hello to {other.name.split(" ")[0]} 👋
-          </p>
+          <div className="m-auto flex max-w-sm flex-col items-center gap-3 text-center">
+            <p className="text-sm text-muted">Start the chat with {other.name.split(" ")[0]}. Tap one to use it:</p>
+            {canSend && (
+              <div className="flex flex-wrap justify-center gap-2">
+                {STARTERS.map((t) => (
+                  <button key={t} type="button" onClick={() => setText(t)} className="chip h-8 px-3 text-sm text-ink hover:bg-line">
+                    {t}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         )}
         {messages.map((m, i) => {
           const mine = m.sender_id === me;
-          const day = dayFormat.format(new Date(m.created_at));
-          const newDay =
-            i === 0 ||
-            dayFormat.format(new Date(messages[i - 1].created_at)) !== day;
+          const at = new Date(m.created_at);
+          const day = dayFormat.format(at);
+          const prev = messages[i - 1];
+          const next = messages[i + 1];
+          const newDay = !prev || dayFormat.format(new Date(prev.created_at)) !== day;
+          const sameRun = (a?: Message, b?: Message) =>
+            !!a && !!b && a.sender_id === b.sender_id && dayFormat.format(new Date(a.created_at)) === dayFormat.format(new Date(b.created_at)) && Date.parse(b.created_at) - Date.parse(a.created_at) < RUN_MS;
+          const joinsPrev = !newDay && sameRun(prev, m);
+          const endsRun = !sameRun(m, next);
+          // Only the last bubble of a run gets the pointed corner and the time.
+          const corner = endsRun ? (mine ? "rounded-br-md" : "rounded-bl-md") : "";
+          const time = timeFormat.format(at);
           return (
-            <div key={m.id} className="flex flex-col">
+            <div key={m.id} className={`flex flex-col ${i === 0 ? "" : joinsPrev ? "mt-0.5" : "mt-3"}`}>
               {newDay && (
-                <p className="my-2 self-center rounded-full bg-sunken px-3 py-1 text-xs font-medium text-muted">
+                <p className="mb-3 flex items-center gap-3 text-xs font-medium text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
                   {day}
                 </p>
               )}
               {m.deleted_at ? (
                 <div
-                  className={`flex max-w-[80%] items-center gap-1.5 rounded-3xl border border-line px-4 py-2 text-[14px] text-muted italic ${
-                    mine ? "self-end rounded-br-md" : "self-start rounded-bl-md"
-                  }`}
+                  className={`flex max-w-[min(80%,520px)] items-center gap-1.5 rounded-2xl border border-line px-4 py-2 text-sm text-muted italic ${corner} ${mine ? "self-end" : "self-start"}`}
                 >
                   <Ban size={14} aria-hidden />
                   {mine ? "You deleted this message" : "This message was deleted"}
-                  <span className="ml-1 text-xs whitespace-nowrap not-italic">
-                    {timeFormat.format(new Date(m.created_at))}
-                  </span>
                 </div>
               ) : (
                 <div
                   onClick={mine ? () => pick(m) : undefined}
-                  title={mine ? "Tap to delete" : undefined}
-                  className={`max-w-[80%] rounded-3xl px-4 py-2 text-[15px] leading-snug break-words whitespace-pre-wrap ${
-                    mine
-                      ? `bg-brand-gradient self-end rounded-br-md text-ink cursor-pointer ${picked === m.id ? "ring-2 ring-ink/70" : ""}`
-                      : "self-start rounded-bl-md bg-sunken text-ink"
+                  title={mine ? `${time}. Tap to delete` : time}
+                  className={`max-w-[min(80%,520px)] rounded-2xl px-4 py-2 text-base leading-snug break-words whitespace-pre-wrap ${corner} ${
+                    mine ? `cursor-pointer self-end bg-brand text-ink ${picked === m.id ? "ring-2 ring-ink/70" : ""}` : "self-start bg-sunken text-ink"
                   }`}
                 >
                   <LinkedText text={m.body} />
-                  <span
-                    className={`ml-2 inline-block text-xs ${mine ? "text-ink/60" : "text-muted"}`}
-                  >
-                    {timeFormat.format(new Date(m.created_at))}
-                  </span>
+                  {endsRun && <span className={`mt-0.5 block text-right text-xs tabular-nums ${mine ? "text-ink/60" : "text-muted"}`}>{time}</span>}
                 </div>
               )}
               {picked === m.id && (
                 <div className="mt-1 flex items-center gap-2 self-end">
-                  <button
-                    type="button"
-                    onClick={() => setPicked(null)}
-                    className="rounded-full px-3 py-1.5 text-xs font-medium text-muted hover:bg-sunken"
-                  >
+                  <button type="button" onClick={() => setPicked(null)} className="btn-ghost btn-sm">
                     Cancel
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => void remove(m.id)}
-                    disabled={deleting}
-                    className="flex items-center gap-1.5 rounded-full bg-ink px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
-                  >
-                    <Trash2 size={13} aria-hidden />
+                  <button type="button" onClick={() => void remove(m.id)} disabled={deleting} className="btn-secondary btn-sm text-danger hover:bg-danger-soft">
+                    <Trash2 size={14} aria-hidden />
                     {deleting ? "Deleting…" : "Delete for everyone"}
                   </button>
                 </div>
@@ -243,7 +248,7 @@ export function ChatThread({
             e.preventDefault();
             void send();
           }}
-          className="flex items-end gap-2 border-t border-line p-3"
+          className="flex items-end gap-2 border-t border-line p-3 pb-[max(env(safe-area-inset-bottom),12px)] md:pb-3"
         >
           <textarea
             value={text}
@@ -270,11 +275,14 @@ export function ChatThread({
           </button>
         </form>
       ) : (
-        <p className="border-t border-line p-4 text-center text-sm text-muted">
+        <div className="flex flex-wrap items-center justify-center gap-3 border-t border-line p-4 pb-[max(env(safe-area-inset-bottom),16px)] text-center text-sm text-muted md:pb-4">
           You can message {other.name.split(" ")[0]} once you&apos;re connected.
-        </p>
+          <Link href={`/creators/${other.handle}`} className="btn-primary btn-sm">
+            Send a connect request
+          </Link>
+        </div>
       )}
-      {error && <p className="px-4 pb-3 text-sm text-red-600">{error}</p>}
+      {error && <p className="px-4 pb-3 text-sm text-danger">{error}</p>}
     </section>
   );
 }

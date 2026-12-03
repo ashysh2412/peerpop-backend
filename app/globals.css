@@ -8,17 +8,25 @@
  * ink, muted, brand) so the palette changes in one place.
  */
 :root {
-  --surface: #f3f4f6;
+  /* Neutrals, warmed a touch toward the brand yellow. Sunken is a step darker than the page,
+     so chips and wells stay visible on both the page and white cards. */
+  --surface: #f6f5f2;
   --card: #ffffff;
   --card-hover: #fffdf5;
-  --sunken: #f3f4f6;
-  --line: #e5e7eb;
+  --sunken: #f0eee9;
+  --line: #e6e3dc;
+  /* Edges of inputs and other controls: 3.4:1 on white, so fields are easy to see. */
+  --field: #8f8b82;
   --ink: #111111;
   --muted: #5b6270;
+  /* Yellow budget: the header, at most one primary button in view, progress bars, and the
+     current nav item. Everything else (tabs, chips, row actions, links) stays neutral. */
   --brand: #f0b100;
   --brand-hover: #e0a300;
-  --brand-soft: #fff6d6;
-  --brand-ink: #8a5a00;
+  /* No pale amber anywhere: "soft brand" is a warm light grey and "brand text" is plain ink.
+     Solid yellow stays for the header and primary buttons. */
+  --brand-soft: #ebe9e4;
+  --brand-ink: #111111;
   --grad-1: #ffc81f;
   --grad-2: #f5b400;
   --grad-3: #f59e0b;
@@ -30,6 +38,22 @@
   --pop-mint: #3ddc97;
   --pop-sky: #8fd3ff;
   --pop-lilac: #d9c9ff;
+  /* States. Components use these names, never Tailwind's red/emerald/rose directly. */
+  --notify: #e11d48;
+  --notify-ink: #ffffff;
+  --danger: #c81e1e;
+  --danger-soft: #fef2f2;
+  --success: #047857;
+  --success-soft: #ecfdf5;
+  --info: #0369a1;
+  --info-soft: #e0f2fe;
+  --new: #6d28d9;
+  /* One pastel set for people and groups without a picture. */
+  --tint-1: #ffe9a8;
+  --tint-2: #cfe8ff;
+  --tint-3: #e6dcff;
+  --tint-4: #d4f5e4;
+  --tint-5: #ffd9e6;
 }
 
 @theme inline {
@@ -44,6 +68,21 @@
   --color-card-hover: var(--card-hover);
   --color-sunken: var(--sunken);
   --color-line: var(--line);
+  --color-field: var(--field);
+  --color-notify: var(--notify);
+  --color-notify-ink: var(--notify-ink);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-new: var(--new);
+  --color-tint-1: var(--tint-1);
+  --color-tint-2: var(--tint-2);
+  --color-tint-3: var(--tint-3);
+  --color-tint-4: var(--tint-4);
+  --color-tint-5: var(--tint-5);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-brand: var(--brand);
@@ -56,10 +95,26 @@
 
 html {
   color-scheme: light;
+  overflow-x: clip;
+}
+/* While a modal is open (filters, photo zoom), the page behind it does not scroll. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+/* Phones: an open chat fills the whole screen, so the page under it stays still. */
+@media (max-width: 767.98px) {
+  /* There's no footer, so leave room for the bottom bar, or it would cover the end of every page. */
+  body:has([data-bottom-bar]) {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+  html:has([data-chat-screen]) {
+    overflow: hidden;
+  }
 }
 
 body {
   background: var(--surface);
+  overflow-x: clip;
   color: var(--ink);
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   font-feature-settings: "cv11", "ss01";
@@ -69,8 +124,18 @@ body {
 
 /* A clear ring wherever someone moves with the keyboard (links, cards, tabs). */
 :where(a, button, [role="button"], summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--field);
   outline-offset: 2px;
+}
+
+/* iPhones zoom into any field with text under 16px. This sits outside Tailwind's layers on purpose,
+   so it wins over any smaller text class on a field. */
+@media (max-width: 639.98px) {
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
 }
 
 ::selection {
@@ -83,7 +148,7 @@ body {
 }
 
 @utility page {
-  @apply mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-10;
+  @apply mx-auto w-full max-w-[1240px] flex-1 px-4 py-6 sm:py-10 lg:px-6;
 }
 @utility page-narrow {
   @apply mx-auto w-full max-w-2xl flex-1 px-4 py-6 sm:py-10;
@@ -95,18 +160,23 @@ body {
 @utility card {
   @apply rounded-2xl border border-line bg-card shadow-[0_1px_2px_rgba(16,15,25,0.04)];
 }
+/* Clickable cards lift with a soft shadow on hover, never a darker outline. */
 @utility card-link {
-  @apply card transition hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-[0_8px_24px_-12px_color-mix(in_oklab,var(--brand)_25%,transparent)];
+  @apply card transition-shadow hover:shadow-[0_8px_24px_rgba(16,15,25,0.08)];
 }
 
 @utility btn {
-  @apply inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold whitespace-nowrap transition focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50;
+  @apply inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold whitespace-nowrap transition disabled:pointer-events-none disabled:opacity-50;
 }
 @utility btn-primary {
-  @apply btn bg-brand text-ink shadow-[0_8px_20px_-12px_color-mix(in_oklab,var(--brand)_90%,transparent)] hover:bg-brand-hover;
+  @apply btn bg-brand text-ink hover:bg-brand-hover;
 }
 @utility btn-dark {
   @apply btn bg-ink text-white hover:bg-black;
+}
+/* Destructive actions (block, delete): red text on white, never a filled button beside the main one. */
+@utility btn-danger {
+  @apply btn border border-line bg-card text-danger hover:bg-danger-soft;
 }
 @utility btn-secondary {
   @apply btn border border-line bg-card text-ink hover:bg-sunken;
@@ -115,14 +185,14 @@ body {
   @apply btn text-muted hover:bg-sunken hover:text-ink;
 }
 @utility btn-sm {
-  @apply h-8 px-3.5 text-[13px];
+  @apply h-8 px-3.5 text-sm;
 }
 @utility btn-lg {
   @apply h-12 px-7 text-base;
 }
 
 @utility input {
-  @apply h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[15px] text-ink placeholder:text-muted/70 transition outline-none focus:border-brand focus:ring-4 focus:ring-brand/10 aria-[invalid=true]:border-red-500;
+  @apply h-11 w-full rounded-xl border border-field bg-card px-3.5 text-base text-ink placeholder:text-muted transition outline-none focus:border-ink focus:ring-1 focus:ring-ink aria-[invalid=true]:border-danger;
 }
 @utility textarea {
   @apply input h-auto resize-y py-2.5 leading-relaxed;
@@ -131,11 +201,17 @@ body {
 @utility chip {
   @apply inline-flex items-center gap-1 rounded-full bg-sunken px-2.5 py-1 text-xs font-medium text-muted;
 }
+/* Roles needed: white with a firm edge, so they stand out from the grey niche tags. */
 @utility chip-brand {
-  @apply chip bg-brand-soft text-brand-ink;
+  @apply chip border border-[#d6d3cc] bg-card font-semibold text-ink;
+}
+/* Chips, one job each (12px minimum): `chip` tags (niche, language), `chip-brand` small role tags on cards,
+   `chip-strong` skills on a profile ("what they do"). A status (open to collab, connected) is text plus an icon, not a pill. */
+@utility chip-strong {
+  @apply inline-flex h-7 items-center rounded-full border border-[#d6d3cc] bg-card px-3 text-sm font-semibold text-ink;
 }
 @utility chip-green {
-  @apply chip bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300;
+  @apply chip bg-success-soft text-success;
 }
 
 @utility label {
@@ -149,13 +225,14 @@ body {
 }
 
 @utility tabs {
-  @apply inline-flex gap-1 rounded-full border border-line bg-card p-1 text-sm;
+  @apply inline-flex gap-1 rounded-full bg-sunken p-1 text-sm;
 }
 @utility tab {
-  @apply rounded-full px-4 py-1.5 font-medium text-muted transition hover:text-ink;
+  @apply rounded-full px-4 py-1.5 font-medium text-muted transition-colors hover:text-ink;
 }
+/* A segmented control: the current tab is a white pill, not yellow (see the yellow budget above). */
 @utility tab-active {
-  @apply tab bg-brand text-ink hover:text-ink;
+  @apply tab bg-card text-ink shadow-[0_1px_2px_rgba(16,15,25,0.08)] hover:text-ink;
 }
 
 /* Homepage motion. Everything stops for people who ask for reduced motion. */
