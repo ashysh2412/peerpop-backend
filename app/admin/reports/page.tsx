@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import { ArrowLeft, Flag } from "lucide-react";
+import { Flag } from "lucide-react";
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { CardsSkeleton } from "@/components/skeleton";
+import { RowsSkeleton } from "@/components/skeleton";
 import { isConfirmedAdmin } from "@/lib/admin/access";
 import { requireUser } from "@/lib/profile/data";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -19,7 +20,7 @@ type ReportRow = { id: string; reason: string; created_at: string; target_user: 
 export default function ReportsPage() {
   return (
     <main className="page flex flex-col gap-6">
-      <Suspense fallback={<CardsSkeleton />}>
+      <Suspense fallback={<RowsSkeleton />}>
         <Reports />
       </Suspense>
     </main>
@@ -48,16 +49,14 @@ async function Reports() {
   return (
     <>
       <div>
-        <Link href="/admin" className="flex items-center gap-1 text-sm text-muted hover:text-ink">
-          <ArrowLeft size={15} /> Admin
-        </Link>
+        <BackLink href="/admin">Admin</BackLink>
         <h1 className="page-title mt-2 flex items-center gap-2">
           <Flag size={22} /> Reports
         </h1>
         <p className="mt-1 text-muted">People reported by other creators. Look at their profile, then mark it handled or delete the account.</p>
       </div>
 
-      {byPerson.size === 0 && <p className="empty">No open reports. 🎉</p>}
+      {byPerson.size === 0 && <p className="empty">No open reports.</p>}
 
       {[...byPerson.entries()].map(([userId, reports]) => {
         const target = reports[0].target;
@@ -73,7 +72,7 @@ async function Reports() {
                   "Unknown"
                 )}
               </h2>
-              <span className={reports.length > 1 ? "chip bg-red-50 text-red-700" : "chip"}>
+              <span className={reports.length > 1 ? "chip bg-danger-soft text-danger" : "chip"}>
                 {reports.length} {reports.length === 1 ? "report" : "reports"}
               </span>
             </div>
@@ -97,7 +96,7 @@ async function Reports() {
                 <label className="flex items-center gap-1.5 text-xs text-muted">
                   <input type="checkbox" name="confirm" required /> I&apos;m sure
                 </label>
-                <button className="btn-sm rounded-full bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700">Delete account</button>
+                <button className="btn-danger btn-sm">Delete account</button>
               </form>
             </div>
           </section>

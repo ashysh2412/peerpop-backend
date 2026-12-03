@@ -27,7 +27,7 @@ export function NavLink({
       <Link
         href={href}
         aria-current={active ? "page" : undefined}
-        className={`relative flex min-w-0 flex-1 flex-col items-center gap-1 py-1 text-[11px] leading-none ${active ? "font-semibold text-ink" : "font-medium text-muted"}`}
+        className={`relative flex min-w-0 flex-1 flex-col items-center gap-1 py-1 text-xs leading-none ${active ? "font-semibold text-ink" : "font-medium text-muted"}`}
       >
         {/* The active tab gets a yellow pill behind its icon, in the header's colour. */}
         <span

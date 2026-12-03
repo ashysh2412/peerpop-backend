@@ -54,7 +54,7 @@ export function GetStarted({ steps, compact }: { steps: StarterSteps; compact?: 
         <span className="min-w-0 flex-1 truncate">
           <span className="font-semibold">{next.label}</span>{" "}
           <span className="text-muted">
-            · {done}/{items.length}
+            {done} of {items.length}
           </span>
         </span>
         <ArrowRight size={15} className="shrink-0 text-muted" />
@@ -115,7 +115,7 @@ export function HomeRail({ steps, people, jodi }: { steps: StarterSteps; people:
                     <span className="block truncate text-xs text-muted">{p.city_slug ? labelFor(CITIES, p.city_slug) : "Creator"}</span>
                   </span>
                 </Link>
-                <div className="w-24 shrink-0">
+                <div className="shrink-0">
                   <ConnectPanel otherId={p.user_id} name={p.display_name} state={{ kind: "none" }} compact />
                 </div>
               </li>

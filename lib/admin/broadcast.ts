@@ -1,5 +1,5 @@
 /** Who gets a message from the official Peerpop account. Pure, so it can be tested. */
-export type BroadcastAudience = "new" | "incomplete" | "everyone";
+export type BroadcastAudience = "new" | "basics" | "incomplete" | "everyone";
 
 export type BroadcastPerson = { id: string; name: string | null; handle: string | null; gaps: string[] };
 
@@ -14,6 +14,7 @@ export function pickRecipients(
     if (p.id === officialId || !p.handle || blocked.has(p.id)) return false;
     if (audience === "everyone") return true;
     if (audience === "new") return p.gaps.length > 0 && !messaged.has(p.id);
+    if (audience === "basics") return p.gaps.includes("City") || p.gaps.includes("Niches");
     return p.gaps.length > 0;
   });
 }
@@ -33,3 +34,22 @@ Add your photo, niche and followers so creators can find you: www.peerpop.in/set
 
 – Team Peerpop
 Ek reel. Do audience.`;
+
+/** The default message for members who haven't added their city or niche yet. */
+export const BASICS_TEXT = `Hi {name}! 👋
+
+Bas 30 second ka kaam 🙏 Apni profile mein add karo:
+📍 Aapki city
+🎯 Aapka niche (food, comedy, fashion...)
+
+Isse aapke shehar aur type ke creators aapko collab ke liye dhoondh paayenge.
+
+Yahan add karo: www.peerpop.in/settings/profile
+
+– Team Peerpop
+Ek reel. Do audience.`;
+
+/** The message each audience starts with on Message members. */
+export function defaultText(audience: BroadcastAudience): string {
+  return audience === "basics" ? BASICS_TEXT : WELCOME_TEXT;
+}

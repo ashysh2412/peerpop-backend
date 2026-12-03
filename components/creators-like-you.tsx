@@ -59,7 +59,18 @@ function Nudge({ missing, className = "" }: { missing: string[]; className?: str
 
 /** "Your collab Jodi" as a list for the right-hand column on Home (laptops and wider). */
 export function JodiRail({ people, seeAll, missing, hellos, notes }: { people: Match[]; seeAll: string; missing: string[]; hellos: Hello[]; notes: Record<string, string> }) {
-  if (people.length === 0) return null;
+  // Always on Home: when you've already connected with everyone like you, say so instead of vanishing.
+  if (people.length === 0) {
+    return (
+      <section className="card flex flex-col gap-2 p-4">
+        <h2 className="text-sm font-semibold">Your collab Jodi</h2>
+        <p className="text-sm text-muted">You&apos;ve connected with every creator like you so far. New matches show up here as creators join.</p>
+        <Link href={seeAll} className="btn-secondary btn-sm mt-1 self-start">
+          Browse creators
+        </Link>
+      </section>
+    );
+  }
   return (
     <section className="card flex flex-col gap-3 p-4">
       <div>
@@ -84,7 +95,7 @@ export function JodiRail({ people, seeAll, missing, hellos, notes }: { people: M
                 </span>
               </span>
             </Link>
-            <div className="w-24 shrink-0">
+            <div className="shrink-0">
               <ConnectPanel otherId={m.user_id} name={m.display_name} state={{ kind: "none" }} compact note={notes[m.user_id]} />
             </div>
           </li>
@@ -157,7 +168,7 @@ export function LockedJodi({ people, className = "" }: { people: Match[]; classN
           </div>
         ))}
       </div>
-      <p className="font-semibold">{count} creators your size are waiting 🔒</p>
+      <p className="font-semibold">{count} creators your size are waiting</p>
       <p className="-mt-2 text-xs text-muted">Add your niche + followers to unlock them.</p>
       <Link href="/jodi/unlock" className="btn-dark btn-sm">
         Unlock my Jodis

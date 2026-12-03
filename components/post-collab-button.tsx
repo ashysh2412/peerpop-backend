@@ -1,0 +1,76 @@
+"use client";
+
+import { Plus, X } from "lucide-react";
+import Link from "next/link";
+import { useRef } from "react";
+import { CollabForm } from "./collab-form";
+
+/**
+ * "Post a collab" that opens the form in a modal (full screen on phones) instead of a new page.
+ * Signed-out visitors get a plain link to /collabs/new, which sends them to log in first.
+ * After posting, the form's action redirects to the new collab, which closes the modal.
+ */
+export function PostCollabButton({
+  city,
+  signedIn,
+  className = "btn-primary",
+  ariaLabel,
+  children,
+}: {
+  city: string | null;
+  signedIn: boolean;
+  className?: string;
+  ariaLabel?: string;
+  children?: React.ReactNode;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const label = children ?? (
+    <>
+      <Plus size={18} /> Post a collab
+    </>
+  );
+  const open = () => {
+    const d = dialog.current;
+    if (!d) return;
+    d.showModal();
+    // Start typing straight away with a mouse; on touch, don't throw the keyboard up over the form.
+    const first = window.matchMedia("(pointer: fine)").matches ? d.querySelector<HTMLElement>("#title") : d.querySelector<HTMLElement>("h2");
+    first?.focus({ preventScroll: true });
+  };
+  if (!signedIn)
+    return (
+      <Link href="/collabs/new" className={className} aria-label={ariaLabel}>
+        {label}
+      </Link>
+    );
+  return (
+    <>
+      <button type="button" onClick={open} className={className} aria-label={ariaLabel}>
+        {label}
+      </button>
+      <dialog
+        ref={dialog}
+        aria-labelledby="post-collab-title"
+        onClick={(e) => e.target === dialog.current && dialog.current.close()}
+        className="m-auto h-dvh max-h-none w-full max-w-none bg-card p-0 text-ink backdrop:bg-black/40 backdrop:backdrop-blur-[2px] sm:h-fit sm:max-h-[90dvh] sm:w-[min(640px,calc(100vw-32px))] sm:rounded-2xl sm:shadow-2xl"
+      >
+        <div className="flex h-full flex-col sm:h-auto sm:max-h-[90dvh]">
+          <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
+            <div>
+              <h2 id="post-collab-title" tabIndex={-1} className="text-lg font-semibold outline-none!">
+                Post a collab
+              </h2>
+              <p className="text-sm text-muted">Tell creators what you&apos;re making and who you need.</p>
+            </div>
+            <button type="button" aria-label="Close" onClick={() => dialog.current?.close()} className="btn-ghost h-9 w-9 shrink-0 px-0">
+              <X size={18} />
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
+            <CollabForm city={city} />
+          </div>
+        </div>
+      </dialog>
+    </>
+  );
+}

@@ -1,9 +1,11 @@
 "use client";
 
+import { Play } from "lucide-react";
 import Image from "next/image";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ProfileVideo } from "@/lib/profile/types";
 import { embedUrl } from "@/lib/videos/parse";
+import { YouTubeIcon } from "./brand-icons";
 
 const NAMES = { youtube: "YouTube video", instagram: "Instagram Reel", drive: "Video", vimeo: "Vimeo video" } as const;
 // Drive and Vimeo have no thumbnail we can load, so they get a coloured tile instead.
@@ -16,7 +18,8 @@ const TILES = {
 
 /**
  * Shows the thumbnail first and loads the player only when tapped, to keep pages light on mobile data.
- * `compact` is the small row used in the feed, so videos don't take over the page until played.
+ * Plays inline in the same frame. `compact` only changes Instagram, which can't play here: a small
+ * row that opens the Reel on Instagram.
  */
 export function VideoEmbed({ video, compact = false }: { video: ProfileVideo; compact?: boolean }) {
   const [playing, setPlaying] = useState(false);
@@ -35,8 +38,8 @@ export function VideoEmbed({ video, compact = false }: { video: ProfileVideo; co
   const label = video.title ?? NAMES[video.platform];
   const player = embedUrl(video.platform, video.external_id);
 
-  if (compact && !playing) {
-    const external = video.platform === "instagram";
+  if (compact && video.platform === "instagram") {
+    const external = true;
     const inner = (
       <>
         <span className="relative aspect-video w-36 shrink-0 overflow-hidden rounded-xl bg-sunken sm:w-44">
@@ -85,7 +88,7 @@ export function VideoEmbed({ video, compact = false }: { video: ProfileVideo; co
     return (
       <iframe
         ref={frame}
-        className="aspect-video w-full rounded-xl"
+        className="aspect-video w-full rounded-2xl bg-black"
         src={player ?? undefined}
         title={label}
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
@@ -94,20 +97,40 @@ export function VideoEmbed({ video, compact = false }: { video: ProfileVideo; co
     );
   }
 
+  // The same 16:9 frame before and after playing, so the post doesn't jump when the video starts.
+  const source = { youtube: "YouTube", drive: "Google Drive", vimeo: "Vimeo", instagram: "Instagram" }[video.platform];
   return (
     <button
       type="button"
       onClick={() => setPlaying(true)}
-      className="group relative aspect-video w-full overflow-hidden rounded-xl bg-sunken"
-      aria-label={`Play ${video.title ?? "video"}`}
+      className="group relative block aspect-video w-full overflow-hidden rounded-2xl bg-black text-left"
+      aria-label={`Play ${label}`}
     >
       {video.thumbnail_url ? (
-        <Image src={video.thumbnail_url} alt="" fill sizes="(min-width: 640px) 50vw, 100vw" className="object-cover" />
+        <Image
+          src={video.thumbnail_url}
+          alt=""
+          fill
+          sizes="(min-width: 1024px) 560px, 100vw"
+          className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+        />
       ) : (
         <span className={`absolute inset-0 ${TILES[video.platform]}`} />
       )}
-      <span className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30">
-        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-red-600 text-2xl text-white">▶</span>
+      <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/0 to-black/10" />
+      <span className="absolute inset-0 flex items-center justify-center">
+        {/* Frosted dark glass, so it reads on any thumbnail (light or busy) without a white blob on top. */}
+        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-black/40 text-white shadow-[0_8px_24px_rgba(0,0,0,0.35)] ring-1 ring-white/40 backdrop-blur-md transition duration-200 group-hover:scale-110 group-hover:bg-white group-hover:text-ink group-hover:ring-white">
+          <Play size={22} strokeWidth={0} className="ml-0.5 fill-current" />
+        </span>
+      </span>
+      <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-3 sm:p-4">
+        <span className="min-w-0 text-white">
+          {video.title && <span className="line-clamp-1 text-sm font-semibold drop-shadow">{video.title}</span>}
+          <span className="flex items-center gap-1.5 text-xs font-medium text-white/90">
+            {video.platform === "youtube" && <YouTubeIcon size={14} color />} {source}
+          </span>
+        </span>
       </span>
     </button>
   );

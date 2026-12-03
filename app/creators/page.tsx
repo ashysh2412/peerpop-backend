@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { ChevronLeft, ChevronRight, Search as SearchIcon } from "lucide-react";
+import { EmptyIcon } from "@/components/empty-icon";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CreatorFilters } from "@/components/creator-filters";
@@ -9,7 +11,7 @@ import { PAGE_SIZE, parseFilters, toQueryString, toRpcArgs } from "@/lib/search/
 import { searchByName } from "@/lib/search/by-name";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
-import { CardsSkeleton } from "@/components/skeleton";
+import { CreatorsSkeleton } from "@/components/skeleton";
 
 export const metadata: Metadata = { title: "Find creators · Peerpop" };
 
@@ -20,7 +22,7 @@ export default function CreatorsPage({ searchParams }: PageProps<"/creators">) {
         <h1 className="page-title">Find creators</h1>
         <p className="mt-1 text-muted">Search by name, or pick a city and niche.</p>
       </div>
-      <Suspense fallback={<CardsSkeleton />}>
+      <Suspense fallback={<CreatorsSkeleton />}>
         <Search searchParams={searchParams} />
       </Suspense>
     </main>
@@ -56,10 +58,10 @@ async function Search({ searchParams }: Pick<PageProps<"/creators">, "searchPara
 
       <section className="flex flex-col gap-4">
         {error ? (
-          <p className="text-red-600">Search isn&apos;t available right now. Please try again in a moment.</p>
+          <p className="text-danger">Search isn&apos;t available right now. Please try again in a moment.</p>
         ) : rows.length === 0 ? (
           <div className="empty">
-            <span className="text-4xl">🔍</span>
+            <EmptyIcon icon={SearchIcon} />
             <p className="font-semibold text-ink">{filters.q ? `No creators named “${filters.q}”` : "No creators match"}</p>
             <p className="text-sm">
               {filters.q ? "Check the spelling, or try just the first name." : "Try removing a filter or picking another city."}
@@ -70,7 +72,7 @@ async function Search({ searchParams }: Pick<PageProps<"/creators">, "searchPara
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
               {rows.map((r) => (
                 <CreatorCard
                   key={r.user_id}
@@ -83,7 +85,7 @@ async function Search({ searchParams }: Pick<PageProps<"/creators">, "searchPara
               <nav className="flex items-center justify-center gap-3 pt-2 text-sm">
                 {filters.page > 1 && (
                   <Link href={`/creators${toQueryString(filters, { page: filters.page - 1 })}`} className="btn-secondary btn-sm">
-                    ← Previous
+                    <ChevronLeft size={16} aria-hidden /> Previous
                   </Link>
                 )}
                 <span className="text-muted">
@@ -91,7 +93,7 @@ async function Search({ searchParams }: Pick<PageProps<"/creators">, "searchPara
                 </span>
                 {filters.page < pages && (
                   <Link href={`/creators${toQueryString(filters, { page: filters.page + 1 })}`} className="btn-secondary btn-sm">
-                    Next →
+                    Next <ChevronRight size={16} aria-hidden />
                   </Link>
                 )}
               </nav>

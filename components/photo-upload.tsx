@@ -73,7 +73,7 @@ export function PhotoUpload({
         <button type="button" disabled={busy} onClick={() => input.current?.click()} className={secondaryButton}>
           {busy ? "Uploading…" : url ? "Change photo" : "Add a photo"}
         </button>
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="text-sm text-danger">{error}</p>}
       </div>
     </div>
   );

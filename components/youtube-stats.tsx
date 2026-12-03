@@ -39,7 +39,7 @@ export function YouTubeStats({ stats }: { stats: AccountStats }) {
       <dl className="grid grid-cols-2 gap-2 text-sm">
         {rows.map(([label, value]) => (
           <div key={label} className="rounded-xl bg-sunken px-3 py-2.5">
-            <dt className="text-[11px] font-medium text-muted">{label}</dt>
+            <dt className="text-xs font-medium text-muted">{label}</dt>
             <dd className="font-bold">{value}</dd>
           </div>
         ))}

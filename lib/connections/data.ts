@@ -57,7 +57,19 @@ export async function getMutualCount(supabase: Client, other: string) {
   return (data as string[] | null)?.length ?? 0;
 }
 
-type CardProfile = Pick<Profile, "user_id" | "handle" | "display_name" | "photo_path" | "city_slug" | "niches">;
+/** The people both of us are connected to: how many, and the first few with names and photos. */
+export async function getMutuals(supabase: Client, other: string, limit = 3) {
+  const { data } = await supabase.rpc("mutual_connections", { other });
+  const ids = (data as string[] | null) ?? [];
+  if (ids.length === 0) return { total: 0, people: [] as Pick<Profile, "handle" | "display_name" | "photo_path">[] };
+  const { data: people } = await supabase
+    .from("creator_profiles")
+    .select("handle, display_name, photo_path")
+    .in("user_id", ids.slice(0, limit));
+  return { total: ids.length, people: (people ?? []) as Pick<Profile, "handle" | "display_name" | "photo_path">[] };
+}
+
+type CardProfile = Pick<Profile, "user_id" | "handle" | "display_name" | "photo_path" | "city_slug" | "niches" | "skills">;
 
 /** All of the signed-in user's connections and requests, with the other person's profile. */
 export async function getNetwork(supabase: Client, me: string) {
@@ -71,7 +83,7 @@ export async function getNetwork(supabase: Client, me: string) {
   const { data: profiles } = otherIds.length
     ? await supabase
         .from("creator_profiles")
-        .select("user_id, handle, display_name, photo_path, city_slug, niches")
+        .select("user_id, handle, display_name, photo_path, city_slug, niches, skills")
         .in("user_id", otherIds)
     : { data: [] };
   const byId = new Map(((profiles ?? []) as CardProfile[]).map((p) => [p.user_id, p]));
@@ -129,7 +141,7 @@ export async function getWaitingRequests(supabase: Client, me: string, limit = 3
   if (rows.length === 0) return { total: 0, requests: [] };
   const { data: profiles } = await supabase
     .from("creator_profiles")
-    .select("user_id, handle, display_name, photo_path, city_slug, niches")
+    .select("user_id, handle, display_name, photo_path, city_slug, niches, skills")
     .in("user_id", rows.map((r) => r.from_user));
   const byId = new Map(((profiles ?? []) as CardProfile[]).map((p) => [p.user_id, p]));
   // Hidden or blocked senders don't come back, so their requests drop out.

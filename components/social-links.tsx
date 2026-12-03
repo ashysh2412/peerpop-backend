@@ -52,3 +52,54 @@ export function SocialLinks({
     </div>
   );
 }
+
+/**
+ * Instagram and YouTube as small round icons: compact enough to sit beside a name. A channel that
+ * isn't added yet shows as a dashed outline with a plus (only when `addHref` is given).
+ */
+export function SocialIcons({ platforms, addHref, className = "" }: { platforms: PlatformAccount[]; addHref?: string; className?: string }) {
+  const items = (["instagram", "youtube"] as const).flatMap((kind) => {
+    const acc = platforms.find((a) => a.platform === kind && a.url);
+    if (acc) return [{ kind, href: acc.url!, handle: acc.handle, added: true }];
+    return addHref ? [{ kind, href: addHref, handle: null, added: false }] : [];
+  });
+  if (items.length === 0) return null;
+  return (
+    <div className={`flex items-center gap-1.5 ${className}`}>
+      {items.map(({ kind, href, handle, added }) => {
+        const { name, Icon } = STYLE[kind];
+        if (!added) {
+          return (
+            <Link
+              key={kind}
+              href={href}
+              aria-label={`Add ${name}`}
+              title={`Add ${name}`}
+              className="relative flex h-8 w-8 items-center justify-center rounded-full border border-dashed border-field text-muted grayscale transition hover:border-ink hover:grayscale-0"
+            >
+              <Icon size={14} />
+              <Plus size={10} strokeWidth={3} className="absolute -right-0.5 -bottom-0.5 rounded-full bg-card" />
+            </Link>
+          );
+        }
+        const look =
+          kind === "instagram"
+            ? "bg-gradient-to-br from-amber-400 via-pink-500 to-violet-600 text-white"
+            : "border border-line bg-card";
+        return (
+          <a
+            key={kind}
+            href={href}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={handle ? `${name}: ${handle}` : name}
+            title={handle ? `${name} · ${handle}` : name}
+            className={`flex h-8 w-8 items-center justify-center rounded-full transition hover:opacity-85 ${look}`}
+          >
+            <Icon size={kind === "youtube" ? 14 : 15} />
+          </a>
+        );
+      })}
+    </div>
+  );
+}

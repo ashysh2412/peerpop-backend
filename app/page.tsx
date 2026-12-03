@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Arrow, Heart, Scribble, Sparks, Squiggle, Star, Zigzag } from "@/components/doodles";
 import { Reveal } from "@/components/reveal";
+import { SiteFooter } from "@/components/site-footer";
 import { NICHES, POPULAR_NICHES, SKILLS } from "@/lib/catalog";
 
 // The characters in /public/characters are Open Peeps by Pablo Stanley (CC0), drawn with DiceBear.
@@ -37,12 +38,12 @@ function Bubble({ children, className = "" }: { children: ReactNode; className?:
 const TYPES: { label: string; who: Who; bg: string }[] = [
   { label: "Anchors", who: "riya", bg: "bg-pop-yellow" },
   { label: "Editors", who: "arjun", bg: "bg-pop-sky" },
-  { label: "Comedians", who: "om", bg: "bg-pop-coral" },
+  { label: "Comedians", who: "om", bg: "bg-pop-pink" },
   { label: "Videographers", who: "kabir", bg: "bg-pop-mint" },
   { label: "Photographers", who: "neha", bg: "bg-pop-lilac" },
   { label: "Food creators", who: "isha", bg: "bg-pop-yellow" },
   { label: "Musicians", who: "rohan", bg: "bg-pop-sky" },
-  { label: "Fashion creators", who: "sana", bg: "bg-pop-coral" },
+  { label: "Fashion creators", who: "sana", bg: "bg-pop-pink" },
   { label: "Scriptwriters", who: "dev", bg: "bg-pop-mint" },
   { label: "Voiceover artists", who: "meera", bg: "bg-pop-lilac" },
 ];
@@ -56,7 +57,7 @@ const STEPS = [
   },
   { title: "Show your work", text: "Pin your best videos and photos, and verify your YouTube channel for real numbers.", bg: "bg-pop-sky", tilt: "rotate-1" },
   { title: "Find your people", text: "Search creators near you and send a connect request with a short note.", bg: "bg-pop-mint", tilt: "-rotate-1" },
-  { title: "Start a collab", text: "Post what you're planning and who you need, or raise your hand on someone else's.", bg: "bg-pop-coral", tilt: "rotate-2" },
+  { title: "Start a collab", text: "Post what you're planning and who you need, or raise your hand on someone else's.", bg: "bg-pop-pink", tilt: "rotate-2" },
 ];
 
 const FAQ = [
@@ -155,7 +156,7 @@ function ProfileMock() {
       </div>
       <div className="flex flex-wrap gap-1.5">
         {["Anchor", "Editor", "Scriptwriter"].map((s, i) => (
-          <span key={s} className={`rounded-full border-2 border-ink px-3 py-0.5 text-xs font-bold ${["bg-pop-coral", "bg-pop-sky", "bg-pop-mint"][i]}`}>
+          <span key={s} className={`rounded-full border-2 border-ink px-3 py-0.5 text-xs font-bold ${["bg-pop-pink", "bg-pop-sky", "bg-pop-mint"][i]}`}>
             {s}
           </span>
         ))}
@@ -168,7 +169,7 @@ function ProfileMock() {
         ].map(([n, l]) => (
           <div key={l}>
             <p className="text-lg font-semibold">{n}</p>
-            <p className="text-[11px] text-muted">{l}</p>
+            <p className="text-xs text-muted">{l}</p>
           </div>
         ))}
       </div>
@@ -183,7 +184,7 @@ function SearchMock() {
   const tiles: { who: Who; name: string; meta: string; bg: string; tilt: string }[] = [
     { who: "meera", name: "Meera", meta: "Anchor · 128K", bg: "bg-pop-yellow", tilt: "-rotate-3" },
     { who: "dev", name: "Dev", meta: "Anchor · 54K", bg: "bg-pop-sky", tilt: "rotate-2" },
-    { who: "sana", name: "Sana", meta: "Anchor · 212K", bg: "bg-pop-coral", tilt: "-rotate-1" },
+    { who: "sana", name: "Sana", meta: "Anchor · 212K", bg: "bg-pop-pink", tilt: "-rotate-1" },
   ];
   return (
     <div className="flex flex-col gap-4">
@@ -203,7 +204,7 @@ function SearchMock() {
             <Peep who={t.who} size={160} className="h-auto w-full" />
             <div className="border-t-2 border-ink bg-card px-2.5 py-2">
               <p className="text-sm font-semibold">{t.name}</p>
-              <p className="text-[11px] text-muted">{t.meta}</p>
+              <p className="text-xs text-muted">{t.meta}</p>
             </div>
           </div>
         ))}
@@ -216,7 +217,7 @@ function CollabMock() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 rounded-3xl border-2 border-ink bg-pop-yellow/40 p-5">
-        <p className="flex items-center gap-2 text-xs font-bold tracking-wide uppercase">
+        <p className="flex items-center gap-2 text-xs font-bold">
           <CollabIcon size={15} /> Collab call
         </p>
         <p className="text-xl leading-snug font-semibold tracking-tight">Looking for a Marathi anchor for a food series</p>
@@ -227,14 +228,14 @@ function CollabMock() {
         <div className="flex items-center justify-between border-t-2 border-dashed border-ink/30 pt-3">
           <div className="flex -space-x-3">
             {(["kabir", "neha", "meera"] as Who[]).map((w, i) => (
-              <Face key={w} who={w} size={36} bg={["bg-pop-mint", "bg-pop-sky", "bg-pop-coral"][i]} />
+              <Face key={w} who={w} size={36} bg={["bg-pop-mint", "bg-pop-sky", "bg-pop-pink"][i]} />
             ))}
           </div>
           <span className="btn-primary btn-sm">I&apos;m in 🙋</span>
         </div>
       </div>
       <div className="ml-auto flex w-[88%] rotate-1 items-center gap-3 rounded-2xl border-2 border-ink bg-card p-3">
-        <span className="flex h-9 w-9 shrink-0 animate-wiggle items-center justify-center rounded-full border-2 border-ink bg-pop-coral">
+        <span className="flex h-9 w-9 shrink-0 animate-wiggle items-center justify-center rounded-full border-2 border-ink bg-pop-pink">
           <Bell size={16} />
         </span>
         <p className="text-sm">
@@ -277,14 +278,13 @@ function HeroCollage() {
     { who: "riya", bg: "bg-pop-yellow", pos: "left-[22%] top-[8%] w-[48%] -rotate-6", size: 220, anim: "animate-float" },
     { who: "arjun", bg: "bg-pop-sky", pos: "left-0 top-[46%] w-[36%] rotate-6", size: 170, anim: "animate-float-slow [animation-delay:-2s]" },
     { who: "kabir", bg: "bg-pop-mint", pos: "right-0 top-[38%] w-[38%] -rotate-3", size: 180, anim: "animate-float [animation-delay:-4s]" },
-    { who: "neha", bg: "bg-pop-coral", pos: "left-[30%] bottom-0 w-[34%] rotate-3", size: 160, anim: "animate-float-slow [animation-delay:-1s]" },
+    { who: "neha", bg: "bg-pop-pink", pos: "left-[30%] bottom-0 w-[34%] rotate-3", size: 160, anim: "animate-float-slow [animation-delay:-1s]" },
   ];
   return (
     <div className="relative mx-auto aspect-square w-full max-w-[520px]" aria-hidden>
-      <div className="bg-brand-gradient absolute inset-[12%] animate-glow rounded-full blur-3xl" />
       <Star className="absolute top-[4%] left-[6%] h-10 w-10 animate-spin-slow text-pop-yellow" />
       <Sparks className="absolute top-[2%] right-[14%] h-10 w-10 text-brand-ink" />
-      <Heart className="absolute right-[6%] bottom-[14%] h-9 w-9 animate-wiggle text-pop-coral" />
+      <Heart className="absolute right-[6%] bottom-[14%] h-9 w-9 animate-wiggle text-pop-pink" />
       <Zigzag className="absolute bottom-[4%] left-[2%] h-6 w-20 text-pop-mint" />
       <Scribble className="absolute top-[30%] right-[2%] h-12 w-24 text-pop-lilac" />
       {cards.map((c) => (
@@ -309,16 +309,13 @@ function HeroCollage() {
 // Signed-in visitors are sent to /home by proxy.ts, so this page stays static.
 export default function LandingPage() {
   return (
-    <main className="flex-1 overflow-x-clip">
+    <>
+      <main className="flex-1 overflow-x-clip">
       <section className="relative">
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_50%_at_20%_0%,var(--glow-1),transparent),radial-gradient(40%_40%_at_90%_10%,var(--glow-2),transparent)]" />
         <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 pt-12 pb-16 sm:pt-16 lg:grid-cols-[1fr_1fr]">
           <div className="flex flex-col gap-6">
-            <span className="flex -rotate-2 items-center gap-2 self-start rounded-full border-2 border-ink bg-pop-yellow px-3 py-1 text-[13px] font-bold shadow-[3px_3px_0_var(--ink)]">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ink opacity-50" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-ink" />
-              </span>
+            <span className="-rotate-2 self-start rounded-full border-2 border-ink bg-pop-yellow px-3 py-1 text-[13px] font-bold shadow-[3px_3px_0_var(--ink)]">
               Now live across India · free for creators
             </span>
             <h1 className="text-5xl leading-[1.02] font-semibold tracking-tight sm:text-7xl">
@@ -328,7 +325,7 @@ export default function LandingPage() {
                   next collab
                 </span>
                 <Squiggle className="absolute -bottom-3 left-0 h-4 w-full text-pop-yellow" />
-                <Star className="absolute -top-4 -right-7 h-8 w-8 animate-spin-slow text-pop-coral" />
+                <Star className="absolute -top-4 -right-7 h-8 w-8 animate-spin-slow text-pop-pink" />
               </span>
             </h1>
             <p className="max-w-xl text-lg leading-relaxed text-muted">
@@ -380,7 +377,7 @@ export default function LandingPage() {
           {SKILLS.map(([v, l], i) => (
             <span
               key={v}
-              className={`rounded-full border-2 border-ink px-4 py-1.5 text-sm font-bold ${["bg-pop-yellow", "bg-pop-sky", "bg-pop-mint", "bg-pop-coral", "bg-pop-lilac"][i % 5]} ${i % 2 ? "rotate-2" : "-rotate-2"}`}
+              className={`rounded-full border-2 border-ink px-4 py-1.5 text-sm font-bold ${["bg-pop-yellow", "bg-pop-sky", "bg-pop-mint", "bg-pop-pink", "bg-pop-lilac"][i % 5]} ${i % 2 ? "rotate-2" : "-rotate-2"}`}
             >
               {l}s
             </span>
@@ -496,7 +493,7 @@ export default function LandingPage() {
       <section className="mx-auto w-full max-w-6xl px-4 pt-6 pb-8">
         <div className="bg-brand-gradient relative overflow-hidden rounded-[2rem] border-[3px] border-ink p-8 pb-0 text-ink shadow-[8px_8px_0_var(--ink)] sm:p-14 sm:pb-0">
           <Star className="absolute top-8 right-10 h-10 w-10 animate-spin-slow text-pop-yellow" aria-hidden />
-          <Heart className="absolute top-24 right-36 hidden h-8 w-8 animate-wiggle text-pop-coral sm:block" aria-hidden />
+          <Heart className="absolute top-24 right-36 hidden h-8 w-8 animate-wiggle text-pop-pink sm:block" aria-hidden />
           <div className="relative flex max-w-2xl flex-col gap-5">
             <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">Your next collab is one connection away.</h2>
             <p className="text-lg text-white/85">Set up your profile in two minutes. Free, with Google or email.</p>
@@ -523,5 +520,7 @@ export default function LandingPage() {
         </div>
       </section>
     </main>
+      <SiteFooter />
+    </>
   );
 }

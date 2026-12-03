@@ -1,21 +1,26 @@
 import type { Metadata } from "next";
-import { ArrowLeft } from "lucide-react";
+import { Calendar, Check, CheckCircle2, Languages, MapPin, MessageCircle, Trash2, Users, type LucideIcon } from "lucide-react";
+import { CopyLinkButton } from "@/components/copy-link-button";
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
+import { ConfirmForm } from "@/components/confirm-form";
 import { shootLabel } from "@/components/collab-card";
 import { ContactBox } from "@/components/contact-box";
 import { InterestForm } from "@/components/interest-form";
 import { secondaryButton } from "@/components/ui";
 import { updatedLabel } from "@/components/youtube-stats";
 import { CITIES, LANGUAGES, NICHES, SKILLS, labelFor } from "@/lib/catalog";
-import { getCollab, getInterests, getMyInterest, isOpen } from "@/lib/collabs/data";
+import { getCollab, getInterests, getMyInterest, getOpenCollabsBy, isOpen, listCollabs } from "@/lib/collabs/data";
+import { AppShell, loadShell } from "@/components/app-shell";
+import { CollabsRail } from "@/components/rail";
 import { getContactFor } from "@/lib/connections/data";
 import { createClient } from "@/lib/supabase/server";
 import { acceptInterest, closeCollab, declineInterest, deleteCollab, withdrawInterest } from "../actions";
 import { getSessionUser } from "@/lib/supabase/session";
-import { CardsSkeleton } from "@/components/skeleton";
+import { CollabSkeleton } from "@/components/skeleton";
 
 export const metadata: Metadata = { title: "Collab · Peerpop" };
 
@@ -25,11 +30,8 @@ function currentTime() {
 
 export default function CollabPage({ params }: PageProps<"/collabs/[id]">) {
   return (
-    <main className="page-narrow flex flex-col gap-5">
-      <Link href="/collabs" className="flex items-center gap-1 self-start text-sm font-medium text-muted hover:text-ink">
-        <ArrowLeft size={16} /> All collabs
-      </Link>
-      <Suspense fallback={<CardsSkeleton />}>
+    <main className="page">
+      <Suspense fallback={<CollabSkeleton />}>
         <CollabDetail params={params} />
       </Suspense>
     </main>
@@ -51,42 +53,94 @@ async function CollabDetail({ params }: Pick<PageProps<"/collabs/[id]">, "params
   const open = isOpen(collab, now);
   const shoot = shootLabel(collab.shoot_date);
 
-  const tags = (list: readonly (readonly [string, string])[], values: string[]) => values.map((v) => labelFor(list, v)).join(", ");
-  const details: [string, string][] = [
-    ["Needs", tags(SKILLS, collab.roles_needed)],
-    ["City", collab.city_slug ? labelFor(CITIES, collab.city_slug) : "Anywhere / online"],
-    ["Niches", tags(NICHES, collab.niches)],
-    ["Languages", tags(LANGUAGES, collab.languages)],
-    ["Shoot date", shoot ?? ""],
+  const facts: [LucideIcon, string, string][] = [
+    [MapPin, "Where", collab.city_slug ? labelFor(CITIES, collab.city_slug) : "Anywhere / online"],
+    [Calendar, "Shoot date", shoot ?? "Flexible"],
+    [Languages, "Language", collab.languages.length ? collab.languages.map((l) => labelFor(LANGUAGES, l)).join(", ") : "Any"],
   ];
 
-  return (
+  const nowIso = new Date(now).toISOString();
+  const [shell, more, { collabs: latest }] = user
+    ? await Promise.all([
+        loadShell(supabase, user),
+        getOpenCollabsBy(supabase, collab.author_id, nowIso),
+        listCollabs(supabase, { city: null, niche: null, role: null }, 0, nowIso),
+      ])
+    : [null, [], { collabs: [] }];
+  const fromAuthor = more.filter((c) => c.id !== collab.id).slice(0, 3);
+  const others = latest.filter((c) => c.id !== collab.id && c.author_id !== collab.author_id).slice(0, 4);
+  const right = (
     <>
-      <article className="card flex flex-col gap-5 p-5 sm:p-7">
-        <div className="flex items-center gap-3">
-          <Link href={`/creators/${author.handle}`}>
-            <Avatar path={author.photo_path} name={author.display_name} size={44} />
-          </Link>
-          <div className="flex-1">
-            <Link href={`/creators/${author.handle}`} className="font-bold hover:underline">
-              {author.display_name}
+      {fromAuthor.length > 0 && <CollabsRail collabs={fromAuthor} title={`More from ${author.display_name.split(" ")[0]}`} />}
+      <CollabsRail collabs={others} title="Other open collabs" />
+    </>
+  );
+
+  return (
+    <AppShell shell={shell} right={right}>
+      <BackLink href="/collabs">All collabs</BackLink>
+      <article className="card flex flex-col gap-6 p-5 sm:p-7">
+        <div className="flex flex-col gap-3">
+          <p className={`flex items-center gap-1.5 text-sm font-semibold ${open ? "text-success" : "text-muted"}`}>
+            <span className={`h-2 w-2 rounded-full ${open ? "bg-success" : "bg-field"}`} aria-hidden />
+            {open ? "Open collab" : "Closed"}
+          </p>
+          <h1 className="text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">{collab.title}</h1>
+          <div className="flex items-center gap-3">
+            <Link href={`/creators/${author.handle}`} className="shrink-0">
+              <Avatar path={author.photo_path} name={author.display_name} size={40} />
             </Link>
-            <p className="text-xs text-muted">Posted {updatedLabel(collab.created_at, now)}</p>
+            <p className="min-w-0 flex-1 text-sm">
+              <Link href={`/creators/${author.handle}`} className="font-semibold hover:underline">
+                {author.display_name}
+              </Link>
+              <span className="block text-muted">Posted {updatedLabel(collab.created_at, now)}</span>
+            </p>
+            <CopyLinkButton />
           </div>
-          <span className={open ? "chip-green" : "chip"}>{open ? "Open" : "Closed"}</span>
         </div>
-        <h1 className="text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">{collab.title}</h1>
-        <p className="leading-relaxed whitespace-pre-wrap">{collab.description}</p>
-        <dl className="grid grid-cols-[110px_1fr] gap-x-4 gap-y-3 rounded-xl bg-sunken p-4 text-sm">
-          {details
-            .filter(([, v]) => v)
-            .map(([k, v]) => (
-              <div key={k} className="contents">
-                <dt className="font-medium text-muted">{k}</dt>
-                <dd className="font-semibold">{v}</dd>
-              </div>
+
+        <p className="leading-relaxed whitespace-pre-wrap text-ink/90">{collab.description}</p>
+
+        {collab.niches.length > 0 && (
+          <div className="-mt-3 flex flex-wrap gap-1.5">
+            {collab.niches.map((n) => (
+              <span key={n} className="chip h-7 px-3 text-sm">
+                {labelFor(NICHES, n)}
+              </span>
             ))}
+          </div>
+        )}
+
+        {collab.roles_needed.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
+              <Users size={16} className="text-muted" /> Looking for
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              {collab.roles_needed.map((r) => (
+                <span key={r} className="chip-strong">
+                  {labelFor(SKILLS, r)}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <dl className="grid gap-4 border-t border-line pt-5 sm:grid-cols-3">
+          {facts.map(([Icon, k, v]) => (
+            <div key={k} className="flex items-start gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sunken text-ink">
+                <Icon size={16} />
+              </span>
+              <div className="min-w-0">
+                <dt className="text-xs text-muted">{k}</dt>
+                <dd className="text-sm font-semibold">{v}</dd>
+              </div>
+            </div>
+          ))}
         </dl>
+
       </article>
 
       {isAuthor ? (
@@ -98,7 +152,7 @@ async function CollabDetail({ params }: Pick<PageProps<"/collabs/[id]">, "params
       ) : (
         <VisitorPanel postId={collab.id} me={user.id} authorId={author.user_id} authorName={author.display_name} authorHandle={author.handle} open={open} />
       )}
-    </>
+    </AppShell>
   );
 }
 
@@ -123,7 +177,7 @@ async function VisitorPanel({
 
   if (mine) {
     return (
-      <section className="card flex flex-col gap-3 p-5">
+      <section className="card flex flex-col gap-3 p-5 sm:p-6">
         {mine.status === "pending" && (
           <>
             <p>You&apos;re interested. {authorName} will see your note and can accept you.</p>
@@ -135,12 +189,12 @@ async function VisitorPanel({
         )}
         {mine.status === "accepted" && (
           <>
-            <p className="font-bold">🎉 {authorName} accepted you for this collab.</p>
+            <p className="flex items-center gap-2 font-semibold"><CheckCircle2 size={18} className="shrink-0 text-success" /> {authorName} accepted you for this collab.</p>
             <Link href={`/messages/${authorHandle}`} className="btn-primary btn-sm self-start">
               Open chat with {authorName.split(" ")[0]}
             </Link>
             {contact ? (
-              <ContactBox name={authorName} contact={contact} />
+              <ContactBox name={authorName} contact={contact} inset />
             ) : (
               <p className="text-sm text-muted">They haven&apos;t added contact details yet. Check their profile for links.</p>
             )}
@@ -152,8 +206,8 @@ async function VisitorPanel({
   }
   if (!open) return <p className="card p-5 text-muted">This collab is closed.</p>;
   return (
-    <section className="card flex flex-col gap-3 p-5">
-      <h2 className="text-lg font-bold">Interested?</h2>
+    <section className="card flex flex-col gap-3 p-5 sm:p-6">
+      <h2 className="text-lg font-semibold">Want in?</h2>
       <p className="-mt-2 text-sm text-muted">{authorName} will see your note and can accept you. Then you both get each other&apos;s contacts.</p>
       <InterestForm postId={postId} />
     </section>
@@ -168,63 +222,91 @@ async function AuthorPanel({ postId, open, now }: { postId: string; open: boolea
     await Promise.all(accepted.map(async (i) => [i.user_id, await getContactFor(supabase, i.user_id)] as const)),
   );
 
+  // What needs you first: people waiting for a reply, then who you accepted, then the rest.
+  const groups = [
+    ["Waiting for your reply", interests.filter((i) => i.status === "pending")],
+    ["Accepted", accepted],
+    ["Declined", interests.filter((i) => i.status === "declined")],
+  ] as const;
+
   return (
-    <section className="card flex flex-col gap-4 p-5">
+    <section className="card flex flex-col gap-5 p-5 sm:p-6">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto text-lg font-bold">Interested creators ({interests.length})</h2>
+        <h2 className="mr-auto text-lg font-semibold">
+          Interested creators <span className="text-muted tabular-nums">{interests.length}</span>
+        </h2>
         {open && (
           <form action={closeCollab}>
             <input type="hidden" name="id" value={postId} />
-            <button className={secondaryButton}>Close collab</button>
+            <button className="btn-secondary btn-sm">Close collab</button>
           </form>
         )}
-        <form action={deleteCollab}>
+        <ConfirmForm action={deleteCollab} message="Delete this collab? Everyone who replied will lose it too. This can't be undone.">
           <input type="hidden" name="id" value={postId} />
-          <button className={secondaryButton}>Delete</button>
-        </form>
+          <button className="btn-danger btn-sm">
+            <Trash2 size={14} /> Delete
+          </button>
+        </ConfirmForm>
       </div>
-      {interests.length === 0 && <p className="rounded-xl bg-sunken p-4 text-sm text-muted">Nobody yet. Share this page with creators you know.</p>}
-      <ul className="flex flex-col gap-4">
-        {interests.map((i) => {
-          const p = i.person!;
-          const contact = contacts.get(i.user_id);
-          return (
-            <li key={i.id} className="flex flex-col gap-2 border-t border-line pt-4 first:border-0 first:pt-0">
-              <div className="flex items-center gap-3">
-                <Link href={`/creators/${p.handle}`}>
-                  <Avatar path={p.photo_path} name={p.display_name} size={36} />
-                </Link>
-                <div className="min-w-0 flex-1">
-                  <Link href={`/creators/${p.handle}`} className="font-semibold hover:underline">
-                    {p.display_name}
-                  </Link>
-                  <p className="text-xs text-muted">{updatedLabel(i.created_at, now)}</p>
-                </div>
-                {i.status === "pending" ? (
-                  <div className="flex gap-2">
-                    <form action={acceptInterest}>
-                      <input type="hidden" name="id" value={i.id} />
-                      <button className="btn-primary btn-sm">Accept</button>
-                    </form>
-                    <form action={declineInterest}>
-                      <input type="hidden" name="id" value={i.id} />
-                      <button className={secondaryButton}>Decline</button>
-                    </form>
-                  </div>
-                ) : i.status === "accepted" ? (
-                  <Link href={`/messages/${p.handle}`} className="btn-primary btn-sm">
-                    Chat
-                  </Link>
-                ) : (
-                  <span className="chip">Declined</span>
-                )}
-              </div>
-              {i.message && <p className="rounded-xl bg-sunken px-3.5 py-2.5 text-sm">{i.message}</p>}
-              {contact && <ContactBox name={p.display_name} contact={contact} />}
-            </li>
-          );
-        })}
-      </ul>
+      {interests.length === 0 && (
+        <div className="flex flex-col items-center gap-2 rounded-xl bg-sunken px-4 py-8 text-center text-sm text-muted">
+          <p className="font-semibold text-ink">Nobody yet</p>
+          <p>Share the link with creators you know. Their replies show up here.</p>
+          <CopyLinkButton className="btn-primary btn-sm mt-1" />
+        </div>
+      )}
+      {groups
+        .filter(([, list]) => list.length > 0)
+        .map(([title, list]) => (
+          <div key={title} className="flex flex-col gap-3">
+            <h3 className="text-xs font-semibold tracking-wide text-muted uppercase">
+              {title} · {list.length}
+            </h3>
+            <ul className="flex flex-col gap-3">
+              {list.map((i) => {
+                const p = i.person!;
+                const contact = contacts.get(i.user_id);
+                return (
+                  <li key={i.id} className={`flex flex-col gap-3 rounded-xl border border-line p-4 ${i.status === "declined" ? "opacity-70" : ""}`}>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <Link href={`/creators/${p.handle}`} className="shrink-0">
+                        <Avatar path={p.photo_path} name={p.display_name} size={40} />
+                      </Link>
+                      <div className="min-w-0 flex-1">
+                        <Link href={`/creators/${p.handle}`} className="font-semibold hover:underline">
+                          {p.display_name}
+                        </Link>
+                        <p className="text-xs text-muted">Replied {updatedLabel(i.created_at, now)}</p>
+                      </div>
+                      {i.status === "pending" ? (
+                        <div className="flex gap-2">
+                          <form action={declineInterest}>
+                            <input type="hidden" name="id" value={i.id} />
+                            <button className="btn-secondary btn-sm">Decline</button>
+                          </form>
+                          <form action={acceptInterest}>
+                            <input type="hidden" name="id" value={i.id} />
+                            <button className="btn-primary btn-sm">
+                              <Check size={14} /> Accept
+                            </button>
+                          </form>
+                        </div>
+                      ) : i.status === "accepted" ? (
+                        <Link href={`/messages/${p.handle}`} className="btn-secondary btn-sm">
+                          <MessageCircle size={14} /> Chat
+                        </Link>
+                      ) : null}
+                    </div>
+                    {i.message && (
+                      <blockquote className="border-l-2 border-brand pl-3 text-sm leading-relaxed text-ink/90">{i.message}</blockquote>
+                    )}
+                    {contact && <ContactBox name={p.display_name} contact={contact} inset />}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
     </section>
   );
 }

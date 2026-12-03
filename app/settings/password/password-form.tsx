@@ -1,5 +1,7 @@
 "use client";
 
+import { Lock } from "lucide-react";
+import { EmptyIcon } from "@/components/empty-icon";
 import Link from "next/link";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -28,7 +30,7 @@ export function PasswordForm() {
   if (status.kind === "done") {
     return (
       <div className="flex flex-col items-center gap-3 py-4 text-center">
-        <span className="text-4xl">🔒</span>
+        <EmptyIcon icon={Lock} />
         <p className="font-semibold">Password saved</p>
         <p className="text-sm text-muted">Next time, sign in with your email and this password.</p>
         <Link href="/home" className="btn-primary btn-sm mt-1">
@@ -68,7 +70,7 @@ export function PasswordForm() {
         className="input"
       />
       {status.kind === "error" && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-danger">
           {status.message}
         </p>
       )}

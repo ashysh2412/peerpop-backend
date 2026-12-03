@@ -2,7 +2,8 @@
 
 import { CITIES, LANGUAGES, NICHES, SKILLS } from "@/lib/catalog";
 import type { PlatformAccount, Profile } from "@/lib/profile/types";
-import { ChipGroup, Field, inputClass } from "./ui";
+import { ChipPicker } from "./chip-picker";
+import { Field, inputClass } from "./ui";
 
 type Errors = Record<string, string> | undefined;
 
@@ -42,9 +43,9 @@ export function InterestFields({ profile, errors }: { profile?: Partial<Profile>
           ))}
         </select>
       </Field>
-      <ChipGroup label="Niches" name="niches" options={NICHES} selected={profile?.niches ?? []} error={errors?.niches} />
-      <ChipGroup label="Skills you offer" name="skills" options={SKILLS} selected={profile?.skills ?? []} />
-      <ChipGroup label="Languages" name="languages" options={LANGUAGES} selected={profile?.languages ?? []} />
+      <ChipPicker label="Niches" name="niches" options={NICHES} selected={profile?.niches ?? []} error={errors?.niches} />
+      <ChipPicker label="Skills you offer" name="skills" options={SKILLS} selected={profile?.skills ?? []} />
+      <ChipPicker label="Languages" name="languages" options={LANGUAGES} selected={profile?.languages ?? []} />
       <label className="flex items-center gap-3">
         <input type="checkbox" name="open_to_collab" defaultChecked={profile?.open_to_collab ?? true} className="h-5 w-5 accent-[var(--brand)]" />
         <span>I&apos;m open to collabs</span>
