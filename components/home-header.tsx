@@ -11,12 +11,11 @@ import { Avatar } from "./avatar";
 export function HomeHeader({ firstName, people }: { firstName: string; people: Suggestion[] }) {
   return (
     <section className="card overflow-hidden">
-      <div className="p-5">
+      <div className="p-5 pb-3">
         <h1 className="truncate text-2xl font-semibold tracking-tight">Hey {firstName} 👋</h1>
-        <p className="mt-0.5 text-sm text-muted">See what creators are making, and find your next collab.</p>
       </div>
       {people.length > 0 && (
-        <div className="border-t border-line py-4">
+        <div className="pb-4">
           <div className="flex items-center justify-between px-5">
             <h2 className="text-sm font-semibold">Just joined</h2>
             <Link href="/creators" className="text-sm font-semibold text-brand-ink hover:underline">
