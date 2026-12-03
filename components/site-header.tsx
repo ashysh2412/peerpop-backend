@@ -31,11 +31,6 @@ function Badge({ count }: { count: number }) {
   return <CountBadge count={count} className="absolute -top-1 -right-1 ring-2 ring-brand" />;
 }
 
-/** The count on a phone tab, tucked to the icon's top right so the icon stays visible. */
-function TabBadge({ count }: { count: number }) {
-  return <CountBadge count={count} className="absolute -top-1 left-[calc(50%+4px)] ring-2 ring-card" />;
-}
-
 // The blur lives on a pseudo-element: a blurred parent would pin the phone tab bar to the header.
 export function SiteHeader() {
   return (
@@ -175,11 +170,17 @@ function SignedIn({
         className="group relative"
         summaryClassName="flex cursor-pointer list-none items-center rounded-full ring-black/20 transition hover:ring-4 [&::-webkit-details-marker]:hidden"
         summary={
-          <Avatar
-            path={profile?.photo_path ?? null}
-            name={profile?.display_name ?? "You"}
-            size={36}
-          />
+          <span className="relative">
+            <Avatar
+              path={profile?.photo_path ?? null}
+              name={profile?.display_name ?? "You"}
+              size={36}
+            />
+            {/* Network lives in this menu on phones, so its waiting requests show here. */}
+            <span className="md:hidden">
+              <Badge count={requests} />
+            </span>
+          </span>
         }
       >
         <div className="card absolute right-0 mt-2 w-56 overflow-hidden p-1.5 shadow-xl">
@@ -205,6 +206,13 @@ function SignedIn({
               </Link>
             </>
           )}
+          <Link
+            href="/network"
+            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm hover:bg-sunken md:hidden"
+          >
+            <Users size={16} className="text-muted" /> Network
+            <CountBadge count={requests} className="ml-auto" />
+          </Link>
           <Link
             href="/groups"
             className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm hover:bg-sunken md:hidden"
@@ -239,7 +247,12 @@ function SignedIn({
           <NavLink href="/home" variant="tab" icon={<House size={22} />}>
             Home
           </NavLink>
-          <NavLink href="/creators" variant="tab" icon={<Search size={22} />}>
+          <NavLink
+            href="/creators"
+            variant="tab"
+            except={profile ? `/creators/${profile.handle}` : undefined}
+            icon={<Search size={22} />}
+          >
             Creators
           </NavLink>
           <CreateMenu />
@@ -247,16 +260,11 @@ function SignedIn({
             Collabs
           </NavLink>
           <NavLink
-            href="/network"
+            href={profile ? `/creators/${profile.handle}` : "/settings/profile"}
             variant="tab"
-            icon={
-              <>
-                <Users size={22} />
-                <TabBadge count={requests} />
-              </>
-            }
+            icon={<User size={22} />}
           >
-            Network
+            Profile
           </NavLink>
         </div>
       </nav>

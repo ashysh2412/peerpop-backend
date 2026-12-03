@@ -10,18 +10,22 @@ export function NavLink({
   children,
   variant = "top",
   match,
+  except: skip,
   icon,
 }: {
   href: string;
   children: ReactNode;
   variant?: "top" | "tab";
   match?: string;
+  /** A path inside this section that belongs to another tab (your own profile under Creators). */
+  except?: string;
   /** Tab bar only: the icon above the label (with any count badge). */
   icon?: ReactNode;
 }) {
   const path = usePathname();
   const prefix = match ?? href;
-  const active = path === prefix || path.startsWith(`${prefix}/`);
+  const within = (p: string) => path === p || path.startsWith(`${p}/`);
+  const active = within(prefix) && !(skip && within(skip));
   if (variant === "tab") {
     return (
       <Link
