@@ -56,7 +56,7 @@ export function GetStarted({ steps, compact }: { steps: StarterSteps; compact?: 
         <span className="min-w-0 flex-1 truncate">
           <span className="font-semibold">{next.label}</span>{" "}
           <span className="text-muted">
-            · {done}/{items.length}
+            {done} of {items.length}
           </span>
         </span>
         <ArrowRight size={15} className="shrink-0 text-muted" />
@@ -119,7 +119,7 @@ export function HomeRail({ steps, collabs, people, jodi }: { steps: StarterSteps
                     <span className="line-clamp-2 text-sm leading-snug font-semibold">{c.title}</span>
                     <span className="flex items-center gap-1 truncate text-xs text-muted">
                       <MapPin size={11} className="shrink-0" />
-                      {c.city_slug ? labelFor(CITIES, c.city_slug) : "Online"} · Needs {c.roles_needed.map((r) => labelFor(SKILLS, r).toLowerCase()).join(", ")}
+                      {c.city_slug ? labelFor(CITIES, c.city_slug) : "Online"}, needs {c.roles_needed.map((r) => labelFor(SKILLS, r).toLowerCase()).join(", ")}
                     </span>
                   </span>
                 </Link>
@@ -144,7 +144,7 @@ export function HomeRail({ steps, collabs, people, jodi }: { steps: StarterSteps
                     <span className="block truncate text-xs text-muted">{p.city_slug ? labelFor(CITIES, p.city_slug) : "Creator"}</span>
                   </span>
                 </Link>
-                <div className="w-24 shrink-0">
+                <div className="shrink-0">
                   <ConnectPanel otherId={p.user_id} name={p.display_name} state={{ kind: "none" }} compact />
                 </div>
               </li>

@@ -17,7 +17,7 @@ function names(list: Hello[]) {
 function SendButton({ label, title }: { label: string; title: string }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} title={title} className="btn-dark btn-sm w-full">
+    <button type="submit" disabled={pending} title={title} className="btn-secondary btn-sm w-full">
       <Hand size={15} /> {pending ? "Saying hi…" : label}
     </button>
   );

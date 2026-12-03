@@ -1,4 +1,5 @@
 import { sendAutoWelcomes } from "@/lib/admin/auto-welcome";
+import { sendBasicsReminders } from "@/lib/admin/basics-reminder";
 import { sendAutoJodis } from "@/lib/jodi/auto";
 import { emailWaitingCollabReminders } from "@/lib/email/collab";
 import { sendDailyDigest } from "@/lib/email/digest";
@@ -21,6 +22,10 @@ export async function GET(request: Request) {
       console.error("auto welcome", err);
       return 0;
     });
+    const basics = await sendBasicsReminders(now).catch((err) => {
+      console.error("city and niche reminder", err);
+      return 0;
+    });
     const jodis = await sendAutoJodis(now).catch((err) => {
       console.error("auto jodi", err);
       return 0;
@@ -29,7 +34,7 @@ export async function GET(request: Request) {
       console.error("collab waiting reminders", err);
       return 0;
     });
-    return Response.json({ digests: await sendDailyDigest(now), nudges: await sendProfileNudges(now), welcomes, jodis, waiting });
+    return Response.json({ digests: await sendDailyDigest(now), nudges: await sendProfileNudges(now), welcomes, basics, jodis, waiting });
   } catch (err) {
     console.error("email digest cron", err);
     return new Response("Digest run failed", { status: 500 });

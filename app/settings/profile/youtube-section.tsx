@@ -17,6 +17,7 @@ export function YouTubeSection({ account }: { account: OwnYouTube | undefined })
   if (account?.source === "verified") return <Verified account={account} />;
   return (
     <Card
+      id="youtube"
       title="Verify your YouTube channel"
       description="Verified channels show real subscriber and view numbers with a ✓ badge, so brands and creators can trust them."
     >
@@ -42,9 +43,9 @@ function ChannelForm({ defaultUrl, submitLabel = "Get my code" }: { defaultUrl: 
         aria-invalid={!!error}
         className={inputClass}
       />
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-danger">{error}</p>}
       <div className="flex items-center gap-4">
-        <SubmitButton pendingText="Looking up…">{submitLabel}</SubmitButton>
+        <SubmitButton pendingText="Looking up…" variant="secondary">{submitLabel}</SubmitButton>
         <FormMessage state={state} />
       </div>
     </form>
@@ -92,10 +93,10 @@ function PendingCode({ account }: { account: OwnYouTube }) {
 function Verified({ account }: { account: OwnYouTube }) {
   const [state, refreshAction] = useActionState<FormState>(refreshYouTubeNow, {});
   return (
-    <Card title="YouTube">
+    <Card id="youtube" title="YouTube">
       <p className="flex items-center gap-2 font-medium">
         {account.handle ?? account.url}
-        <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-800 dark:bg-blue-950 dark:text-blue-300">
+        <span className="rounded-full bg-info-soft px-2 py-0.5 text-xs text-info">
           ✓ Verified
         </span>
       </p>
@@ -106,7 +107,7 @@ function Verified({ account }: { account: OwnYouTube }) {
       )}
       <AutoShare on={account.auto_share ?? true} />
       <form action={refreshAction} className="flex items-center gap-4">
-        <SubmitButton pendingText="Updating…">Refresh now</SubmitButton>
+        <SubmitButton pendingText="Updating…" variant="secondary">Refresh now</SubmitButton>
         <FormMessage state={state} />
       </form>
       <form

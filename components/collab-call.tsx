@@ -6,43 +6,44 @@ import type { Collab } from "@/lib/collabs/data";
 import { Avatar } from "./avatar";
 import { shootLabel } from "./collab-card";
 
-/** An open collab, shown as a bold card between posts in the feed. */
+/**
+ * An open collab on Home (in the Collabs tab and between posts). Built like a post card, so it sits
+ * calmly in the feed: who's asking, what it is, who they need, and one white button.
+ */
 export function CollabCall({ collab, mine = false }: { collab: Collab; mine?: boolean }) {
   const author = collab.author!;
   const shoot = shootLabel(collab.shoot_date);
   return (
-    <Link href={`/collabs/${collab.id}`} className="bg-brand-gradient group block rounded-3xl p-[2px] transition hover:-translate-y-0.5">
-      <div className="flex flex-col gap-3 rounded-[22px] bg-card p-5">
-        <p className="flex items-center gap-2 text-xs font-bold text-brand-ink">
-          <CollabIcon size={15} /> {mine ? "Your collab" : "Collab call"}
-        </p>
-        <h3 className="text-xl leading-snug font-semibold tracking-tight">{collab.title}</h3>
-        <div className="flex flex-wrap gap-1.5">
-          {collab.roles_needed.map((r) => (
-            <span key={r} className="chip-brand">
-              Needs {labelFor(SKILLS, r).toLowerCase()}
+    <Link href={`/collabs/${collab.id}`} className="card flex flex-col gap-3 p-5 transition-shadow hover:shadow-[0_6px_20px_rgba(16,15,25,0.08)]">
+      <div className="flex items-center gap-3">
+        <Avatar path={author.photo_path} name={author.display_name} size={40} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-semibold">{author.display_name}</p>
+          <p className="flex flex-wrap gap-x-3 text-xs text-muted">
+            <span className="flex items-center gap-1">
+              <MapPin size={12} /> {collab.city_slug ? labelFor(CITIES, collab.city_slug) : "Online"}
             </span>
-          ))}
-        </div>
-        <div className="flex items-center gap-3 border-t border-line pt-3">
-          <Avatar path={author.photo_path} name={author.display_name} size={32} />
-          <div className="min-w-0 flex-1 text-xs text-muted">
-            <p className="truncate text-sm font-semibold text-ink">{author.display_name}</p>
-            <p className="flex flex-wrap gap-x-3">
+            {shoot && (
               <span className="flex items-center gap-1">
-                <MapPin size={12} /> {collab.city_slug ? labelFor(CITIES, collab.city_slug) : "Online"}
+                <Calendar size={12} /> {shoot}
               </span>
-              {shoot && (
-                <span className="flex items-center gap-1">
-                  <Calendar size={12} /> {shoot}
-                </span>
-              )}
-            </p>
-          </div>
-          <span className={mine ? "btn-secondary btn-sm" : "btn-primary btn-sm"}>
-            {mine ? "View" : <>I&apos;m in</>} <ArrowRight size={14} />
-          </span>
+            )}
+          </p>
         </div>
+        <span className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-brand-ink">
+          <CollabIcon size={14} /> {mine ? "Your collab" : "Collab"}
+        </span>
+      </div>
+      <h3 className="text-lg leading-snug font-semibold tracking-tight">{collab.title}</h3>
+      <div className="flex flex-wrap items-center gap-2">
+        {collab.roles_needed.map((r) => (
+          <span key={r} className="chip border border-line bg-card text-ink">
+            Needs {labelFor(SKILLS, r).toLowerCase()}
+          </span>
+        ))}
+        <span className={`${mine ? "btn-secondary" : "btn-primary"} btn-sm ml-auto`}>
+          {mine ? "View" : <>I&apos;m in</>} <ArrowRight size={14} />
+        </span>
       </div>
     </Link>
   );

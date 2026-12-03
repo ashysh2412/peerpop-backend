@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Caveat, Geist_Mono, Inter } from "next/font/google";
 import { Suspense } from "react";
 import { MetaPixel } from "@/components/meta-pixel";
-import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
 
@@ -45,7 +44,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <SiteHeader />
         {children}
-        <SiteFooter />
         <Suspense fallback={null}>
           <MetaPixel />
         </Suspense>

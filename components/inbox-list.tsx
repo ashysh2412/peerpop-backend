@@ -1,36 +1,18 @@
 "use client";
 
-import { MessageCircle, Search, X } from "lucide-react";
+import { MessageCircle, Search, SquarePen, X } from "lucide-react";
+import { EmptyIcon } from "./empty-icon";
 import Link from "next/link";
 import { useState } from "react";
 import type { Chat } from "@/lib/messages/data";
 import { Avatar } from "./avatar";
+import { CountBadge } from "./count-badge";
 import { updatedLabel } from "./youtube-stats";
 
 /** Chats where the other person spoke last (unread first) come before chats waiting on them; newest first within each. */
 function sortForReplies(chats: Chat[]) {
   const rank = (c: Chat) => (c.unread > 0 ? 0 : c.last_from_me ? 2 : 1);
   return [...chats].sort((a, b) => rank(a) - rank(b) || Date.parse(b.last_at) - Date.parse(a.last_at));
-}
-
-/** The list of chats: replies waiting for you on top, then the rest. `active` is the handle of the open chat. */
-export function InboxList({ chats, active, now }: { chats: Chat[]; active?: string; now: number }) {
-  if (chats.length === 0) {
-    return (
-      <div className="empty">
-        <MessageCircle size={32} className="text-brand-ink" />
-        <p className="font-semibold text-ink">No messages yet</p>
-        <p className="max-w-xs text-sm">
-          Open one of your{" "}
-          <Link href="/network" className="font-semibold text-brand-ink hover:underline">
-            connections
-          </Link>{" "}
-          and tap Message to start a chat.
-        </p>
-      </div>
-    );
-  }
-  return <SearchableInbox chats={chats} active={active} now={now} />;
 }
 
 /** Lowercase, no accents, no @ so "@sachin", "Sachin" and "sachin tade" all match. */
@@ -44,38 +26,15 @@ function matches(chat: Chat, query: string) {
   return query.split(/\s+/).every((word) => name.includes(word) || handle.includes(word));
 }
 
-function SearchableInbox({ chats, active, now }: { chats: Chat[]; active?: string; now: number }) {
-  const [text, setText] = useState("");
-  const query = normalize(text);
-  const shown = query ? chats.filter((c) => matches(c, query)) : chats;
-  return (
-    <div className="flex flex-col gap-3">
-      <label className="relative block">
-        <span className="sr-only">Search chats</span>
-        <Search size={18} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" />
-        <input
-          type="search"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => e.key === "Escape" && setText("")}
-          placeholder="Search by name or @handle"
-          autoComplete="off"
-          className="input rounded-full pr-10 pl-10 [&::-webkit-search-cancel-button]:hidden"
-        />
-        {text && (
-          <button
-            type="button"
-            onClick={() => setText("")}
-            aria-label="Clear search"
-            className="absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:bg-sunken hover:text-ink"
-          >
-            <X size={16} />
-          </button>
-        )}
-      </label>
-      {shown.length === 0 ? (
-        <div className="flex flex-col items-center gap-1 px-3 py-8 text-center text-sm text-muted">
-          <p className="font-semibold text-ink">No chat with &ldquo;{text.trim()}&rdquo;</p>
+/** The list of chats: replies waiting for you on top, then the rest. `active` is the handle of the open chat. `search` filters by name or @handle. */
+export function InboxList({ chats, active, now, search = "" }: { chats: Chat[]; active?: string; now: number; search?: string }) {
+  const query = normalize(search);
+  if (query && chats.length > 0) {
+    const found = chats.filter((c) => matches(c, query));
+    if (found.length === 0) {
+      return (
+        <div className="flex flex-col items-center gap-1 px-6 py-10 text-center text-sm text-muted">
+          <p className="font-semibold text-ink">No chat with &ldquo;{search.trim()}&rdquo;</p>
           <p>
             Try another name, or{" "}
             <Link href="/network" className="font-semibold text-brand-ink hover:underline">
@@ -84,34 +43,88 @@ function SearchableInbox({ chats, active, now }: { chats: Chat[]; active?: strin
             .
           </p>
         </div>
-      ) : query ? (
-        <ChatRows chats={sortForReplies(shown)} active={active} now={now} />
-      ) : (
-        <GroupedChats chats={shown} active={active} now={now} />
-      )}
-    </div>
-  );
-}
-
-function GroupedChats({ chats, active, now }: { chats: Chat[]; active?: string; now: number }) {
+      );
+    }
+    return <ChatRows chats={sortForReplies(found)} active={active} now={now} />;
+  }
+  if (chats.length === 0) {
+    return (
+      <div className="flex flex-col items-center gap-3 px-6 py-12 text-center text-muted">
+        <EmptyIcon icon={MessageCircle} />
+        <p className="font-semibold text-ink">No messages yet</p>
+        <p className="max-w-xs text-sm">
+          Open one of your{" "}
+          <Link href="/network" className="font-semibold text-brand-ink hover:underline">
+            connections
+          </Link>{" "}
+          and tap Message to start a chat.
+        </p>
+      </div>
+    );
+  }
   const sorted = sortForReplies(chats);
   const replies = sorted.filter((c) => !c.last_from_me);
   const rest = sorted.filter((c) => c.last_from_me);
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-1">
       {replies.length > 0 && (
         <>
-          <p className="px-3 text-xs font-bold text-brand-ink">Replies for you · {replies.length}</p>
+          <p className="flex justify-between px-4 pt-2 text-xs font-semibold text-muted">
+            Replies for you <span className="tabular-nums">{replies.length}</span>
+          </p>
           <ChatRows chats={replies} active={active} now={now} reply />
         </>
       )}
       {rest.length > 0 && (
         <>
-          {replies.length > 0 && <p className="mt-2 px-3 text-xs font-bold text-muted">Waiting for their reply</p>}
+          {replies.length > 0 && <p className="px-4 pt-3 text-xs font-semibold text-muted">Waiting for their reply</p>}
           <ChatRows chats={rest} active={active} now={now} />
         </>
       )}
     </div>
+  );
+}
+
+/** The chat list as one card with its own scroll, the left half of Messages. */
+export function InboxPane({ chats, active, now, className = "" }: { chats: Chat[]; active?: string; now: number; className?: string }) {
+  const [search, setSearch] = useState("");
+  return (
+    <section className={`card flex flex-col overflow-hidden lg:h-[calc(100dvh-150px)] ${className}`}>
+      <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+        <h1 className="text-xl font-semibold tracking-tight">Messages</h1>
+        <Link href="/network" className="btn-ghost btn-sm" aria-label="Start a chat with a connection">
+          <SquarePen size={16} /> New
+        </Link>
+      </header>
+      {chats.length > 0 && (
+        <label className="relative block border-b border-line px-3 py-2.5">
+          <span className="sr-only">Search chats</span>
+          <Search size={18} className="pointer-events-none absolute top-1/2 left-6 -translate-y-1/2 text-muted" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => e.key === "Escape" && setSearch("")}
+            placeholder="Search by name or @handle"
+            autoComplete="off"
+            className="input h-10 rounded-full pr-10 pl-10 [&::-webkit-search-cancel-button]:hidden"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch("")}
+              aria-label="Clear search"
+              className="absolute top-1/2 right-5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:bg-sunken hover:text-ink"
+            >
+              <X size={16} />
+            </button>
+          )}
+        </label>
+      )}
+      <div className="flex-1 overflow-y-auto py-1">
+        <InboxList chats={chats} active={active} now={now} search={search} />
+      </div>
+    </section>
   );
 }
 
@@ -122,11 +135,10 @@ function ChatRows({ chats, active, now, reply = false }: { chats: Chat[]; active
         <li key={c.other_id}>
           <Link
             href={`/messages/${c.handle}`}
-            className={`flex items-center gap-3 rounded-2xl px-3 py-3 transition ${c.handle === active ? "bg-brand-soft" : "hover:bg-sunken"}`}
+            className={`relative flex items-center gap-3 px-4 py-2.5 transition-colors ${c.handle === active ? "bg-brand-soft before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-brand" : "hover:bg-sunken"}`}
           >
             <span className="relative shrink-0">
-              <Avatar path={c.photo_path} name={c.display_name} size={48} />
-              {c.unread > 0 && <span className="absolute -top-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-card bg-brand" aria-label="New reply" />}
+              <Avatar path={c.photo_path} name={c.display_name} size={44} />
             </span>
             <span className="min-w-0 flex-1">
               <span className="flex items-baseline justify-between gap-2">
@@ -138,9 +150,7 @@ function ChatRows({ chats, active, now, reply = false }: { chats: Chat[]; active
                   {c.last_from_me && "You: "}
                   {c.last_body}
                 </span>
-                {c.unread > 0 && (
-                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-ink">{c.unread}</span>
-                )}
+                <CountBadge count={c.unread} label={`${c.unread} new`} />
               </span>
             </span>
           </Link>

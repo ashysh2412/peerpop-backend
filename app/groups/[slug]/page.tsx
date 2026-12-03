@@ -1,18 +1,24 @@
 import type { Metadata } from "next";
-import { ArrowLeft, Lock, Users } from "lucide-react";
+import { Inbox, Lock, LogOut, MessageCircle, MoreHorizontal, Users } from "lucide-react";
+import { EmptyIcon } from "@/components/empty-icon";
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
-import { GroupBadge } from "@/components/group-badge";
+import { GroupBadge, GroupCover, groupRelation } from "@/components/group-badge";
 import { PostCard } from "@/components/post-card";
 import { PostComposer } from "@/components/post-composer";
-import { CardsSkeleton } from "@/components/skeleton";
+import { GroupSkeleton } from "@/components/skeleton";
 import { CITIES, labelFor } from "@/lib/catalog";
 import { FEED_PAGE } from "@/lib/feed/data";
 import { getGroup, getGroupFeed, getMembers, getRequests } from "@/lib/groups/data";
+import { CountBadge } from "@/components/count-badge";
 import { requireUser } from "@/lib/profile/data";
-import { ensureProfile } from "@/lib/profile/ensure";
+import { AppShell, loadShell } from "@/components/app-shell";
+import { ConfirmForm } from "@/components/confirm-form";
+import { Dropdown } from "@/components/dropdown";
+import { RailSection } from "@/components/rail";
 import { joinGroup, leaveGroup, removeMember, respondToRequest } from "../actions";
 
 export const metadata: Metadata = { title: "Group · Peerpop" };
@@ -23,11 +29,8 @@ function currentTime() {
 
 export default function GroupPage({ params, searchParams }: PageProps<"/groups/[slug]">) {
   return (
-    <main className="page-narrow flex flex-col gap-5">
-      <Link href="/groups" className="flex items-center gap-1.5 self-start text-sm font-semibold text-muted hover:text-ink">
-        <ArrowLeft size={16} /> All groups
-      </Link>
-      <Suspense fallback={<CardsSkeleton />}>
+    <main className="page">
+      <Suspense fallback={<GroupSkeleton />}>
         <Group params={params} searchParams={searchParams} />
       </Suspense>
     </main>
@@ -46,21 +49,78 @@ async function Group({ params, searchParams }: PageProps<"/groups/[slug]">) {
   const view = tab === "members" ? "members" : tab === "requests" && isAdmin ? "requests" : "posts";
   const cursor = typeof before === "string" && !Number.isNaN(Date.parse(before)) ? before : null;
 
-  const [{ profile }, posts, members, requests] = await Promise.all([
-    ensureProfile(supabase, user),
+  const [shell, posts, members, requests] = await Promise.all([
+    loadShell(supabase, user),
     canRead && view === "posts" ? getGroupFeed(supabase, group.id, cursor) : Promise.resolve([]),
-    canRead && view === "members" ? getMembers(supabase, group.id) : Promise.resolve([]),
+    canRead ? getMembers(supabase, group.id) : Promise.resolve([]),
     isAdmin ? getRequests(supabase, group.id) : Promise.resolve([]),
   ]);
+  const { profile } = shell;
   const now = currentTime();
 
-  return (
+  const requestRows = (
+    <ul className="flex flex-col gap-3">
+      {requests.map((r) => (
+        <li key={r.user_id} className="flex flex-wrap items-center gap-3">
+          <Link href={`/creators/${r.profile!.handle}`} className="flex min-w-0 flex-1 items-center gap-3">
+            <Avatar path={r.profile!.photo_path} name={r.profile!.display_name} size={32} />
+            <span className="truncate text-sm font-semibold hover:underline">{r.profile!.display_name}</span>
+          </Link>
+          <form action={respondToRequest} className="flex gap-2">
+            <input type="hidden" name="group_id" value={group.id} />
+            <input type="hidden" name="user_id" value={r.user_id} />
+            <button name="accept" value="1" className="btn-primary btn-sm">
+              Accept
+            </button>
+            <button name="accept" value="0" className="btn-secondary btn-sm">
+              Decline
+            </button>
+          </form>
+        </li>
+      ))}
+    </ul>
+  );
+
+  // Right column: what the group is, who's in it, and (for admins) who's waiting to get in.
+  const right = (
     <>
-      <header className="card flex flex-col gap-4 p-5 sm:p-6">
-        <div className="flex items-start gap-4">
-          <GroupBadge name={group.name} size={64} />
-          <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-bold tracking-tight">{group.name}</h1>
+      {group.about && (
+        <RailSection title="About">
+          <p className="text-sm leading-relaxed whitespace-pre-line">{group.about}</p>
+        </RailSection>
+      )}
+      {isAdmin && requests.length > 0 && (
+        <RailSection title={<>Join requests <CountBadge count={requests.length} className="ml-1 align-middle" /></>}>{requestRows}</RailSection>
+      )}
+      {members.length > 0 && (
+        <RailSection title={`Members · ${group.member_count}`} href={`/groups/${slug}?tab=members`}>
+          <ul className="flex flex-col gap-2">
+            {members.slice(0, 5).map((m) => (
+              <li key={m.user_id}>
+                <Link href={`/creators/${m.profile!.handle}`} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-1 hover:bg-sunken">
+                  <Avatar path={m.profile!.photo_path} name={m.profile!.display_name} size={32} />
+                  <span className="min-w-0 flex-1 truncate text-sm font-semibold">{m.profile!.display_name}</span>
+                  {m.role === "admin" && <span className="text-xs text-muted">Admin</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </RailSection>
+      )}
+    </>
+  );
+
+  return (
+    <AppShell shell={shell} right={right}>
+      <BackLink href="/groups">All groups</BackLink>
+      <header className="card flex flex-col gap-4 overflow-hidden pb-5">
+        {/* Same cover as the group's card on the Groups list: it says whether it's yours, joined or requested. */}
+        <GroupCover relation={groupRelation(group)} className="h-20" />
+        <div className="-mt-10 flex flex-wrap items-end gap-x-4 gap-y-3 px-5">
+          <GroupBadge name={group.name} size={64} className="relative ring-4 ring-card" />
+          {/* Name and details sit fully below the cover, the options button stays top right. */}
+          <div className="order-last w-full min-w-0">
+            <h1 className="page-title">{group.name}</h1>
             <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
               <span className="flex items-center gap-1">
                 <Users size={14} /> {group.member_count} {group.member_count === 1 ? "member" : "members"}
@@ -70,21 +130,37 @@ async function Group({ params, searchParams }: PageProps<"/groups/[slug]">) {
                   <Lock size={14} /> Members only
                 </span>
               )}
-              {isAdmin && <span className="chip-brand">You&apos;re an admin</span>}
+              {isAdmin && <span>You&apos;re an admin</span>}
             </p>
           </div>
+          {isMember && (
+            <Dropdown
+              className="relative ml-auto"
+              summary={
+                <>
+                  <MoreHorizontal size={18} />
+                  <span className="sr-only">Group options</span>
+                </>
+              }
+              summaryClassName="btn-secondary h-10 w-10 cursor-pointer list-none p-0 [&::-webkit-details-marker]:hidden"
+            >
+              <div className="card absolute right-0 z-20 mt-2 w-44 p-1.5 shadow-lg">
+                <ConfirmForm action={leaveGroup} message={`Leave ${group.name}?`}>
+                  <input type="hidden" name="group_id" value={group.id} />
+                  <button className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft">
+                    <LogOut size={15} /> Leave group
+                  </button>
+                </ConfirmForm>
+              </div>
+            </Dropdown>
+          )}
         </div>
-        {group.about && <p className="whitespace-pre-line text-[15px] leading-relaxed">{group.about}</p>}
-        <div className="flex flex-wrap gap-2">
-          {isMember ? (
-            <form action={leaveGroup}>
-              <input type="hidden" name="group_id" value={group.id} />
-              <button className="btn-secondary btn-sm">Leave group</button>
-            </form>
-          ) : group.my_status === "pending" ? (
+        {group.about && <p className="line-clamp-3 px-5 text-sm leading-relaxed whitespace-pre-line text-muted lg:hidden">{group.about}</p>}
+        <div className="flex flex-wrap gap-2 px-5 empty:hidden">
+          {isMember ? null : group.my_status === "pending" ? (
             <form action={leaveGroup} className="flex items-center gap-2">
               <input type="hidden" name="group_id" value={group.id} />
-              <span className="chip">Request sent</span>
+              <span className="text-sm text-muted">Request sent</span>
               <button className="btn-ghost btn-sm">Cancel request</button>
             </form>
           ) : (
@@ -95,7 +171,7 @@ async function Group({ params, searchParams }: PageProps<"/groups/[slug]">) {
           )}
         </div>
         {note === "last-admin" && (
-          <p className="rounded-xl bg-brand-soft px-4 py-3 text-sm text-brand-ink">
+          <p className="mx-5 rounded-xl bg-brand-soft px-4 py-3 text-sm text-brand-ink">
             You&apos;re the only admin, so you can&apos;t leave while the group has other members.
           </p>
         )}
@@ -103,17 +179,16 @@ async function Group({ params, searchParams }: PageProps<"/groups/[slug]">) {
 
       {canRead ? (
         <>
-          <nav className="tabs self-start">
-            <Link href={`/groups/${slug}`} className={view === "posts" ? "tab-active" : "tab"}>
+          <nav className="tabs self-start border border-line bg-card!">
+            <Link href={`/groups/${slug}`} className={view === "posts" ? "tab bg-brand font-semibold text-ink hover:text-ink" : "tab"}>
               Posts
             </Link>
-            <Link href={`/groups/${slug}?tab=members`} className={view === "members" ? "tab-active" : "tab"}>
+            <Link href={`/groups/${slug}?tab=members`} className={view === "members" ? "tab bg-brand font-semibold text-ink hover:text-ink" : "tab"}>
               Members
             </Link>
             {isAdmin && (
-              <Link href={`/groups/${slug}?tab=requests`} className={view === "requests" ? "tab-active" : "tab"}>
-                Requests{" "}
-                {requests.length > 0 && <span className="ml-1 rounded-full bg-rose-500 px-1.5 text-[11px] font-bold text-white">{requests.length}</span>}
+              <Link href={`/groups/${slug}?tab=requests`} className={`lg:hidden ${view === "requests" ? "tab bg-brand font-semibold text-ink hover:text-ink" : "tab"}`}>
+                Requests <CountBadge count={requests.length} className="ml-1" />
               </Link>
             )}
           </nav>
@@ -127,12 +202,12 @@ async function Group({ params, searchParams }: PageProps<"/groups/[slug]">) {
                   name={profile.display_name}
                   photo={profile.photo_path}
                   groupId={group.id}
-                  placeholder={`Share something with ${group.name}`}
+                  placeholder="Share with the group"
                 />
               )}
               {posts.length === 0 ? (
                 <div className="empty">
-                  <span className="text-4xl">💬</span>
+                  <EmptyIcon icon={MessageCircle} />
                   <p className="font-semibold text-ink">No posts yet</p>
                   <p className="text-sm">{isMember ? "Say hello and start the conversation." : "Join to start the conversation."}</p>
                 </div>
@@ -175,39 +250,20 @@ async function Group({ params, searchParams }: PageProps<"/groups/[slug]">) {
           {view === "requests" &&
             (requests.length === 0 ? (
               <div className="empty">
-                <span className="text-4xl">📭</span>
+                <EmptyIcon icon={Inbox} />
                 <p className="font-semibold text-ink">No requests right now</p>
               </div>
             ) : (
-              <ul className="card divide-y divide-line overflow-hidden">
-                {requests.map((r) => (
-                  <li key={r.user_id} className="flex items-center gap-3 p-4">
-                    <Link href={`/creators/${r.profile!.handle}`} className="flex min-w-0 flex-1 items-center gap-3">
-                      <Avatar path={r.profile!.photo_path} name={r.profile!.display_name} size={44} />
-                      <span className="truncate font-semibold hover:underline">{r.profile!.display_name}</span>
-                    </Link>
-                    <form action={respondToRequest} className="flex gap-2">
-                      <input type="hidden" name="group_id" value={group.id} />
-                      <input type="hidden" name="user_id" value={r.user_id} />
-                      <button name="accept" value="0" className="btn-secondary btn-sm">
-                        Decline
-                      </button>
-                      <button name="accept" value="1" className="btn-primary btn-sm">
-                        Accept
-                      </button>
-                    </form>
-                  </li>
-                ))}
-              </ul>
+              <div className="card p-4">{requestRows}</div>
             ))}
         </>
       ) : (
         <div className="empty">
-          <span className="text-4xl">🔒</span>
+          <EmptyIcon icon={Lock} />
           <p className="font-semibold text-ink">Only members can see the posts</p>
           <p className="text-sm">Ask to join, and an admin will let you in.</p>
         </div>
       )}
-    </>
+    </AppShell>
   );
 }

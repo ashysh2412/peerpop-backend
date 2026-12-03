@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Arrow, Heart, Scribble, Sparks, Squiggle, Star, Zigzag } from "@/components/doodles";
 import { Reveal } from "@/components/reveal";
+import { SiteFooter } from "@/components/site-footer";
 import { NICHES, POPULAR_NICHES, SKILLS } from "@/lib/catalog";
 
 // The characters in /public/characters are Open Peeps by Pablo Stanley (CC0), drawn with DiceBear.
@@ -168,7 +169,7 @@ function ProfileMock() {
         ].map(([n, l]) => (
           <div key={l}>
             <p className="text-lg font-semibold">{n}</p>
-            <p className="text-[11px] text-muted">{l}</p>
+            <p className="text-xs text-muted">{l}</p>
           </div>
         ))}
       </div>
@@ -203,7 +204,7 @@ function SearchMock() {
             <Peep who={t.who} size={160} className="h-auto w-full" />
             <div className="border-t-2 border-ink bg-card px-2.5 py-2">
               <p className="text-sm font-semibold">{t.name}</p>
-              <p className="text-[11px] text-muted">{t.meta}</p>
+              <p className="text-xs text-muted">{t.meta}</p>
             </div>
           </div>
         ))}
@@ -308,7 +309,8 @@ function HeroCollage() {
 // Signed-in visitors are sent to /home by proxy.ts, so this page stays static.
 export default function LandingPage() {
   return (
-    <main className="flex-1 overflow-x-clip">
+    <>
+      <main className="flex-1 overflow-x-clip">
       <section className="relative">
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_50%_at_20%_0%,var(--glow-1),transparent),radial-gradient(40%_40%_at_90%_10%,var(--glow-2),transparent)]" />
         <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 pt-12 pb-16 sm:pt-16 lg:grid-cols-[1fr_1fr]">
@@ -518,5 +520,7 @@ export default function LandingPage() {
         </div>
       </section>
     </main>
+      <SiteFooter />
+    </>
   );
 }

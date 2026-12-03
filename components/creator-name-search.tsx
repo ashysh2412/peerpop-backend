@@ -42,9 +42,9 @@ export function CreatorNameSearch({ q }: { q: string | null }) {
   return (
     <form method="get" action="/creators" role="search" className="relative">
       {pending ? (
-        <Loader2 size={18} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 animate-spin text-muted" />
+        <Loader2 size={18} className="pointer-events-none absolute top-1/2 left-5 -translate-y-1/2 animate-spin text-muted" />
       ) : (
-        <Search size={18} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" />
+        <Search size={18} className="pointer-events-none absolute top-1/2 left-5 -translate-y-1/2 text-muted" />
       )}
       <input
         type="search"
@@ -56,19 +56,19 @@ export function CreatorNameSearch({ q }: { q: string | null }) {
         maxLength={50}
         autoComplete="off"
         enterKeyHint="search"
-        className="input h-12 rounded-full pr-24 pl-11 [&::-webkit-search-cancel-button]:hidden"
+        className="h-14 w-full rounded-full border border-line bg-card pr-28 pl-12 text-base text-ink shadow-[0_1px_3px_rgba(16,15,25,0.06)] transition outline-none placeholder:text-muted focus:border-field focus:shadow-[0_2px_10px_rgba(16,15,25,0.08)] [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
         <button
           type="button"
           onClick={() => setValue("")}
           aria-label="Clear search"
-          className="absolute top-1/2 right-[5.25rem] flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:bg-sunken"
+          className="absolute top-1/2 right-[6.25rem] flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:bg-sunken"
         >
           <X size={16} />
         </button>
       )}
-      <button type="submit" className="btn-dark absolute top-1/2 right-1.5 h-9 -translate-y-1/2 rounded-full px-4 text-sm">
+      <button type="submit" className="btn-primary absolute top-1/2 right-2 h-10 -translate-y-1/2 px-5">
         Search
       </button>
     </form>

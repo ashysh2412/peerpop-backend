@@ -104,11 +104,11 @@ export async function getMyInterest(supabase: Client, postId: string, me: string
 export async function getMyCollabs(supabase: Client, me: string) {
   const { data } = await supabase
     .from("collab_posts")
-    .select("id, title, status, closes_at, created_at, collab_interests(status)")
+    .select(`${COLUMNS}, collab_interests(status)`)
     .eq("author_id", me)
     .order("created_at", { ascending: false })
     .limit(50);
-  return ((data ?? []) as unknown as (Pick<Collab, "id" | "title" | "status" | "closes_at" | "created_at"> & {
+  return ((data ?? []) as unknown as (Collab & {
     collab_interests: { status: string }[];
   })[]).map(({ collab_interests, ...c }) => ({
     ...c,
