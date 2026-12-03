@@ -4,7 +4,8 @@ import { useActionState } from "react";
 import { createCollab } from "@/app/collabs/actions";
 import { CITIES, LANGUAGES, NICHES, SKILLS } from "@/lib/catalog";
 import type { FormState } from "@/lib/profile/types";
-import { ChipGroup, Field, FormMessage, SubmitButton, inputClass } from "./ui";
+import { ChipPicker } from "./chip-picker";
+import { Field, FormMessage, SubmitButton, inputClass } from "./ui";
 
 export function CollabForm({ city }: { city: string | null }) {
   const [state, action] = useActionState<FormState, FormData>(createCollab, {});
@@ -17,7 +18,7 @@ export function CollabForm({ city }: { city: string | null }) {
       <Field label="What's the collab?" name="description" hint="The idea, what you'll shoot, and what each side gets." error={e.description}>
         <textarea id="description" name="description" required maxLength={1500} rows={5} aria-invalid={!!e.description} className="textarea" />
       </Field>
-      <ChipGroup label="Who do you need?" name="roles_needed" options={SKILLS} selected={[]} error={e.roles_needed} />
+      <ChipPicker label="Who do you need?" addText="Add a role" name="roles_needed" options={SKILLS} selected={[]} error={e.roles_needed} />
       <Field label="City" name="city_slug" error={e.city_slug}>
         <select id="city_slug" name="city_slug" defaultValue={city ?? ""} className={inputClass}>
           <option value="">Anywhere / online</option>
@@ -28,8 +29,8 @@ export function CollabForm({ city }: { city: string | null }) {
           ))}
         </select>
       </Field>
-      <ChipGroup label="Niches" name="niches" options={NICHES} selected={[]} />
-      <ChipGroup label="Languages" name="languages" options={LANGUAGES} selected={[]} />
+      <ChipPicker label="Niches" name="niches" options={NICHES} selected={[]} />
+      <ChipPicker label="Languages" name="languages" options={LANGUAGES} selected={[]} />
       <Field label="Shoot date (optional)" name="shoot_date" error={e.shoot_date}>
         <input id="shoot_date" name="shoot_date" type="date" className={inputClass} />
       </Field>

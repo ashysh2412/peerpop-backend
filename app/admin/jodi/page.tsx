@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { CardsSkeleton } from "@/components/skeleton";
+import { RowsSkeleton } from "@/components/skeleton";
 import { isConfirmedAdmin } from "@/lib/admin/access";
 import { compactNumber } from "@/lib/format";
 import { INSTANT_WELCOME_ON, JODI_OPTIONS, JODI_PER_DAY, JODI_WAIT_DAYS, planJodis, STARTER_JODI_ON } from "@/lib/jodi/auto";
@@ -11,11 +11,11 @@ import { CHECKIN_ON, planCheckins } from "@/lib/jodi/checkin";
 import { requireUser } from "@/lib/profile/data";
 
 const ANSWER_LABEL = {
-  done: "✅ Reel done",
-  talking: "💬 Talking",
-  stuck: "😕 Not moving",
+  done: "Reel done",
+  talking: "Talking",
+  stuck: "Not moving",
   waiting: "⏳ Waiting for reply",
-  later: "🙈 Not yet",
+  later: "Not yet",
 } as const;
 
 export const metadata: Metadata = { title: "Auto Jodi · Admin · Peerpop", robots: { index: false } };
@@ -27,7 +27,7 @@ function currentTime() {
 export default function JodiPage() {
   return (
     <main className="page flex max-w-3xl flex-col gap-6">
-      <Suspense fallback={<CardsSkeleton />}>
+      <Suspense fallback={<RowsSkeleton />}>
         <Jodi />
       </Suspense>
     </main>
@@ -43,9 +43,7 @@ async function Jodi() {
   return (
     <>
       <div>
-        <Link href="/admin" className="btn-ghost btn-sm -ml-2 mb-2">
-          <ArrowLeft size={16} /> Admin
-        </Link>
+        <BackLink href="/admin">Admin</BackLink>
         <h1 className="page-title">Auto Jodi</h1>
         <p className="mt-1 text-muted">
           Twice a day, at 11:30 AM and 7:30 PM, up to {JODI_PER_DAY} members each get a chat from the Peerpop account with up to {JODI_OPTIONS} collab Jodis to
@@ -69,7 +67,7 @@ async function Jodi() {
       </dl>
 
       {!plan.ready && (
-        <p className="card border-amber-300 bg-amber-50 p-4 text-sm">
+        <p className="card border-brand bg-brand-soft p-4 text-sm">
           Waiting for database update 23 (Auto Jodi). Until it&apos;s run in Supabase, nothing is sent. This page only shows what would be sent.
         </p>
       )}
@@ -92,14 +90,14 @@ async function Jodi() {
             </p>
             <ul className="flex flex-wrap gap-2 text-sm">
               {offer.options.map((o) => (
-                <li key={o.b.id} className="rounded-full bg-gray-100 px-3 py-1">
+                <li key={o.b.id} className="rounded-full bg-sunken px-3 py-1">
                   {o.b.name} · {compactNumber(o.b.followers)} · {o.b.cityName ?? "no city"}
                 </li>
               ))}
             </ul>
             <details>
               <summary className="cursor-pointer text-sm font-medium">See the message</summary>
-              <p className="mt-2 whitespace-pre-line rounded-xl bg-gray-100 p-3 text-sm">{offer.message}</p>
+              <p className="mt-2 whitespace-pre-line rounded-xl bg-sunken p-3 text-sm">{offer.message}</p>
             </details>
           </article>
         ))}
@@ -114,9 +112,9 @@ async function Jodi() {
           else here is picked up first in the next run.
         </p>
         {plan.missing.length === 0 ? (
-          <p className="card p-5 text-muted">Everyone who can be matched has had a list. 🎉</p>
+          <p className="card p-5 text-muted">Everyone who can be matched has had a list.</p>
         ) : (
-          <ul className="card divide-y text-sm">
+          <ul className="card divide-y divide-line text-sm">
             {plan.missing.map((m) => (
               <li key={m.handle} className="flex flex-wrap items-center justify-between gap-3 p-3">
                 <Link href={`/${m.handle}`} className="font-medium hover:underline">
@@ -147,7 +145,7 @@ async function Jodi() {
                 ({INSTANT_WELCOME_ON ? "sent the moment they join" : "preview only, instant sending is off"})
               </span>
             </p>
-            <p className="whitespace-pre-line rounded-xl bg-gray-100 p-3 text-sm">{plan.sample}</p>
+            <p className="whitespace-pre-line rounded-xl bg-sunken p-3 text-sm">{plan.sample}</p>
           </div>
         )}
         {plan.starters.length === 0 && <p className="card p-5 text-muted">No new members waiting for a welcome right now.</p>}
@@ -161,7 +159,7 @@ async function Jodi() {
             </p>
             <details>
               <summary className="cursor-pointer text-sm font-medium">See the message</summary>
-              <p className="mt-2 whitespace-pre-line rounded-xl bg-gray-100 p-3 text-sm">{offer.message}</p>
+              <p className="mt-2 whitespace-pre-line rounded-xl bg-sunken p-3 text-sm">{offer.message}</p>
             </details>
           </article>
         ))}
@@ -191,13 +189,13 @@ async function Jodi() {
             {list[0] && (
               <details>
                 <summary className="cursor-pointer text-sm font-medium">See the message</summary>
-                <p className="mt-2 whitespace-pre-line rounded-xl bg-gray-100 p-3 text-sm">{list[0].message}</p>
+                <p className="mt-2 whitespace-pre-line rounded-xl bg-sunken p-3 text-sm">{list[0].message}</p>
               </details>
             )}
           </div>
         ))}
         {checkins.answers.length > 0 && (
-          <ul className="card divide-y text-sm">
+          <ul className="card divide-y divide-line text-sm">
             {checkins.answers.map((a) => (
               <li key={a.handle + a.at} className="flex flex-wrap items-center justify-between gap-3 p-3">
                 <span>
@@ -218,13 +216,13 @@ async function Jodi() {
       {plan.past.length > 0 && (
         <section className="flex flex-col gap-2">
           <h2 className="text-lg font-bold">Already sent</h2>
-          <ul className="card divide-y text-sm">
+          <ul className="card divide-y divide-line text-sm">
             {plan.past.map((s) => (
               <li key={s.a + s.b + s.at} className="flex items-center justify-between gap-3 p-3">
                 <span>
                   @{s.a} → @{s.b}
                 </span>
-                <span className={s.connected ? "font-semibold text-green-700" : "text-muted"}>
+                <span className={s.connected ? "font-semibold text-success" : "text-muted"}>
                   {s.connected ? "Connected" : new Date(s.at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
                 </span>
               </li>

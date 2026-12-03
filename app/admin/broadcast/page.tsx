@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CardsSkeleton } from "@/components/skeleton";
@@ -44,9 +43,7 @@ async function Broadcast() {
   return (
     <>
       <div>
-        <Link href="/admin" className="btn-ghost btn-sm -ml-2 mb-2">
-          <ArrowLeft size={16} /> Admin
-        </Link>
+        <BackLink href="/admin">Admin</BackLink>
         <h1 className="page-title">Message members</h1>
         <p className="mt-1 text-muted">
           Write once. Each creator gets it as a personal chat from the Peerpop account, and can reply to you there. New members with an incomplete

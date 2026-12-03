@@ -59,7 +59,7 @@ export function PostText({
   if (editing) {
     return <Editor postId={postId} authorId={authorId} text={text} images={images} link={link} onDone={() => setEditing(false)} />;
   }
-  return expandable ? <ExpandableText text={text} /> : <p className="text-[15px] leading-relaxed break-words whitespace-pre-wrap">{text}</p>;
+  return expandable ? <ExpandableText text={text} /> : <p className="text-base leading-relaxed break-words whitespace-pre-wrap">{text}</p>;
 }
 
 function Editor({
@@ -123,7 +123,7 @@ function Editor({
         rows={4}
         defaultValue={text}
         autoFocus
-        className="input min-h-32 resize-y py-2.5 text-[15px] leading-relaxed"
+        className="input min-h-32 resize-y py-2.5 text-base leading-relaxed"
       />
       <label className="flex flex-col gap-1 text-sm font-medium">
         Video link
@@ -162,7 +162,7 @@ function Editor({
               onClick={() => file.current?.click()}
               className="flex h-24 w-24 flex-none flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-line text-xs font-medium text-muted hover:bg-sunken"
             >
-              <ImagePlus size={20} className="text-emerald-500" />
+              <ImagePlus size={20} className="text-muted" />
               Add photo
             </button>
           )}
@@ -180,7 +180,7 @@ function Editor({
           }}
         />
       </div>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-danger">{error}</p>}
       <div className="flex items-center gap-2">
         <SubmitButton pendingText="Saving…" disabled={busy}>
           Save

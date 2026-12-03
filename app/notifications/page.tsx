@@ -1,13 +1,27 @@
 import type { Metadata } from "next";
-import { Check, Heart, LayoutGrid, Megaphone, MessageCircle, Sparkles, UserPlus } from "lucide-react";
+import {
+  Bell,
+  Check,
+  Heart,
+  LayoutGrid,
+  Megaphone,
+  MessageCircle,
+  Sparkles,
+  UserPlus,
+} from "lucide-react";
+import { EmptyIcon } from "@/components/empty-icon";
 import { CollabIcon } from "@/components/brand-icons";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
 import { updatedLabel } from "@/components/youtube-stats";
 import { requireUser } from "@/lib/profile/data";
+import { AppShell, loadShell } from "@/components/app-shell";
+import { CollabsRail, RequestsRail } from "@/components/rail";
+import { listCollabs } from "@/lib/collabs/data";
+import { getWaitingRequests } from "@/lib/connections/data";
 import { MarkRead } from "./mark-read";
-import { CardsSkeleton } from "@/components/skeleton";
+import { ListPageSkeleton } from "@/components/skeleton";
 
 export const metadata: Metadata = { title: "Notifications · Peerpop" };
 
@@ -30,19 +44,34 @@ type Notification = {
   created_at: string;
 };
 
-type Actor = { user_id: string; handle: string; display_name: string; photo_path: string | null };
+type Actor = {
+  user_id: string;
+  handle: string;
+  display_name: string;
+  photo_path: string | null;
+};
 
-const KIND_ICON: Record<Notification["kind"], { icon: React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>; tone: string }> = {
+const KIND_ICON: Record<
+  Notification["kind"],
+  {
+    icon: React.ComponentType<{
+      size?: number;
+      strokeWidth?: number;
+      className?: string;
+    }>;
+    tone: string;
+  }
+> = {
   connection_request: { icon: UserPlus, tone: "bg-brand" },
-  connection_accepted: { icon: Check, tone: "bg-emerald-500" },
-  collab_interest: { icon: CollabIcon, tone: "bg-amber-500" },
-  collab_accepted: { icon: Check, tone: "bg-emerald-500" },
-  post_like: { icon: Heart, tone: "bg-rose-500" },
-  post_comment: { icon: MessageCircle, tone: "bg-sky-500" },
+  connection_accepted: { icon: Check, tone: "bg-success" },
+  collab_interest: { icon: CollabIcon, tone: "bg-brand-ink" },
+  collab_accepted: { icon: Check, tone: "bg-success" },
+  post_like: { icon: Heart, tone: "bg-notify" },
+  post_comment: { icon: MessageCircle, tone: "bg-info" },
   collab_new: { icon: Megaphone, tone: "bg-brand" },
   group_request: { icon: LayoutGrid, tone: "bg-brand" },
-  group_accepted: { icon: Check, tone: "bg-emerald-500" },
-  new_member: { icon: Sparkles, tone: "bg-violet-500" },
+  group_accepted: { icon: Check, tone: "bg-success" },
+  new_member: { icon: Sparkles, tone: "bg-new" },
 };
 
 const TEXT: Record<Notification["kind"], string> = {
@@ -55,7 +84,7 @@ const TEXT: Record<Notification["kind"], string> = {
   collab_new: "posted a collab that fits you",
   group_request: "asked to join your group",
   group_accepted: "let you into their group",
-  new_member: "just joined Peerpop near you or in your niche. Say hi!",
+  new_member: "is new here, near you or in your niche. Say hi!",
 };
 
 function currentTime() {
@@ -64,9 +93,8 @@ function currentTime() {
 
 export default function NotificationsPage() {
   return (
-    <main className="page-narrow flex flex-col gap-6">
-      <h1 className="page-title">Notifications</h1>
-      <Suspense fallback={<CardsSkeleton />}>
+    <main className="page">
+      <Suspense fallback={<ListPageSkeleton tabs={false} />}>
         <Notifications />
       </Suspense>
     </main>
@@ -75,6 +103,21 @@ export default function NotificationsPage() {
 
 async function Notifications() {
   const { supabase, user } = await requireUser("/notifications");
+  const nowIso = new Date(currentTime()).toISOString();
+  const [shell, waiting, { collabs }] = await Promise.all([
+    loadShell(supabase, user),
+    getWaitingRequests(supabase, user.id),
+    listCollabs(supabase, { city: null, niche: null, role: null }, 0, nowIso),
+  ]);
+  const right = (
+    <>
+      <RequestsRail {...waiting} />
+      <CollabsRail collabs={collabs.slice(0, 4)} />
+    </>
+  );
+  // Requests still waiting on you; older request notifications whose request was accepted read as "connected".
+  const { data: toMe } = await supabase.from("connections").select("from_user, status").eq("to_user", user.id);
+  const requestStatus = new Map((toMe ?? []).map((r) => [r.from_user as string, r.status as string]));
   const { data } = await supabase
     .from("notifications")
     .select("id, kind, actor_id, entity_id, read_at, created_at")
@@ -82,17 +125,40 @@ async function Notifications() {
     .order("created_at", { ascending: false })
     .limit(50);
   const items = (data ?? []) as Notification[];
-  const actorIds = [...new Set(items.map((n) => n.actor_id).filter((id): id is string => !!id))];
+  const actorIds = [
+    ...new Set(items.map((n) => n.actor_id).filter((id): id is string => !!id)),
+  ];
   const { data: actors } = actorIds.length
-    ? await supabase.from("creator_profiles").select("user_id, handle, display_name, photo_path").in("user_id", actorIds)
+    ? await supabase
+        .from("creator_profiles")
+        .select("user_id, handle, display_name, photo_path")
+        .in("user_id", actorIds)
     : { data: [] };
   // Collab notifications point at the interest; look up its post so the link opens the collab.
-  const interestIds = items.filter((n) => n.kind.startsWith("collab_") && n.kind !== "collab_new" && n.entity_id).map((n) => n.entity_id!);
-  const { data: interests } = interestIds.length ? await supabase.from("collab_interests").select("id, post_id").in("id", interestIds) : { data: [] };
-  const groupIds = items.filter((n) => n.kind.startsWith("group_") && n.entity_id).map((n) => n.entity_id!);
-  const { data: groups } = groupIds.length ? await supabase.from("groups").select("id, slug").in("id", groupIds) : { data: [] };
-  const groupSlug = new Map((groups ?? []).map((g) => [g.id as string, g.slug as string]));
-  const postFor = new Map((interests ?? []).map((i) => [i.id as string, i.post_id as string]));
+  const interestIds = items
+    .filter(
+      (n) =>
+        n.kind.startsWith("collab_") && n.kind !== "collab_new" && n.entity_id,
+    )
+    .map((n) => n.entity_id!);
+  const { data: interests } = interestIds.length
+    ? await supabase
+        .from("collab_interests")
+        .select("id, post_id")
+        .in("id", interestIds)
+    : { data: [] };
+  const groupIds = items
+    .filter((n) => n.kind.startsWith("group_") && n.entity_id)
+    .map((n) => n.entity_id!);
+  const { data: groups } = groupIds.length
+    ? await supabase.from("groups").select("id, slug").in("id", groupIds)
+    : { data: [] };
+  const groupSlug = new Map(
+    (groups ?? []).map((g) => [g.id as string, g.slug as string]),
+  );
+  const postFor = new Map(
+    (interests ?? []).map((i) => [i.id as string, i.post_id as string]),
+  );
   const byId = new Map(((actors ?? []) as Actor[]).map((a) => [a.user_id, a]));
   // A request that was withdrawn and sent again shows once, as the latest.
   const seen = new Set<string>();
@@ -107,51 +173,85 @@ async function Notifications() {
 
   if (shown.length === 0) {
     return (
-      <div className="empty">
-        <span className="text-4xl">🔔</span>
-        <p className="font-semibold text-ink">You&apos;re all caught up</p>
-        <p className="text-sm">Requests, likes, comments, collab replies and new creators near you will show up here.</p>
-      </div>
+      <AppShell shell={shell} right={right}>
+        <h1 className="page-title">Notifications</h1>
+        <div className="empty">
+          <EmptyIcon icon={Bell} />
+          <p className="font-semibold text-ink">You&apos;re all caught up</p>
+          <p className="text-sm">
+            Requests, likes, comments, collab replies and new creators near you
+            will show up here.
+          </p>
+        </div>
+      </AppShell>
     );
   }
 
   return (
-    <ul className="card divide-y divide-line overflow-hidden">
-      <MarkRead unread={unread} />
-      {shown.map((n) => {
-        const actor = byId.get(n.actor_id!)!;
-        const { icon: Icon, tone } = KIND_ICON[n.kind];
-        const href =
-          n.kind === "connection_request"
-            ? "/network?tab=received"
-            : n.kind.startsWith("post_") && n.entity_id
-              ? `/posts/${n.entity_id}`
-              : n.kind.startsWith("group_") && n.entity_id && groupSlug.has(n.entity_id)
-                ? `/groups/${groupSlug.get(n.entity_id)}${n.kind === "group_request" ? "?tab=requests" : ""}`
-                : n.kind === "collab_new" && n.entity_id
-                  ? `/collabs/${n.entity_id}`
-                  : n.entity_id && postFor.has(n.entity_id)
-                    ? `/collabs/${postFor.get(n.entity_id)}`
-                    : `/creators/${actor.handle}`;
-        return (
-          <li key={n.id}>
-            <Link href={href} className={`flex items-center gap-3 p-4 transition hover:bg-card-hover ${n.read_at ? "" : "bg-brand-soft/60"}`}>
-              <div className="relative shrink-0">
-                <Avatar path={actor.photo_path} name={actor.display_name} size={44} />
-                <span className={`absolute -right-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full text-white ring-2 ring-card ${tone}`}>
-                  <Icon size={11} strokeWidth={2.5} />
+    <AppShell shell={shell} right={right}>
+      <h1 className="page-title">Notifications</h1>
+      <ul className="card divide-y divide-line overflow-hidden">
+        <MarkRead unread={unread} />
+        {shown.map((n) => {
+          const actor = byId.get(n.actor_id!)!;
+          const { icon: Icon, tone } = KIND_ICON[n.kind];
+          const href =
+            n.kind === "connection_request" && requestStatus.get(actor.user_id) === "pending"
+              ? "/network"
+              : n.kind.startsWith("post_") && n.entity_id
+                ? `/posts/${n.entity_id}`
+                : n.kind.startsWith("group_") &&
+                    n.entity_id &&
+                    groupSlug.has(n.entity_id)
+                  ? `/groups/${groupSlug.get(n.entity_id)}${n.kind === "group_request" ? "?tab=requests" : ""}`
+                  : n.kind === "collab_new" && n.entity_id
+                    ? `/collabs/${n.entity_id}`
+                    : n.entity_id && postFor.has(n.entity_id)
+                      ? `/collabs/${postFor.get(n.entity_id)}`
+                      : `/creators/${actor.handle}`;
+          return (
+            <li key={n.id}>
+              <Link
+                href={href}
+                className={`flex items-center gap-3 p-4 transition hover:bg-card-hover ${n.read_at ? "" : "bg-brand-soft/60"}`}
+              >
+                <div className="relative shrink-0">
+                  <Avatar
+                    path={actor.photo_path}
+                    name={actor.display_name}
+                    size={44}
+                  />
+                  <span
+                    className={`absolute -right-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full text-white ring-2 ring-card ${tone}`}
+                  >
+                    <Icon size={11} strokeWidth={2.5} />
+                  </span>
+                </div>
+                <p className="flex-1 text-sm leading-snug">
+                  <b>{actor.display_name}</b>{" "}
+                  {n.kind === "connection_request" && requestStatus.get(actor.user_id) === "accepted"
+                    ? "and you are now connected"
+                    : TEXT[n.kind]}
+                  {n.kind === "connection_request" && requestStatus.get(actor.user_id) === "pending" && (
+                    <span className="ml-1.5 font-semibold text-brand-ink">
+                      Review
+                    </span>
+                  )}
+                </p>
+                <span className="shrink-0 text-xs text-muted">
+                  {updatedLabel(n.created_at, now)}
                 </span>
-              </div>
-              <p className="flex-1 text-sm leading-snug">
-                <b>{actor.display_name}</b> {TEXT[n.kind]}
-                {n.kind === "connection_request" && <span className="font-semibold text-brand-ink"> · Review</span>}
-              </p>
-              <span className="shrink-0 text-xs text-muted">{updatedLabel(n.created_at, now)}</span>
-              {!n.read_at && <span className="h-2 w-2 shrink-0 rounded-full bg-brand" aria-label="New" />}
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
+                {!n.read_at && (
+                  <span
+                    className="h-2 w-2 shrink-0 rounded-full bg-brand"
+                    aria-label="New"
+                  />
+                )}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </AppShell>
   );
 }

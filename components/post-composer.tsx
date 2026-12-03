@@ -130,7 +130,7 @@ export function PostComposer({
   const busy = uploading > 0 || videoUploading;
 
   return (
-    <form id="compose" ref={form} action={action} className="card flex scroll-mt-24 flex-col gap-3 rounded-3xl p-4 sm:p-5">
+    <form id="compose" ref={form} action={action} className="card flex scroll-mt-24 flex-col gap-3 p-4 transition-colors has-[textarea:focus-visible]:border-ink sm:p-5">
       <div className="flex gap-3">
         <Avatar path={photo} name={name} size={44} />
         <textarea
@@ -148,7 +148,7 @@ export function PostComposer({
             }
           }}
           placeholder={link ? "Say something about it (optional)" : (placeholder ?? `What are you making today, ${firstName}?`)}
-          className="min-h-11 w-full resize-y bg-transparent py-2.5 text-[15px] leading-relaxed outline-none placeholder:text-muted/80"
+          className="min-h-[4.5rem] w-full resize-y bg-transparent py-2.5 text-base sm:min-h-11 leading-relaxed outline-none placeholder:text-muted"
         />
       </div>
       {showLink && !video && (
@@ -217,7 +217,7 @@ export function PostComposer({
             <div key={path} className="relative h-24 w-24 flex-none overflow-hidden rounded-xl bg-sunken">
               <Image src={url(path)} alt={`Photo ${i + 1} to post`} fill sizes="96px" className="object-cover" />
               {images.length > 1 && (
-                <span className="absolute bottom-1 left-1 rounded-full bg-black/60 px-1.5 text-[11px] font-bold text-white tabular-nums">{i + 1}</span>
+                <span className="absolute bottom-1 left-1 rounded-full bg-black/60 px-1.5 text-xs font-bold text-white tabular-nums">{i + 1}</span>
               )}
               <button
                 type="button"
@@ -261,16 +261,16 @@ export function PostComposer({
       )}
       <div className="-mx-2 flex flex-wrap items-center gap-1 border-t border-line pt-3">
         <button type="button" disabled={busy || images.length >= MAX_PHOTOS} onClick={() => file.current?.click()} className="btn-ghost btn-sm">
-          <ImagePlus size={17} className="text-emerald-500" /> {busy ? "Uploading…" : images.length ? `Photos ${images.length}/${MAX_PHOTOS}` : "Photos"}
+          <ImagePlus size={17} className="text-emerald-600" /> {busy ? "Uploading…" : images.length ? `Photos ${images.length}/${MAX_PHOTOS}` : "Photos"}
         </button>
         {canUploadVideo && !videoPath && (
           <button type="button" disabled={busy} onClick={() => videoFile.current?.click()} className="btn-ghost btn-sm">
-            <Clapperboard size={17} className="text-rose-500" /> {videoUploading ? "Uploading…" : "Video"}
+            <Clapperboard size={17} className="text-muted" /> {videoUploading ? "Uploading…" : "Video"}
           </button>
         )}
         {!showLink && (
           <button type="button" onClick={() => void pasteLink()} className="btn-ghost btn-sm">
-            <ClipboardPaste size={17} className="text-sky-500" /> Paste video link
+            <ClipboardPaste size={17} className="text-sky-600" /> Paste video link
           </button>
         )}
         <div className="ml-auto">
@@ -279,7 +279,7 @@ export function PostComposer({
           </SubmitButton>
         </div>
       </div>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-danger">{error}</p>}
       {!state.ok && <FormMessage state={state} />}
     </form>
   );

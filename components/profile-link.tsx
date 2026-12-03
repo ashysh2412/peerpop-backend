@@ -9,7 +9,7 @@ import { SubmitButton } from "./ui";
 const noSubscribe = () => () => {};
 
 /** The creator's short profile link, ready to copy into an Instagram bio, and changeable. */
-export function ProfileLink({ handle, editable = false }: { handle: string; editable?: boolean }) {
+export function ProfileLink({ handle, editable = false, variant = "banner" }: { handle: string; editable?: boolean; variant?: "banner" | "row" | "button" }) {
   // The site's address is only known in the browser (it differs between previews and the live site).
   const origin = useSyncExternalStore(
     noSubscribe,
@@ -55,7 +55,7 @@ export function ProfileLink({ handle, editable = false }: { handle: string; edit
           />
         </div>
         {error ? (
-          <p className="text-sm text-red-600">{error}</p>
+          <p className="text-sm text-danger">{error}</p>
         ) : (
           <p className="text-xs text-muted">Letters, numbers and _ only. Your old link stops working, so update it wherever you shared it.</p>
         )}
@@ -66,6 +66,30 @@ export function ProfileLink({ handle, editable = false }: { handle: string; edit
           </button>
         </div>
       </form>
+    );
+  }
+
+  // Beside other buttons: just "Copy my link", with the link itself as the tooltip.
+  if (variant === "button") {
+    return (
+      <button type="button" onClick={copy} disabled={!origin} title={origin ? link : undefined} className="btn-secondary">
+        {copied ? <Check size={16} /> : <Link2 size={16} />} {copied ? "Copied" : "Copy my link"}
+      </button>
+    );
+  }
+
+  // In the profile rail: one quiet row, the link and a Copy button.
+  if (variant === "row") {
+    return (
+      <div className="flex items-center gap-2 text-sm">
+        <Link2 size={16} className="shrink-0 text-muted" aria-hidden />
+        <span className="min-w-0 flex-1 truncate font-medium" title="Your Peerpop link. Put it in your Instagram bio.">
+          {origin ? link : " "}
+        </span>
+        <button type="button" onClick={copy} disabled={!origin} className="btn-secondary btn-sm shrink-0">
+          {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? "Copied" : "Copy link"}
+        </button>
+      </div>
     );
   }
 

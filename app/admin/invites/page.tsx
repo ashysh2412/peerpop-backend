@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { ArrowLeft, CheckCircle2, Mail, Send } from "lucide-react";
-import Link from "next/link";
+import { CheckCircle2, Mail, Send } from "lucide-react";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { CardsSkeleton } from "@/components/skeleton";
+import { RowsSkeleton } from "@/components/skeleton";
 import { isConfirmedAdmin } from "@/lib/admin/access";
 import { allAuthUsers } from "@/lib/admin/data";
 import { emailIsSetUp } from "@/lib/email/send";
@@ -21,7 +21,7 @@ type Invite = { email: string; name: string | null; added_at: string; sent_at: s
 export default function InvitesPage({ searchParams }: PageProps<"/admin/invites">) {
   return (
     <main className="page flex flex-col gap-6">
-      <Suspense fallback={<CardsSkeleton />}>
+      <Suspense fallback={<RowsSkeleton />}>
         <Invites searchParams={searchParams} />
       </Suspense>
     </main>
@@ -70,9 +70,7 @@ async function Invites({ searchParams }: Pick<PageProps<"/admin/invites">, "sear
   return (
     <>
       <div>
-        <Link href="/admin" className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-ink">
-          <ArrowLeft size={16} /> Admin
-        </Link>
+        <BackLink href="/admin">Admin</BackLink>
         <h1 className="page-title mt-2">Invite your waiting list</h1>
         <p className="mt-1 text-muted">Paste emails from your old app, check the test email, then send everyone an invite to join.</p>
       </div>
@@ -102,7 +100,7 @@ async function Invites({ searchParams }: Pick<PageProps<"/admin/invites">, "sear
         </p>
         <form action={addInvites} className="flex flex-col gap-3">
           <textarea name="list" rows={6} required className="input min-h-32 resize-y text-sm" placeholder={"Asha Rao   asha@example.com\nRavi   ravi@example.com"} />
-          <button className="btn-dark self-start">Add to list</button>
+          <button className="btn-primary self-start">Add to list</button>
         </form>
       </section>
 
@@ -150,7 +148,7 @@ async function Invites({ searchParams }: Pick<PageProps<"/admin/invites">, "sear
                   {i.name && <p className="truncate text-xs text-muted">{i.email}</p>}
                 </div>
                 {joined.has(i.email) ? (
-                  <span className="flex items-center gap-1 text-xs font-medium text-emerald-700">
+                  <span className="flex items-center gap-1 text-xs font-medium text-success">
                     <CheckCircle2 size={13} /> Joined
                   </span>
                 ) : i.sent_at ? (

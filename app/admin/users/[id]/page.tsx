@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { ArrowLeft, CheckCircle2, Circle, ExternalLink } from "lucide-react";
+import { CheckCircle2, Circle, ExternalLink } from "lucide-react";
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
@@ -75,9 +76,7 @@ async function Member({ params }: Pick<PageProps<"/admin/users/[id]">, "params">
 
   return (
     <>
-      <Link href="/admin" className="flex items-center gap-1 text-sm text-muted hover:text-ink">
-        <ArrowLeft size={15} /> Admin
-      </Link>
+      <BackLink href="/admin">Admin</BackLink>
 
       <section className="card flex flex-wrap items-center gap-5 p-5">
         <Avatar path={p?.photo_path ?? null} name={name} size={88} />
@@ -105,7 +104,7 @@ async function Member({ params }: Pick<PageProps<"/admin/users/[id]">, "params">
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {steps.map((s) => (
               <li key={s} className="flex items-center gap-2 text-sm">
-                {gaps.includes(s) ? <Circle size={17} className="text-muted" /> : <CheckCircle2 size={17} className="text-green-600" />}
+                {gaps.includes(s) ? <Circle size={17} className="text-muted" /> : <CheckCircle2 size={17} className="text-success" />}
                 <span className={gaps.includes(s) ? "text-muted" : ""}>{s}</span>
               </li>
             ))}

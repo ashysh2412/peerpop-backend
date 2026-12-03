@@ -54,7 +54,7 @@ async function Unsubscribe({ searchParams }: Pick<PageProps<"/email/unsubscribe"
       <form action={unsubscribe} className="mt-5">
         <input type="hidden" name="t" value={t} />
         <input type="hidden" name="topic" value={topic} />
-        <button className="btn-dark">Turn off these emails</button>
+        <button className="btn-primary">Turn off these emails</button>
       </form>
       {settings}
     </section>

@@ -47,7 +47,7 @@ async function Report({ params, searchParams }: PageProps<"/creators/[handle]/re
           </h1>
           <p className="mt-1 text-sm text-muted">Only the Peerpop team sees this. {first} won&apos;t know who reported them.</p>
         </div>
-        {note === "failed" && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">That didn&apos;t send. Please try again.</p>}
+        {note === "failed" && <p className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">That didn&apos;t send. Please try again.</p>}
         <fieldset className="flex flex-col gap-2">
           <legend className="label mb-1">What&apos;s wrong?</legend>
           {REPORT_REASONS.map((r, i) => (
@@ -73,7 +73,7 @@ async function Report({ params, searchParams }: PageProps<"/creators/[handle]/re
           You won&apos;t see each other anywhere on Peerpop, and {first} can&apos;t message you or send you requests. If you&apos;re connected, the connection
           is removed. {first} isn&apos;t told. You can unblock them in Settings.
         </p>
-        <button className="btn-dark self-start">Block {first}</button>
+        <button className="btn-danger self-start">Block {first}</button>
       </form>
     </>
   );

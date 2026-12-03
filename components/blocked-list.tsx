@@ -1,3 +1,4 @@
+import { Ban } from "lucide-react";
 import { unblockCreator } from "@/app/safety/actions";
 import type { createClient } from "@/lib/supabase/server";
 import { Avatar } from "./avatar";
@@ -10,10 +11,15 @@ export async function BlockedList({ supabase }: { supabase: Awaited<ReturnType<t
   const people = (data ?? []) as Blocked[];
   if (people.length === 0) return null;
   return (
-    <section id="blocked" className="card flex scroll-mt-24 flex-col gap-4 p-5 sm:p-6">
-      <div>
-        <h2 className="text-lg font-semibold">Blocked people</h2>
-        <p className="mt-1 text-sm text-muted">They can&apos;t see you, message you or send you requests. Unblocking doesn&apos;t reconnect you.</p>
+    <section id="blocked" className="card flex scroll-mt-32 flex-col lg:scroll-mt-24 gap-5 p-5 sm:p-6">
+      <div className="flex items-start gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sunken text-ink" aria-hidden>
+          <Ban size={18} />
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-lg font-semibold">Blocked people</h2>
+          <p className="mt-0.5 text-sm text-muted">They can&apos;t see you, message you or send you requests. Unblocking doesn&apos;t reconnect you.</p>
+        </div>
       </div>
       <ul className="flex flex-col gap-3">
         {people.map((p) => (

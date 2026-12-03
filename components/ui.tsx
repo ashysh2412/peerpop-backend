@@ -12,9 +12,9 @@ export function Field({ label, name, hint, error, children }: { label: string; n
         {label}
       </label>
       {children}
-      {hint && !error && <p className="text-[13px] text-muted">{hint}</p>}
+      {hint && !error && <p className="text-sm text-muted">{hint}</p>}
       {error && (
-        <p id={`${name}-error`} className="text-sm text-red-600">
+        <p id={`${name}-error`} className="text-sm text-danger">
           {error}
         </p>
       )}
@@ -49,7 +49,7 @@ export function ChipGroup({
           </label>
         ))}
       </div>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-danger">{error}</p>}
     </fieldset>
   );
 }
@@ -58,14 +58,17 @@ export function SubmitButton({
   children,
   pendingText = "Saving…",
   disabled = false,
+  variant = "primary",
 }: {
   children: React.ReactNode;
   pendingText?: string;
   disabled?: boolean;
+  /** Secondary for "add" steps inside a page that already has a main action. */
+  variant?: "primary" | "secondary";
 }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending || disabled} className="btn-primary h-11 px-6">
+    <button type="submit" disabled={pending || disabled} className={variant === "primary" ? "btn-primary" : "btn-secondary"}>
       {pending ? pendingText : children}
     </button>
   );
@@ -74,7 +77,7 @@ export function SubmitButton({
 export function FormMessage({ state }: { state: FormState }) {
   if (!state.message) return null;
   return (
-    <p role="status" className={`text-sm font-medium ${state.ok ? "text-emerald-600 dark:text-emerald-400" : "text-red-600"}`}>
+    <p role="status" className={`text-sm font-medium ${state.ok ? "text-success" : "text-danger"}`}>
       {state.message}
     </p>
   );

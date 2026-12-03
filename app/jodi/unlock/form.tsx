@@ -24,10 +24,10 @@ export function UnlockForm({ niches, popular, more }: { niches: string[]; popula
         <input name="instagram" className="input" placeholder="Instagram username (optional)" />
         <p className="text-center text-xs text-muted">or</p>
         <input name="youtube" className="input" placeholder="YouTube channel link, like youtube.com/@you" inputMode="url" />
-        <p className="text-[13px] text-muted">With a YouTube link, we fetch your subscribers automatically.</p>
+        <p className="text-sm text-muted">With a YouTube link, we fetch your subscribers automatically.</p>
       </div>
       <FormMessage state={state} />
-      <SubmitButton pendingText="Unlocking…">Unlock my Jodis 🔓</SubmitButton>
+      <SubmitButton pendingText="Unlocking…">Unlock my Jodis</SubmitButton>
     </form>
   );
 }

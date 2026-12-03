@@ -5,6 +5,7 @@ import {
   LayoutGrid,
   LogOut,
   MessageCircle,
+  Pencil,
   Search,
   ShieldCheck,
   User,
@@ -19,6 +20,7 @@ import { countUnreadMessages } from "@/lib/messages/data";
 import { ensureProfile } from "@/lib/profile/ensure";
 import { createClient } from "@/lib/supabase/server";
 import { Avatar } from "./avatar";
+import { CountBadge } from "./count-badge";
 import { CreateMenu } from "./create-menu";
 import { Dropdown } from "./dropdown";
 import { Logo } from "./logo";
@@ -26,29 +28,19 @@ import { NavLink } from "./nav-link";
 import { getSessionUser } from "@/lib/supabase/session";
 
 function Badge({ count }: { count: number }) {
-  if (!count) return null;
-  return (
-    <span className="absolute -top-0.5 -right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-brand">
-      {count > 9 ? "9+" : count}
-    </span>
-  );
+  return <CountBadge count={count} className="absolute -top-1 -right-1 ring-2 ring-brand" />;
 }
 
-/** Small count dot on a phone tab, tucked to the icon's top right so the icon stays visible. */
+/** The count on a phone tab, tucked to the icon's top right so the icon stays visible. */
 function TabBadge({ count }: { count: number }) {
-  if (!count) return null;
-  return (
-    <span className="absolute -top-0.5 left-[calc(50%+5px)] flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] leading-none font-bold text-white ring-2 ring-card">
-      {count > 9 ? "9+" : count}
-    </span>
-  );
+  return <CountBadge count={count} className="absolute -top-1 left-[calc(50%+4px)] ring-2 ring-card" />;
 }
 
 // The blur lives on a pseudo-element: a blurred parent would pin the phone tab bar to the header.
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-black/5 before:absolute before:inset-0 before:-z-10 before:bg-brand">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-2 px-4">
+      <div className="mx-auto flex h-16 w-full max-w-[1240px] items-center gap-2 px-4 lg:px-6">
         <div className="mr-auto">
           <Logo />
         </div>
@@ -200,10 +192,16 @@ function SignedIn({
               </div>
               <div className="my-1 h-px bg-line" />
               <Link
+                href={`/creators/${profile.handle}`}
+                className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm hover:bg-sunken"
+              >
+                <User size={16} className="text-muted" /> View my profile
+              </Link>
+              <Link
                 href="/settings/profile"
                 className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm hover:bg-sunken"
               >
-                <User size={16} className="text-muted" /> My profile
+                <Pencil size={16} className="text-muted" /> Edit profile
               </Link>
             </>
           )}
@@ -236,7 +234,7 @@ function SignedIn({
       </Dropdown>
 
       {/* Phones get a bottom bar of easy-reach keys instead of the header links, with Create in the middle. */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card pb-[max(env(safe-area-inset-bottom),6px)] shadow-[0_-4px_16px_rgba(0,0,0,0.04)] md:hidden">
+      <nav data-bottom-bar className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card pb-[max(env(safe-area-inset-bottom),6px)] shadow-[0_-4px_16px_rgba(0,0,0,0.04)] md:hidden">
         <div className="mx-auto flex h-16 max-w-md items-center px-1">
           <NavLink href="/home" variant="tab" icon={<House size={22} />}>
             Home

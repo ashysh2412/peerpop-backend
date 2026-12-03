@@ -1,5 +1,7 @@
-import { MessageCircle, Trash2 } from "lucide-react";
+import { Heart, MessageCircle, Trash2 } from "lucide-react";
 import Link from "next/link";
+import { PostClick } from "./post-click";
+import { PostFooter } from "./post-comments";
 import { deletePost } from "@/app/posts/actions";
 import { CITIES, labelFor } from "@/lib/catalog";
 import { POST_IMAGE_BUCKET, POST_VIDEO_BUCKET, type FeedPost } from "@/lib/feed/data";
@@ -19,6 +21,12 @@ function postVideoUrl(path: string) {
   return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${POST_VIDEO_BUCKET}/${path}`;
 }
 
+const CARD = "group card flex flex-col gap-3 p-4 pb-2 sm:p-5 sm:pb-2";
+
+function PlainArticle({ className, children }: { href: string; className?: string; children: React.ReactNode }) {
+  return <article className={className}>{children}</article>;
+}
+
 /** One post as it appears in the feed and on its own page. */
 export function PostCard({
   post,
@@ -34,9 +42,11 @@ export function PostCard({
   canModerate?: boolean;
 }) {
   const video = post.link_url ? parseVideoUrl(post.link_url) : null;
+  // In a feed the whole post opens its own page and comments open inline; on its own page it's a plain card.
+  const Wrapper = linkToPost ? PostClick : PlainArticle;
   const city = post.author_city ? labelFor(CITIES, post.author_city) : null;
   return (
-    <article className="group card flex flex-col gap-3 rounded-3xl p-4 pb-2 sm:p-5 sm:pb-2">
+    <Wrapper href={`/posts/${post.id}`} className={`${CARD}${linkToPost ? " cursor-pointer" : ""}`}>
       <header className="flex items-center gap-3">
         <Link href={`/creators/${post.author_handle}`}>
           <Avatar path={post.author_photo} name={post.author_name} size={44} />
@@ -46,7 +56,7 @@ export function PostCard({
             <Link href={`/creators/${post.author_handle}`} className="truncate font-bold hover:underline">
               {post.author_name}
             </Link>
-            {post.is_connection && <span className="chip-brand py-0.5 text-xs">Connection</span>}
+            {post.is_connection && <span className="chip py-0.5 text-xs">Connection</span>}
           </p>
           <p className="truncate text-xs text-muted">
             {city && `${city} · `}
@@ -124,23 +134,31 @@ export function PostCard({
         </div>
       )}
 
-      <footer className="-mx-2 flex items-center gap-1 border-t border-line pt-1.5">
-        {me ? (
-          <LikeButton postId={post.id} liked={post.liked_by_me} count={post.like_count} />
-        ) : (
-          <span className="btn-ghost btn-sm pointer-events-none">♡ {post.like_count}</span>
-        )}
-        {linkToPost ? (
-          <Link href={`/posts/${post.id}`} className="btn-ghost btn-sm">
-            <MessageCircle size={17} /> Comment
-            {post.comment_count > 0 && <span className="tabular-nums">{post.comment_count}</span>}
-          </Link>
-        ) : (
+      {linkToPost ? (
+        <PostFooter
+          postId={post.id}
+          postAuthorId={post.author_id}
+          count={post.comment_count}
+          like={
+            me ? (
+              <LikeButton postId={post.id} liked={post.liked_by_me} count={post.like_count} />
+            ) : (
+              <span className="btn-ghost btn-sm pointer-events-none"><Heart size={16} /> {post.like_count}</span>
+            )
+          }
+        />
+      ) : (
+        <footer className="-mx-2 flex items-center gap-1 border-t border-line pt-1.5">
+          {me ? (
+            <LikeButton postId={post.id} liked={post.liked_by_me} count={post.like_count} />
+          ) : (
+            <span className="btn-ghost btn-sm pointer-events-none"><Heart size={16} /> {post.like_count}</span>
+          )}
           <span className="btn-ghost btn-sm pointer-events-none">
             <MessageCircle size={17} /> {post.comment_count} {post.comment_count === 1 ? "comment" : "comments"}
           </span>
-        )}
-      </footer>
-    </article>
+        </footer>
+      )}
+    </Wrapper>
   );
 }

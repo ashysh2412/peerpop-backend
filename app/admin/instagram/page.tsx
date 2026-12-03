@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { ArrowLeft, Camera, CheckCircle2, ExternalLink, RotateCw } from "lucide-react";
-import Link from "next/link";
+import { Camera, CheckCircle2, ExternalLink, RotateCw } from "lucide-react";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CardsSkeleton } from "@/components/skeleton";
@@ -47,9 +47,7 @@ async function InstagramAdmin({ searchParams }: Pick<PageProps<"/admin/instagram
   return (
     <>
       <div>
-        <Link href="/admin" className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-ink">
-          <ArrowLeft size={16} /> Admin
-        </Link>
+        <BackLink href="/admin">Admin</BackLink>
         <h1 className="page-title mt-2">Instagram</h1>
         <p className="mt-1 text-muted">Peerpop makes posts for your Instagram. Approve the ones you like, or turn on auto-post, and one goes out every evening at 7 pm.</p>
       </div>
@@ -81,7 +79,7 @@ async function InstagramAdmin({ searchParams }: Pick<PageProps<"/admin/instagram
             <button className={account.autoPost ? "btn-secondary" : "btn-primary"}>{account.autoPost ? "Turn off auto-post" : "Turn on auto-post"}</button>
           </form>
         )}
-        <a href="/admin/instagram/connect" className={account ? "btn-ghost" : "btn-dark"}>
+        <a href="/admin/instagram/connect" className={account ? "btn-ghost" : "btn-primary"}>
           {account ? "Reconnect" : "Connect Instagram"}
         </a>
       </section>
@@ -136,11 +134,11 @@ async function InstagramAdmin({ searchParams }: Pick<PageProps<"/admin/instagram
                 <div className="mr-auto min-w-0">
                   <p className="truncate font-semibold">{plainHeadline(p.headline)}</p>
                   {p.status === "posted" ? (
-                    <p className="flex items-center gap-1 text-xs text-emerald-700">
+                    <p className="flex items-center gap-1 text-xs text-success">
                       <CheckCircle2 size={13} /> Posted {p.posted_at ? dateFormat.format(new Date(p.posted_at)) : ""}
                     </p>
                   ) : (
-                    <p className="text-xs text-red-600">Didn&apos;t post: {p.error}</p>
+                    <p className="text-xs text-danger">Didn&apos;t post: {p.error}</p>
                   )}
                 </div>
                 {p.permalink && (

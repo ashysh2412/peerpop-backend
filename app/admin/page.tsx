@@ -3,12 +3,13 @@ import { Camera, Download, Flag, HeartHandshake, Mail, MessageCircle, Search } f
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { CardsSkeleton } from "@/components/skeleton";
+import { RowsSkeleton } from "@/components/skeleton";
 import { updatedLabel } from "@/components/youtube-stats";
 import { isConfirmedAdmin } from "@/lib/admin/access";
 import { PROFILE_STEPS } from "@/lib/admin/completeness";
 import { getAdminOverview } from "@/lib/admin/data";
 import { CITIES, labelFor } from "@/lib/catalog";
+import { CountBadge } from "@/components/count-badge";
 import { requireUser } from "@/lib/profile/data";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -23,7 +24,7 @@ function currentTime() {
 export default function AdminPage({ searchParams }: PageProps<"/admin">) {
   return (
     <main className="page flex flex-col gap-6">
-      <Suspense fallback={<CardsSkeleton />}>
+      <Suspense fallback={<RowsSkeleton />}>
         <Admin searchParams={searchParams} />
       </Suspense>
     </main>
@@ -63,7 +64,7 @@ async function Admin({ searchParams }: Pick<PageProps<"/admin">, "searchParams">
           <p className="mt-1 text-muted">Who has joined Peerpop and what they&apos;re doing. Click a name to see their whole profile. Only you can see this page.</p>
         </div>
         <Link href="/admin/reports" className="btn-secondary">
-          <Flag size={16} /> Reports{!!openReports && <span className="rounded-full bg-red-600 px-1.5 text-xs text-white">{openReports}</span>}
+          <Flag size={16} /> Reports<CountBadge count={openReports} />
         </Link>
         <Link href="/admin/broadcast" className="btn-secondary">
           <MessageCircle size={16} /> Message members
@@ -74,7 +75,7 @@ async function Admin({ searchParams }: Pick<PageProps<"/admin">, "searchParams">
         <Link href="/admin/invites" className="btn-secondary">
           <Mail size={16} /> Invite waiting list
         </Link>
-        <Link href="/admin/instagram" className="btn-dark">
+        <Link href="/admin/instagram" className="btn-primary">
           <Camera size={16} /> Instagram posts
         </Link>
         <a href="/admin/users.csv" className="btn-secondary">
@@ -123,11 +124,11 @@ async function Admin({ searchParams }: Pick<PageProps<"/admin">, "searchParams">
                     <Link href={`/admin/users/${u.id}`} className="font-semibold hover:underline">
                       {u.name ?? <span className="font-normal text-muted">No profile yet</span>}
                     </Link>
-                    {u.isPrivate && <span className="chip ml-2 py-0.5 text-[11px]">Private</span>}
+                    {u.isPrivate && <span className="chip ml-2 py-0.5 text-xs">Private</span>}
                   </td>
                   <td className="px-4 py-3">
                     {u.gaps.length === 0 ? (
-                      <span className="font-semibold text-green-700">Complete</span>
+                      <span className="font-semibold text-success">Complete</span>
                     ) : u.gaps[0] === "Profile" ? (
                       <span className="text-muted">Not started</span>
                     ) : (
