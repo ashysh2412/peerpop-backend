@@ -4,6 +4,10 @@ const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.
 
 const nextConfig: NextConfig = {
   images: {
+    // Photos are already shrunk in the browser before upload (profile 640px, posts 1600px),
+    // so serve them straight from Supabase. Vercel's image optimizer has a monthly limit on
+    // the free plan; once it ran out, every new photo came back broken.
+    unoptimized: true,
     remotePatterns: [
       { protocol: "https", hostname: supabaseHost, pathname: "/storage/v1/object/public/**" },
       { protocol: "https", hostname: "i.ytimg.com", pathname: "/vi/**" },
