@@ -4,7 +4,7 @@
 /** Only asks what kind of partner they want; the form itself asks for missing profile details after they choose. */
 export function collabAskText(name: string | null): string {
   const first = name?.trim().split(/\s+/)[0];
-  return `Hi${first ? ` ${first}` : ""}, what kind of collab partner are you looking for? 🤝
+  return `Hi${first ? ` ${first}` : ""}, what kind of collab partner are you looking for?
 
 Choose a few options and we'll find you one:
 www.peerpop.in/collabs/new

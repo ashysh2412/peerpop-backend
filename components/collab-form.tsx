@@ -77,7 +77,7 @@ function Select({
   );
 }
 
-const TYPE_OPTIONS = COLLAB_TYPES.map(([v, label, emoji]) => [v, `${emoji} ${label}`] as const);
+const TYPE_OPTIONS = COLLAB_TYPES.map(([v, label]) => [v, label] as const);
 const WHERE_OPTIONS = [["online", "Any city (online)"], ...CITIES] as const;
 const ROLE_OPTIONS = SKILLS.filter(([v]) => v !== "content_creator");
 

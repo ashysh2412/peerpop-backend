@@ -10,7 +10,7 @@ import { OptionPill } from "./creator-filters";
 
 type F = { city: string | null; role: string | null; niche: string | null; type?: string | null };
 
-const TYPE_OPTIONS = COLLAB_TYPES.map(([v, label, emoji]) => [v, `${emoji} ${label}`] as const);
+const TYPE_OPTIONS = COLLAB_TYPES.map(([v, label]) => [v, label] as const);
 
 /** City, role and niche on the Collabs page: searchable pills that apply as soon as you pick. */
 export function CollabFilters({ filters }: { filters: F }) {

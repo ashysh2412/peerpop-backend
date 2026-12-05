@@ -1,4 +1,5 @@
 import { CITIES, SKILLS, labelFor } from "@/lib/catalog";
+import { CollabIcon } from "./brand-icons";
 import type { Collab } from "@/lib/collabs/data";
 import { PARTNER_GENDERS, PARTNER_SIZES, PLATFORMS, TIMINGS, typeTag } from "@/lib/collabs/structure";
 
@@ -6,11 +7,16 @@ type Structured = Pick<Collab, "collab_type" | "platform" | "partner_size" | "ti
   partner_gender?: Collab["partner_gender"];
 };
 
-/** The black "🤝 Instagram Collab post" tag at the top of a structured collab. */
+/** The black "Instagram Collab post" tag (with the Peerpop collab icon) at the top of a structured collab. */
 export function CollabTypeTag({ type, className = "" }: { type: Collab["collab_type"]; className?: string }) {
   const tag = typeTag(type);
   if (!tag) return null;
-  return <span className={`inline-flex self-start rounded-full bg-ink px-2.5 py-1 text-xs font-semibold text-brand ${className}`}>{tag}</span>;
+  return (
+    <span className={`inline-flex items-center gap-1.5 self-start rounded-full bg-ink px-2.5 py-1 text-xs font-semibold text-brand ${className}`}>
+      <CollabIcon size={13} />
+      {tag}
+    </span>
+  );
 }
 
 /** The same four rows on every structured collab: platform, partner (or who's needed), where, when. */

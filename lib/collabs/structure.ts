@@ -57,10 +57,9 @@ export function collabTypeOf(v: string | null | undefined) {
   return COLLAB_TYPES.find(([k]) => k === v) ?? null;
 }
 
-/** "Instagram Collab post" with its emoji, for the black tag on a card. */
+/** "Instagram Collab post", for the black tag on a card (shown with the Peerpop collab icon, no emoji). */
 export function typeTag(v: string | null | undefined) {
-  const t = collabTypeOf(v);
-  return t ? `${t[2]} ${t[1]}` : null;
+  return collabTypeOf(v)?.[1] ?? null;
 }
 
 // What the title says after "for …", per type.
