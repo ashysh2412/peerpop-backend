@@ -1,6 +1,6 @@
 import { sendCollabAskToAll } from "@/lib/collabs/ask-all";
 
-// Vercel Cron calls this every evening around 7:30 PM IST (see vercel.json). It only sends inside
+// Vercel Cron calls this every evening around 10:30 PM IST (see vercel.json). It only sends inside
 // the one-night window in lib/collabs/ask-all.ts, and never to anyone twice.
 export const maxDuration = 60;
 
