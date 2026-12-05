@@ -28,7 +28,7 @@ export const PARTNER_SIZES = [
   ["50k_1l", "50K–1L"],
   ["1l_5l", "1L–5L"],
   ["5l_plus", "5L+"],
-  ["similar", "Mere jitna"],
+  ["similar", "Mere jitne"],
   ["any", "Koi bhi"],
 ] as const;
 

@@ -55,7 +55,7 @@ async function CollabDetail({ params }: Pick<PageProps<"/collabs/[id]">, "params
   const shoot = shootLabel(collab.shoot_date);
 
   const structured = !!collab.collab_type;
-  const ICONS: Record<string, LucideIcon> = { Platform: MonitorPlay, "Partner size": Ruler, Gender: UserRound, Needs: Users, Where: MapPin, When: Clock };
+  const ICONS: Record<string, LucideIcon> = { Platform: MonitorPlay, Followers: Ruler, Gender: UserRound, Needs: Users, City: MapPin, When: Clock };
   const facts: [LucideIcon, string, string][] = structured
     ? collabFacts(collab).map(([k, v]) => [ICONS[k] ?? Check, k, v])
     : [

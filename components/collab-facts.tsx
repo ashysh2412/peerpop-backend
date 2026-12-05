@@ -18,9 +18,9 @@ export function collabFacts(c: Structured): [string, string][] {
   const facts: [string, string][] = [];
   if (c.platform) facts.push(["Platform", labelFor(PLATFORMS, c.platform)]);
   if (c.collab_type === "helper") facts.push(["Needs", c.roles_needed.map((r) => labelFor(SKILLS, r)).join(", ")]);
-  else if (c.partner_size) facts.push(["Partner size", labelFor(PARTNER_SIZES, c.partner_size)]);
+  else if (c.partner_size) facts.push(["Followers", labelFor(PARTNER_SIZES, c.partner_size)]);
   if (c.partner_gender && c.partner_gender !== "any") facts.push(["Gender", labelFor(PARTNER_GENDERS, c.partner_gender)]);
-  facts.push(["Where", c.city_slug ? labelFor(CITIES, c.city_slug) : "Online, koi bhi city"]);
+  facts.push(["City", c.city_slug ? labelFor(CITIES, c.city_slug) : "Koi bhi city (online)"]);
   if (c.timing) facts.push(["When", labelFor(TIMINGS, c.timing)]);
   return facts;
 }

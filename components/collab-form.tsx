@@ -59,7 +59,7 @@ function Select({
   value,
   onChange,
   options,
-  placeholder = "Chuno…",
+  placeholder = "Chuno",
   error,
 }: {
   label: string;
@@ -96,7 +96,7 @@ function Select({
 }
 
 const TYPE_OPTIONS = COLLAB_TYPES.map(([v, label, emoji]) => [v, `${emoji} ${label}`] as const);
-const WHERE_OPTIONS = [["online", "🌐 Online / koi bhi city"], ...CITIES] as const;
+const WHERE_OPTIONS = [["online", "Koi bhi city (online)"], ...CITIES] as const;
 const ROLE_OPTIONS = SKILLS.filter(([v]) => v !== "content_creator");
 
 /**
@@ -123,12 +123,12 @@ function TickForm() {
       <input type="hidden" name="where" value={!where ? "" : where === "online" ? "online" : "city"} />
       {where && where !== "online" && <input type="hidden" name="city_slug" value={where} />}
 
-      <Select label="Kaisa collab chahiye?" name="collab_type" value={type} onChange={setType} options={TYPE_OPTIONS} error={e.collab_type} />
-      {helper && <Select label="Kaun chahiye?" name="roles_needed" value={role} onChange={setRole} options={ROLE_OPTIONS} error={e.roles_needed} />}
-      <Select label="Kahan?" name="where_pick" value={where} onChange={setWhere} options={WHERE_OPTIONS} placeholder="City chuno…" error={e.city_slug} />
-      <Select label={helper ? "Aapka niche" : "Partner ka niche"} name="niches" value={niche} onChange={setNiche} options={NICHES} error={e.niches} />
+      <Select label="Collab type" name="collab_type" value={type} onChange={setType} options={TYPE_OPTIONS} error={e.collab_type} />
+      {helper && <Select label="Kaun chahiye" name="roles_needed" value={role} onChange={setRole} options={ROLE_OPTIONS} error={e.roles_needed} />}
+      <Select label={helper ? "City" : "Partner city"} name="where_pick" value={where} onChange={setWhere} options={WHERE_OPTIONS} error={e.city_slug} />
+      <Select label={helper ? "Aapka niche" : "Partner niche"} name="niches" value={niche} onChange={setNiche} options={NICHES} error={e.niches} />
       <Select
-        label={helper ? "Male ya female?" : "Partner male ya female?"}
+        label={helper ? "Gender" : "Partner gender"}
         name="partner_gender"
         value={gender}
         onChange={setGender}
@@ -137,7 +137,7 @@ function TickForm() {
       />
       {!helper && (
         <Select
-          label="Partner ke kitne followers? (Insta ya YouTube)"
+          label="Partner followers (Insta / YouTube)"
           name="partner_size"
           value={size}
           onChange={setSize}
