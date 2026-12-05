@@ -20,7 +20,7 @@ export function collabFacts(c: Structured): [string, string][] {
   if (c.collab_type === "helper") facts.push(["Needs", c.roles_needed.map((r) => labelFor(SKILLS, r)).join(", ")]);
   else if (c.partner_size) facts.push(["Followers", labelFor(PARTNER_SIZES, c.partner_size)]);
   if (c.partner_gender && c.partner_gender !== "any") facts.push(["Gender", labelFor(PARTNER_GENDERS, c.partner_gender)]);
-  facts.push(["City", c.city_slug ? labelFor(CITIES, c.city_slug) : "Koi bhi city (online)"]);
+  facts.push(["City", c.city_slug ? labelFor(CITIES, c.city_slug) : "Any city (online)"]);
   if (c.timing) facts.push(["When", labelFor(TIMINGS, c.timing)]);
   return facts;
 }

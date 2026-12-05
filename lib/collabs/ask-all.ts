@@ -5,14 +5,14 @@ import { sendCollabAsks } from "./ask";
 
 /**
  * One-time chat to every member, the night the tick-box collab form went live:
- * "aapko kaisa collab partner chahiye?" Chat only (no email). Runs from the collab-ask cron,
+ * "what kind of collab partner are you looking for?" Chat only (no email). Runs from the collab-ask cron,
  * only inside the window below, and skips anyone who already got it, so it can never repeat.
  */
 export const ASK_ALL_ON = false;
 export const ASK_ALL_FROM = Date.parse("2026-12-05T18:00:00Z"); // 11:30 PM IST
 export const ASK_ALL_UNTIL = Date.parse("2026-12-05T21:00:00Z"); // 2:30 AM IST
 /** Every version of the ask starts with this, so "already asked" can be read from the chats themselves. */
-export const ASK_MARKER = "aapko kaisa collab partner chahiye?";
+export const ASK_MARKER = "what kind of collab partner are you looking for?";
 
 export async function sendCollabAskToAll(now: number): Promise<{ sent: number; skipped: string | null }> {
   if (!ASK_ALL_ON) return { sent: 0, skipped: "off" };

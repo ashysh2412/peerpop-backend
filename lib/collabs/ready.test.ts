@@ -5,9 +5,9 @@ import { collabGaps, hasProvenPage } from "./ready";
 
 describe("collabGaps", () => {
   it("lists what's missing in order", () => {
-    expect(collabGaps(null)).toEqual(["Photo", "City", "Niche", "Insta page"]);
-    expect(collabGaps({ photo_path: "x", city_slug: null, niches: [], page: false })).toEqual(["City", "Niche", "Insta page"]);
-    expect(collabGaps({ photo_path: "x", city_slug: "pune", niches: ["food"], page: true })).toEqual([]);
+    expect(collabGaps(null)).toEqual(["City", "Niche", "Insta page"]);
+    expect(collabGaps({ city_slug: null, niches: [], page: false })).toEqual(["City", "Niche", "Insta page"]);
+    expect(collabGaps({ city_slug: "pune", niches: ["food"], page: true })).toEqual([]);
   });
 });
 

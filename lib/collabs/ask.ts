@@ -10,7 +10,7 @@ type Admin = ReturnType<typeof createAdminClient>;
  */
 export const COLLAB_ASK_ON = false;
 
-/** Sends "aapko kaisa collab partner chahiye?" to each person (the form asks for missing profile details). */
+/** Sends "what kind of collab partner are you looking for?" to each person (the form asks for missing profile details). */
 export async function sendCollabAsks(db: Admin, officialId: string, people: { id: string; name: string | null }[]) {
   if (!people.length) return 0;
   const messages = people.map((p) => ({ sender_id: officialId, recipient_id: p.id, body: collabAskText(p.name) }));

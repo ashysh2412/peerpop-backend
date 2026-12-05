@@ -5,7 +5,10 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { connectAndOpenChat } from "@/lib/collabs/accept";
+import { readProfileBits } from "@/lib/collabs/profile-bits";
 import { getCollabGaps } from "@/lib/collabs/ready";
+import { saveProfileBits } from "@/lib/collabs/save-profile-bits";
+import { firstJodisSoon } from "@/lib/jodi/first";
 import { validateCollab } from "@/lib/collabs/validate";
 import { emailCollabAccepted, emailCollabInterest, emailNewCollab } from "@/lib/email/collab";
 import { requireUser } from "@/lib/profile/data";
@@ -29,9 +32,17 @@ function todayInIndia() {
 
 export async function createCollab(_prev: FormState, form: FormData): Promise<FormState> {
   const { supabase, user } = await requireUser("/collabs/new");
-  if ((await getCollabGaps(supabase, user.id)).length) return { message: "Pehle apni profile complete karo (photo, city, niche, Insta page)." };
   const result = validateCollab(form, todayInIndia());
   if (!result.ok) return { errors: result.errors, message: "Please fix the highlighted fields." };
+  // Missing city, niche or Insta page: the popup sends them with the collab. Save them, then post.
+  const gaps = await getCollabGaps(supabase, user.id);
+  if (gaps.length) {
+    const bits = readProfileBits(form, gaps);
+    if (!bits.ok) return { errors: bits.errors, message: "Please complete your profile first." };
+    const saveError = await saveProfileBits(user.id, bits.data);
+    if (saveError) return { errors: { p_form: saveError }, message: saveError };
+    firstJodisSoon(user.id);
+  }
   const { data, error } = await supabase
     .from("collab_posts")
     .insert({ ...result.data, author_id: user.id })

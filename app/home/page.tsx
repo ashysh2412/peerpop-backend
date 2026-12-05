@@ -119,7 +119,7 @@ async function Home({
   // The Peerpop account posts collabs for everyone, so it never has to fill these in.
   const collabMissing = official.data
     ? []
-    : collabGaps({ photo_path: profile.photo_path, city_slug: profile.city_slug, niches: profile.niches, page: hasProvenPage(platforms) });
+    : collabGaps({ city_slug: profile.city_slug, niches: profile.niches, page: hasProvenPage(platforms) });
   const matches = cursor
     ? []
     : await getMatches(supabase, profile, myFollowers);

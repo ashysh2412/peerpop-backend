@@ -3,13 +3,13 @@
 import { NICHES, SKILLS, labelFor } from "@/lib/catalog";
 
 export const COLLAB_TYPES = [
-  ["ig_collab", "Instagram Collab post", "🤝", "Ek reel, dono profiles pe"],
-  ["shoutout_swap", "Shoutout swap", "🔁", "Tum mujhe mention karo, main tumhe"],
-  ["shoot_together", "Shoot together", "🎬", "Milke ek video shoot karo"],
-  ["guest", "Guest appearance", "🎙️", "Mere video ya podcast mein aao"],
-  ["giveaway", "Giveaway together", "🎁", "Ek giveaway, dono pages pe"],
-  ["trend", "Trend / challenge", "🔥", "Ek trend saath mein karo"],
-  ["helper", "Need a helper", "🛠️", "Editor, photographer, writer chahiye"],
+  ["ig_collab", "Instagram Collab post", "🤝", "One reel, posted on both profiles"],
+  ["shoutout_swap", "Shoutout swap", "🔁", "You mention me, I mention you"],
+  ["shoot_together", "Shoot together", "🎬", "Meet up and make a video"],
+  ["guest", "Guest appearance", "🎙️", "Be in my video or podcast"],
+  ["giveaway", "Giveaway together", "🎁", "One giveaway on both pages"],
+  ["trend", "Trend / challenge", "🔥", "Do a trend together"],
+  ["helper", "Need a helper", "🛠️", "Editor, photographer, writer…"],
 ] as const;
 
 export const PLATFORMS = [
@@ -28,20 +28,20 @@ export const PARTNER_SIZES = [
   ["50k_1l", "50K–1L"],
   ["1l_5l", "1L–5L"],
   ["5l_plus", "5L+"],
-  ["similar", "Mere jitne"],
-  ["any", "Koi bhi"],
+  ["similar", "Similar to mine"],
+  ["any", "Any"],
 ] as const;
 
 export const PARTNER_GENDERS = [
   ["male", "Male"],
   ["female", "Female"],
-  ["any", "Dono chalega"],
+  ["any", "No preference"],
 ] as const;
 
 export const TIMINGS = [
-  ["this_week", "Is hafte"],
-  ["this_month", "Is mahine"],
-  ["flexible", "Kabhi bhi"],
+  ["this_week", "This week"],
+  ["this_month", "This month"],
+  ["flexible", "Flexible"],
 ] as const;
 
 export type CollabType = (typeof COLLAB_TYPES)[number][0];

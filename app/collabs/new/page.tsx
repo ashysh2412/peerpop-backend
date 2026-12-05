@@ -12,7 +12,7 @@ export default function NewCollabPage() {
     <main className="page-narrow flex flex-col gap-6">
       <div>
         <h1 className="page-title">Post a collab</h1>
-        <p className="mt-1 text-muted">Bas chuno, collab partner hum dhund ke denge.</p>
+        <p className="mt-1 text-muted">Choose a few options and we&apos;ll find you a collab partner.</p>
       </div>
       <div className="card p-5 sm:p-7">
         <Suspense fallback={<p className="text-muted">Loading…</p>}>
