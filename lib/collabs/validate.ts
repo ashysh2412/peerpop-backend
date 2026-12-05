@@ -60,15 +60,15 @@ export function validateStructuredCollab(form: FormData): Result {
   const city = str(form, "city_slug");
   const idea = str(form, "description").replace(/\s+/g, " ");
 
-  if (!type) errors.collab_type = "Pick the kind of collab.";
-  if (!platform) errors.platform = "Pick a platform.";
-  if (type !== "helper" && niches.length === 0) errors.niches = "Pick at least one niche.";
-  if (niches.length > MAX_PARTNER_NICHES) errors.niches = `Pick up to ${MAX_PARTNER_NICHES} niches.`;
-  if (type === "helper" && roles.length === 0) errors.roles_needed = "Pick who you need.";
-  if (type !== "helper" && !size) errors.partner_size = "Pick a partner size.";
-  if (where === "city" && !CITIES.some(([c]) => c === city)) errors.city_slug = "Pick a city.";
-  if (!timing) errors.timing = "Pick when.";
-  if (idea.length > IDEA_MAX) errors.description = `Keep it under ${IDEA_MAX} characters.`;
+  if (!type) errors.collab_type = "Collab ka type chuno.";
+  if (!platform) errors.platform = "Platform chuno.";
+  if (type !== "helper" && niches.length === 0) errors.niches = "Kam se kam ek niche chuno.";
+  if (niches.length > MAX_PARTNER_NICHES) errors.niches = `${MAX_PARTNER_NICHES} niche tak chuno.`;
+  if (type === "helper" && roles.length === 0) errors.roles_needed = "Kaun chahiye, woh chuno.";
+  if (type !== "helper" && !size) errors.partner_size = "Partner ka size chuno.";
+  if (where === "city" && !CITIES.some(([c]) => c === city)) errors.city_slug = "City chuno.";
+  if (!timing) errors.timing = "Kab, woh chuno.";
+  if (idea.length > IDEA_MAX) errors.description = `${IDEA_MAX} characters se chhota rakho.`;
 
   if (Object.keys(errors).length || !type) return { ok: false, errors };
   const finalRoles: Skill[] = type === "helper" ? roles : ["content_creator"];

@@ -90,7 +90,7 @@ export function CollabForm({ city }: { city: string | null }) {
       {where === "city" && <input type="hidden" name="city_slug" value={citySlug} />}
       {timing && <input type="hidden" name="timing" value={timing} />}
 
-      <Section n={++n} title="What kind of collab?" error={e.collab_type}>
+      <Section n={++n} title="Kaisa collab chahiye?" error={e.collab_type}>
         <div className="grid gap-2 sm:grid-cols-2">
           {COLLAB_TYPES.map(([v, label, emoji, sub]) => {
             const on = type === v;
@@ -123,7 +123,7 @@ export function CollabForm({ city }: { city: string | null }) {
         </div>
       </Section>
 
-      <Section n={++n} title="Platform" error={e.platform}>
+      <Section n={++n} title="Kaunsa platform?" error={e.platform}>
         <div className="flex flex-wrap gap-2">
           {PLATFORMS.map(([v, label]) => (
             <Chip key={v} on={platform === v} onClick={() => setPlatform(v)}>
@@ -134,7 +134,7 @@ export function CollabForm({ city }: { city: string | null }) {
       </Section>
 
       {helper && (
-        <Section n={++n} title="Who do you need?" error={e.roles_needed}>
+        <Section n={++n} title="Kaun chahiye?" error={e.roles_needed}>
           <div className="flex flex-wrap gap-2">
             {roleOptions.map((v) => (
               <Chip key={v} on={roles.includes(v)} onClick={() => toggle(roles, setRoles, v, 3)}>
@@ -143,7 +143,7 @@ export function CollabForm({ city }: { city: string | null }) {
             ))}
             {!moreRoles && (
               <button type="button" onClick={() => setMoreRoles(true)} className="h-9 px-2 text-sm font-semibold text-muted hover:text-ink">
-                + More
+                + Aur
               </button>
             )}
           </div>
@@ -152,8 +152,8 @@ export function CollabForm({ city }: { city: string | null }) {
 
       <Section
         n={++n}
-        title={helper ? "Your niche" : "Partner's niche"}
-        hint={`${helper ? "optional, " : ""}up to ${MAX_PARTNER_NICHES}`}
+        title={helper ? "Aapka niche" : "Partner ka niche"}
+        hint={`${helper ? "optional, " : ""}${MAX_PARTNER_NICHES} tak`}
         error={e.niches}
       >
         <div className="flex flex-wrap gap-2">
@@ -164,14 +164,14 @@ export function CollabForm({ city }: { city: string | null }) {
           ))}
           {!moreNiches && (
             <button type="button" onClick={() => setMoreNiches(true)} className="h-9 px-2 text-sm font-semibold text-muted hover:text-ink">
-              + More
+              + Aur
             </button>
           )}
         </div>
       </Section>
 
       {!helper && (
-        <Section n={++n} title="Partner's size" hint="followers" error={e.partner_size}>
+        <Section n={++n} title="Partner kitna bada?" hint="followers" error={e.partner_size}>
           <div className="flex flex-wrap gap-2">
             {PARTNER_SIZES.map(([v, label]) => (
               <Chip key={v} on={size === v} onClick={() => setSize(v)}>
@@ -182,18 +182,18 @@ export function CollabForm({ city }: { city: string | null }) {
         </Section>
       )}
 
-      <Section n={++n} title="Where?" error={e.city_slug}>
+      <Section n={++n} title="Kahan?" error={e.city_slug}>
         <div className="flex flex-wrap gap-2">
           <Chip on={where === "online"} onClick={() => setWhere("online")}>
-            Online / any city
+            Online / koi bhi city
           </Chip>
           <Chip on={where === "city"} onClick={() => setWhere("city")}>
-            {city ? `In ${labelFor(CITIES, city)}` : "In a city"}
+            {city ? `${labelFor(CITIES, city)} mein` : "Kisi city mein"}
           </Chip>
         </div>
         {where === "city" && (
           <select aria-label="City" value={citySlug} onChange={(ev) => setCitySlug(ev.target.value)} className="input">
-            <option value="">Pick a city</option>
+            <option value="">City chuno</option>
             {CITIES.map(([v, label]) => (
               <option key={v} value={v}>
                 {label}
@@ -203,7 +203,7 @@ export function CollabForm({ city }: { city: string | null }) {
         )}
       </Section>
 
-      <Section n={++n} title="When?" error={e.timing}>
+      <Section n={++n} title="Kab?" error={e.timing}>
         <div className="flex flex-wrap gap-2">
           {TIMINGS.map(([v, label]) => (
             <Chip key={v} on={timing === v} onClick={() => setTiming(v)}>
@@ -215,7 +215,7 @@ export function CollabForm({ city }: { city: string | null }) {
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="description" className="label">
-          {++n}. Your idea in one line <span className="font-normal text-muted">optional</span>
+          {++n}. Apna idea, ek line mein <span className="font-normal text-muted">optional</span>
         </label>
         <input
           id="description"
@@ -223,7 +223,7 @@ export function CollabForm({ city }: { city: string | null }) {
           value={idea}
           onChange={(ev) => setIdea(ev.target.value)}
           maxLength={IDEA_MAX}
-          placeholder="For example: Street food reel, Pune vs Indore"
+          placeholder="Jaise: Street food reel, Pune vs Indore"
           className="input"
           aria-invalid={!!e.description}
         />
@@ -232,11 +232,11 @@ export function CollabForm({ city }: { city: string | null }) {
 
       {preview && (
         <div className="rounded-xl bg-sunken px-4 py-3 text-sm">
-          <span className="text-muted">Your collab will show as: </span>
+          <span className="text-muted">Aapka collab aise dikhega: </span>
           <span className="font-semibold">{preview}</span>
         </div>
       )}
-      <p className="text-sm text-muted">Your post stays open for 30 days, or until you close it.</p>
+      <p className="text-sm text-muted">Post 30 din tak khula rahega, ya jab tak aap band na karo.</p>
       <div className="flex items-center gap-4">
         <SubmitButton pendingText="Posting…">Post collab</SubmitButton>
         <FormMessage state={state} />
