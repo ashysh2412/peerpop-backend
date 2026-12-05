@@ -29,7 +29,7 @@ function todayInIndia() {
 
 export async function createCollab(_prev: FormState, form: FormData): Promise<FormState> {
   const { supabase, user } = await requireUser("/collabs/new");
-  if ((await getCollabGaps(supabase, user.id)).length) return { message: "Pehle apni profile complete karo (photo, city, niche, followers)." };
+  if ((await getCollabGaps(supabase, user.id)).length) return { message: "Pehle apni profile complete karo (photo, city, niche, Insta page)." };
   const result = validateCollab(form, todayInIndia());
   if (!result.ok) return { errors: result.errors, message: "Please fix the highlighted fields." };
   const { data, error } = await supabase

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { createCollab } from "@/app/collabs/actions";
 import { CITIES, NICHES, SKILLS } from "@/lib/catalog";
@@ -19,15 +19,14 @@ function PostButton() {
 
 /** "Post a collab": the dropdown form, or "complete your profile first" for members who can't post yet. */
 export function CollabForm({ city, missing = [] }: { city: string | null; missing?: readonly string[] }) {
-  if (missing.length) return <ProfileFirst missing={missing} />;
   void city;
-  return <TickForm />;
+  return <TickForm missing={missing} />;
 }
 
-const MISSING_HI: Record<string, string> = { Photo: "Photo", City: "City", Niche: "Niche", Followers: "Followers (Insta ya YouTube)" };
+const MISSING_HI: Record<string, string> = { Photo: "Photo", City: "City", Niche: "Niche", "Insta page": "Insta page link (followers ke saath)" };
 
 /** Shown instead of the form until the member has what a partner looks at: photo, city, niche, followers. */
-function ProfileFirst({ missing }: { missing: readonly string[] }) {
+function ProfileFirst({ missing, onBack }: { missing: readonly string[]; onBack: () => void }) {
   return (
     <div className="flex flex-col items-center gap-4 py-4 text-center">
       <span className="text-4xl" aria-hidden>
@@ -35,7 +34,7 @@ function ProfileFirst({ missing }: { missing: readonly string[] }) {
       </span>
       <div className="flex flex-col gap-1">
         <p className="text-lg font-semibold">Pehle apni profile complete karo</p>
-        <p className="text-sm text-muted">Partner pehle aapki profile dekhte hain. Bas yeh add karo, phir collab post karo:</p>
+        <p className="text-sm text-muted">Partner pehle aapki profile dekhte hain. Bas yeh add karo, phir collab post karo. Aapke jawab save hain.</p>
       </div>
       <ul className="flex w-full max-w-xs flex-col gap-2 text-left">
         {missing.map((m) => (
@@ -48,7 +47,9 @@ function ProfileFirst({ missing }: { missing: readonly string[] }) {
       <a href="/settings/profile" className="btn-dark h-12 w-full max-w-xs text-base">
         Profile complete karo
       </a>
-      <p className="text-xs text-muted">Sirf 1 minute ka kaam 🙏</p>
+      <button type="button" onClick={onBack} className="text-sm font-semibold text-muted underline underline-offset-4 hover:text-ink">
+        Wapas jao
+      </button>
     </div>
   );
 }
@@ -104,8 +105,11 @@ const ROLE_OPTIONS = SKILLS.filter(([v]) => v !== "content_creator");
  * partner's niche, gender and followers. The title is written from the answers, and a live card
  * shows exactly how the post will look.
  */
-function TickForm() {
+const DRAFT_KEY = "pp-collab-draft";
+
+function TickForm({ missing }: { missing: readonly string[] }) {
   const [state, action] = useActionState<FormState, FormData>(createCollab, {});
+  const [blocked, setBlocked] = useState(false);
   const e = state.errors ?? {};
   const [type, setType] = useState("");
   const [where, setWhere] = useState("");
@@ -118,8 +122,36 @@ function TickForm() {
   const niches = niche ? [niche] : [];
   const finalRoles = helper ? (role ? [role] : []) : ["content_creator"];
 
+  // Answers picked before "complete your profile first" come back when the member returns.
+  useEffect(() => {
+    try {
+      const d = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "null") as Record<string, string> | null;
+      if (!d) return;
+      /* eslint-disable react-hooks/set-state-in-effect -- restoring a saved draft once, after hydration */
+      setType(d.type ?? "");
+      setWhere(d.where ?? "");
+      setNiche(d.niche ?? "");
+      setRole(d.role ?? "");
+      setGender(d.gender ?? "");
+      setSize(d.size ?? "");
+      /* eslint-enable react-hooks/set-state-in-effect */
+    } catch {}
+  }, []);
+
+  const onSubmit = (ev: React.FormEvent) => {
+    if (!missing.length) {
+      localStorage.removeItem(DRAFT_KEY);
+      return;
+    }
+    ev.preventDefault();
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ type, where, niche, role, gender, size }));
+    setBlocked(true);
+  };
+
+  if (blocked) return <ProfileFirst missing={missing} onBack={() => setBlocked(false)} />;
+
   return (
-    <form action={action} className="flex flex-col gap-5">
+    <form action={action} onSubmit={onSubmit} className="flex flex-col gap-5">
       <input type="hidden" name="where" value={!where ? "" : where === "online" ? "online" : "city"} />
       {where && where !== "online" && <input type="hidden" name="city_slug" value={where} />}
 
