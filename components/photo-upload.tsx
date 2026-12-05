@@ -32,7 +32,7 @@ export function PhotoUpload({
   async function onFile(picked: File) {
     setError(null);
     if (!AVATAR_TYPES.includes(picked.type)) return setError("Use a JPG, PNG or WebP image.");
-    if (picked.size > 25 * 1024 * 1024) return setError("Use an image under 25 MB.");
+    if (picked.size > 10 * 1024 * 1024) return setError("Use an image under 10 MB.");
     setBusy(true);
     const file = await shrinkImage(picked, 640);
     if (file.size > AVATAR_MAX_BYTES) {
