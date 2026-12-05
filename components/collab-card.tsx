@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CITIES, NICHES, SKILLS, labelFor } from "@/lib/catalog";
 import type { Collab } from "@/lib/collabs/data";
 import { Avatar } from "./avatar";
+import { CollabFacts, CollabTypeTag } from "./collab-facts";
 import { updatedLabel } from "./youtube-stats";
 
 export function shootLabel(date: string | null) {
@@ -50,6 +51,15 @@ export function CollabCard({
           </span>
         </div>
       )}
+      {collab.collab_type ? (
+        <>
+          <CollabTypeTag type={collab.collab_type} />
+          <h3 className="line-clamp-2 text-lg leading-snug font-semibold tracking-tight">{collab.title}</h3>
+          <CollabFacts collab={collab} />
+          {collab.description && <p className="line-clamp-2 text-sm text-muted italic">“{collab.description}”</p>}
+        </>
+      ) : (
+        <>
       <div className="flex flex-col gap-1">
         <h3 className="line-clamp-2 text-lg leading-snug font-semibold tracking-tight">{collab.title}</h3>
         <p className="line-clamp-2 text-sm leading-relaxed text-muted">{collab.description}</p>
@@ -66,10 +76,14 @@ export function CollabCard({
           </span>
         ))}
       </div>
+        </>
+      )}
       <div className="mt-auto flex items-center gap-x-4 border-t border-line pt-3 text-xs font-medium text-muted">
+        {!collab.collab_type && (
         <span className="flex min-w-0 items-center gap-1">
           <MapPin size={13} className="shrink-0" /> <span className="truncate">{collab.city_slug ? labelFor(CITIES, collab.city_slug) : "Anywhere / online"}</span>
         </span>
+        )}
         {shoot && (
           <span className="flex shrink-0 items-center gap-1">
             <Calendar size={13} /> Shoot {shoot}

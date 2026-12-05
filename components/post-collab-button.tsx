@@ -33,9 +33,8 @@ export function PostCollabButton({
     const d = dialog.current;
     if (!d) return;
     d.showModal();
-    // Start typing straight away with a mouse; on touch, don't throw the keyboard up over the form.
-    const first = window.matchMedia("(pointer: fine)").matches ? d.querySelector<HTMLElement>("#title") : d.querySelector<HTMLElement>("h2");
-    first?.focus({ preventScroll: true });
+    // The form is tick boxes now, so start at the heading (no keyboard thrown up on phones).
+    d.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
   };
   if (!signedIn)
     return (
@@ -60,7 +59,7 @@ export function PostCollabButton({
               <h2 id="post-collab-title" tabIndex={-1} className="text-lg font-semibold outline-none!">
                 Post a collab
               </h2>
-              <p className="text-sm text-muted">Tell creators what you&apos;re making and who you need.</p>
+              <p className="text-sm text-muted">Tick what you want. We&apos;ll write the post for you.</p>
             </div>
             <button type="button" aria-label="Close" onClick={() => dialog.current?.close()} className="btn-ghost h-9 w-9 shrink-0 px-0">
               <X size={18} />

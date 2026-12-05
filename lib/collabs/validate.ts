@@ -1,4 +1,17 @@
 import { CITIES, LANGUAGES, NICHES, SKILLS, type Language, type Niche, type Skill } from "@/lib/catalog";
+import {
+  COLLAB_TYPES,
+  IDEA_MAX,
+  MAX_PARTNER_NICHES,
+  PARTNER_SIZES,
+  PLATFORMS,
+  TIMINGS,
+  collabTitle,
+  type CollabType,
+  type PartnerSize,
+  type Platform,
+  type Timing,
+} from "./structure";
 
 export type CollabInput = {
   title: string;
@@ -8,6 +21,10 @@ export type CollabInput = {
   roles_needed: Skill[];
   languages: Language[];
   shoot_date: string | null;
+  collab_type?: CollabType;
+  platform?: Platform;
+  partner_size?: PartnerSize;
+  timing?: Timing;
 };
 
 type Result = { ok: true; data: CollabInput } | { ok: false; errors: Record<string, string> };
@@ -22,8 +39,60 @@ function pick<T extends string>(form: FormData, key: string, allowed: readonly (
   return [...new Set(form.getAll(key).filter((v): v is T => typeof v === "string" && values.has(v as T)))];
 }
 
+function one<T extends string>(form: FormData, key: string, allowed: readonly (readonly [T, ...string[]])[]) {
+  const v = str(form, key);
+  return allowed.some(([k]) => k === v) ? (v as T) : null;
+}
+
+/**
+ * The tick-box "Post a collab" form: every answer is picked from a fixed list, the title is written
+ * for the poster, and the one-line idea is the only free text.
+ */
+export function validateStructuredCollab(form: FormData): Result {
+  const errors: Record<string, string> = {};
+  const type = one<CollabType>(form, "collab_type", COLLAB_TYPES);
+  const platform = one<Platform>(form, "platform", PLATFORMS);
+  const size = one<PartnerSize>(form, "partner_size", PARTNER_SIZES);
+  const timing = one<Timing>(form, "timing", TIMINGS);
+  const niches = pick(form, "niches", NICHES);
+  const roles = pick(form, "roles_needed", SKILLS);
+  const where = str(form, "where");
+  const city = str(form, "city_slug");
+  const idea = str(form, "description").replace(/\s+/g, " ");
+
+  if (!type) errors.collab_type = "Pick the kind of collab.";
+  if (!platform) errors.platform = "Pick a platform.";
+  if (type !== "helper" && niches.length === 0) errors.niches = "Pick at least one niche.";
+  if (niches.length > MAX_PARTNER_NICHES) errors.niches = `Pick up to ${MAX_PARTNER_NICHES} niches.`;
+  if (type === "helper" && roles.length === 0) errors.roles_needed = "Pick who you need.";
+  if (type !== "helper" && !size) errors.partner_size = "Pick a partner size.";
+  if (where === "city" && !CITIES.some(([c]) => c === city)) errors.city_slug = "Pick a city.";
+  if (!timing) errors.timing = "Pick when.";
+  if (idea.length > IDEA_MAX) errors.description = `Keep it under ${IDEA_MAX} characters.`;
+
+  if (Object.keys(errors).length || !type) return { ok: false, errors };
+  const finalRoles: Skill[] = type === "helper" ? roles : ["content_creator"];
+  return {
+    ok: true,
+    data: {
+      title: collabTitle(type, niches, finalRoles),
+      description: idea,
+      city_slug: where === "city" ? city : null,
+      niches,
+      roles_needed: finalRoles,
+      languages: [],
+      shoot_date: null,
+      collab_type: type,
+      platform: platform!,
+      partner_size: type === "helper" ? "any" : size!,
+      timing: timing!,
+    },
+  };
+}
+
 /** `today` is YYYY-MM-DD, so a shoot date can't be in the past. */
 export function validateCollab(form: FormData, today: string): Result {
+  if (form.has("collab_type")) return validateStructuredCollab(form);
   const errors: Record<string, string> = {};
   const title = str(form, "title");
   const description = str(form, "description");

@@ -8,6 +8,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { CollabCard } from "@/components/collab-card";
 import { CITIES, NICHES, SKILLS, type Niche, type Skill } from "@/lib/catalog";
+import { COLLAB_TYPES, type CollabType } from "@/lib/collabs/structure";
 import { COLLAB_PAGE, getMyCollabs, isOpen, listCollabs, type CollabFilters } from "@/lib/collabs/data";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
@@ -102,7 +103,9 @@ async function Collabs({ searchParams }: Pick<PageProps<"/collabs">, "searchPara
   const city = one(params.city);
   const niche = one(params.niche);
   const role = one(params.role);
+  const type = one(params.type);
   const filters: CollabFilters = {
+    type: COLLAB_TYPES.some(([t]) => t === type) ? (type as CollabType) : null,
     city: CITIES.some(([c]) => c === city) ? city : null,
     niche: NICHES.some(([n]) => n === niche) ? (niche as Niche) : null,
     role: SKILLS.some(([s]) => s === role) ? (role as Skill) : null,
@@ -111,6 +114,7 @@ async function Collabs({ searchParams }: Pick<PageProps<"/collabs">, "searchPara
   const { collabs, total } = await listCollabs(supabase, filters, page, new Date(now).toISOString());
   const qs = (p: number) => {
     const q = new URLSearchParams();
+    if (filters.type) q.set("type", filters.type);
     if (filters.city) q.set("city", filters.city);
     if (filters.niche) q.set("niche", filters.niche);
     if (filters.role) q.set("role", filters.role);

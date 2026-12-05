@@ -1,5 +1,6 @@
 import "server-only";
 import type { Language, Niche, Skill } from "@/lib/catalog";
+import type { CollabType, PartnerSize, Platform, Timing } from "./structure";
 import type { createClient } from "@/lib/supabase/server";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
@@ -18,6 +19,11 @@ export type Collab = {
   roles_needed: Skill[];
   languages: Language[];
   shoot_date: string | null;
+  /** Empty on collabs posted before the tick-box form (5 Dec 2026). */
+  collab_type: CollabType | null;
+  platform: Platform | null;
+  partner_size: PartnerSize | null;
+  timing: Timing | null;
   status: "open" | "closed";
   created_at: string;
   closes_at: string;
@@ -35,13 +41,13 @@ export type Interest = {
 };
 
 const COLUMNS =
-  "id, author_id, title, description, city_slug, niches, roles_needed, languages, shoot_date, status, created_at, closes_at, author:creator_profiles!collab_posts_author_id_fkey(user_id, handle, display_name, photo_path)";
+  "id, author_id, title, description, city_slug, niches, roles_needed, languages, shoot_date, collab_type, platform, partner_size, timing, status, created_at, closes_at, author:creator_profiles!collab_posts_author_id_fkey(user_id, handle, display_name, photo_path)";
 
 export function isOpen(c: Pick<Collab, "status" | "closes_at">, now: number) {
   return c.status === "open" && Date.parse(c.closes_at) > now;
 }
 
-export type CollabFilters = { city: string | null; niche: Niche | null; role: Skill | null };
+export type CollabFilters = { city: string | null; niche: Niche | null; role: Skill | null; type?: CollabType | null };
 
 /** Open collabs, newest first. Posts by hidden or blocked authors are left out. */
 export async function listCollabs(supabase: Client, f: CollabFilters, page: number, nowIso: string) {
@@ -55,6 +61,7 @@ export async function listCollabs(supabase: Client, f: CollabFilters, page: numb
   if (f.city) q = q.eq("city_slug", f.city);
   if (f.niche) q = q.contains("niches", [f.niche]);
   if (f.role) q = q.contains("roles_needed", [f.role]);
+  if (f.type) q = q.eq("collab_type", f.type);
   const { data, count } = await q;
   return { collabs: ((data ?? []) as unknown as Collab[]).filter((c) => c.author), total: count ?? 0 };
 }

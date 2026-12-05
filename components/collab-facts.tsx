@@ -1,0 +1,36 @@
+import { CITIES, SKILLS, labelFor } from "@/lib/catalog";
+import type { Collab } from "@/lib/collabs/data";
+import { PARTNER_SIZES, PLATFORMS, TIMINGS, typeTag } from "@/lib/collabs/structure";
+
+type Structured = Pick<Collab, "collab_type" | "platform" | "partner_size" | "timing" | "city_slug" | "roles_needed">;
+
+/** The black "🤝 Instagram Collab post" tag at the top of a structured collab. */
+export function CollabTypeTag({ type, className = "" }: { type: Collab["collab_type"]; className?: string }) {
+  const tag = typeTag(type);
+  if (!tag) return null;
+  return <span className={`inline-flex self-start rounded-full bg-ink px-2.5 py-1 text-xs font-semibold text-brand ${className}`}>{tag}</span>;
+}
+
+/** The same four rows on every structured collab: platform, partner (or who's needed), where, when. */
+export function collabFacts(c: Structured): [string, string][] {
+  const facts: [string, string][] = [];
+  if (c.platform) facts.push(["Platform", labelFor(PLATFORMS, c.platform)]);
+  if (c.collab_type === "helper") facts.push(["Needs", c.roles_needed.map((r) => labelFor(SKILLS, r)).join(", ")]);
+  else if (c.partner_size) facts.push(["Partner size", labelFor(PARTNER_SIZES, c.partner_size)]);
+  facts.push(["Where", c.city_slug ? labelFor(CITIES, c.city_slug) : "Online, any city"]);
+  if (c.timing) facts.push(["When", labelFor(TIMINGS, c.timing)]);
+  return facts;
+}
+
+export function CollabFacts({ collab, className = "" }: { collab: Structured; className?: string }) {
+  return (
+    <dl className={`grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm ${className}`}>
+      {collabFacts(collab).map(([k, v]) => (
+        <div key={k} className="contents">
+          <dt className="text-muted">{k}</dt>
+          <dd className="min-w-0 truncate font-semibold">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}

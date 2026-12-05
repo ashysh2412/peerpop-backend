@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Calendar, Check, CheckCircle2, Languages, MapPin, MessageCircle, Trash2, Users, type LucideIcon } from "lucide-react";
+import { Calendar, Check, CheckCircle2, Clock, Languages, MapPin, MonitorPlay, Ruler, MessageCircle, Trash2, Users, type LucideIcon } from "lucide-react";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import Link from "next/link";
 import { BackLink } from "@/components/back-link";
@@ -8,6 +8,7 @@ import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
 import { ConfirmForm } from "@/components/confirm-form";
 import { shootLabel } from "@/components/collab-card";
+import { CollabTypeTag, collabFacts } from "@/components/collab-facts";
 import { ContactBox } from "@/components/contact-box";
 import { InterestForm } from "@/components/interest-form";
 import { secondaryButton } from "@/components/ui";
@@ -53,11 +54,15 @@ async function CollabDetail({ params }: Pick<PageProps<"/collabs/[id]">, "params
   const open = isOpen(collab, now);
   const shoot = shootLabel(collab.shoot_date);
 
-  const facts: [LucideIcon, string, string][] = [
-    [MapPin, "Where", collab.city_slug ? labelFor(CITIES, collab.city_slug) : "Anywhere / online"],
-    [Calendar, "Shoot date", shoot ?? "Flexible"],
-    [Languages, "Language", collab.languages.length ? collab.languages.map((l) => labelFor(LANGUAGES, l)).join(", ") : "Any"],
-  ];
+  const structured = !!collab.collab_type;
+  const ICONS: Record<string, LucideIcon> = { Platform: MonitorPlay, "Partner size": Ruler, Needs: Users, Where: MapPin, When: Clock };
+  const facts: [LucideIcon, string, string][] = structured
+    ? collabFacts(collab).map(([k, v]) => [ICONS[k] ?? Check, k, v])
+    : [
+        [MapPin, "Where", collab.city_slug ? labelFor(CITIES, collab.city_slug) : "Anywhere / online"],
+        [Calendar, "Shoot date", shoot ?? "Flexible"],
+        [Languages, "Language", collab.languages.length ? collab.languages.map((l) => labelFor(LANGUAGES, l)).join(", ") : "Any"],
+      ];
 
   const nowIso = new Date(now).toISOString();
   const [shell, more, { collabs: latest }] = user
@@ -85,6 +90,7 @@ async function CollabDetail({ params }: Pick<PageProps<"/collabs/[id]">, "params
             <span className={`h-2 w-2 rounded-full ${open ? "bg-success" : "bg-field"}`} aria-hidden />
             {open ? "Open collab" : "Closed"}
           </p>
+          <CollabTypeTag type={collab.collab_type} className="text-sm" />
           <h1 className="text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">{collab.title}</h1>
           <div className="flex items-center gap-3">
             <Link href={`/creators/${author.handle}`} className="shrink-0">
@@ -100,10 +106,14 @@ async function CollabDetail({ params }: Pick<PageProps<"/collabs/[id]">, "params
           </div>
         </div>
 
-        <p className="leading-relaxed whitespace-pre-wrap text-ink/90">{collab.description}</p>
+        {structured ? (
+          collab.description && <p className="text-lg leading-relaxed text-ink/90 italic">“{collab.description}”</p>
+        ) : (
+          <p className="leading-relaxed whitespace-pre-wrap text-ink/90">{collab.description}</p>
+        )}
 
         {collab.niches.length > 0 && (
-          <div className="-mt-3 flex flex-wrap gap-1.5">
+          <div className={`flex flex-wrap gap-1.5 ${structured && !collab.description ? "" : "-mt-3"}`}>
             {collab.niches.map((n) => (
               <span key={n} className="chip h-7 px-3 text-sm">
                 {labelFor(NICHES, n)}
@@ -112,7 +122,7 @@ async function CollabDetail({ params }: Pick<PageProps<"/collabs/[id]">, "params
           </div>
         )}
 
-        {collab.roles_needed.length > 0 && (
+        {!structured && collab.roles_needed.length > 0 && (
           <div className="flex flex-col gap-2">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
               <Users size={16} className="text-muted" /> Looking for
@@ -127,7 +137,7 @@ async function CollabDetail({ params }: Pick<PageProps<"/collabs/[id]">, "params
           </div>
         )}
 
-        <dl className="grid gap-4 border-t border-line pt-5 sm:grid-cols-3">
+        <dl className={`grid gap-4 border-t border-line pt-5 ${structured ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
           {facts.map(([Icon, k, v]) => (
             <div key={k} className="flex items-start gap-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sunken text-ink">
