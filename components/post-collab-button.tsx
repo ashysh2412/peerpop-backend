@@ -62,7 +62,7 @@ export function PostCollabButton({
               <h2 id="post-collab-title" tabIndex={-1} className="text-lg font-semibold outline-none!">
                 Post a collab
               </h2>
-              <p className="text-sm text-muted">Bas chuno, post ready.</p>
+              <p className="text-sm text-muted">Bas chuno, collab partner hum dhund ke denge.</p>
             </div>
             <button type="button" aria-label="Close" onClick={() => dialog.current?.close()} className="btn-ghost h-9 w-9 shrink-0 px-0">
               <X size={18} />
