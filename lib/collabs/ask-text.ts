@@ -8,18 +8,18 @@ export function collabAskText(name: string | null, gaps: readonly string[]): str
   if (gaps.length === 0)
     return `${first}, aapko kaisa collab partner chahiye? 🤝
 
-Bas tick karo, 30 second mein aapka collab post ho jayega:
+Bas chuno, collab partner hum dhund ke denge:
 www.peerpop.in/collabs/new
 
 – Team Peerpop
 Ek reel. Do audience.`;
   return `${first}, aapko kaisa collab partner chahiye? 🤝
 
-Pehle profile complete karo, partner pehle aapki profile dekhte hain. Bas yeh add karo:
+Pehle profile complete karo:
 ${gaps.map((g) => `• ${GAP_HI[g] ?? g}`).join("\n")}
 www.peerpop.in/settings/profile
 
-Phir tick karke collab post karo:
+Phir collab post karo:
 www.peerpop.in/collabs/new
 
 – Team Peerpop
