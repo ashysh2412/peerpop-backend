@@ -27,6 +27,12 @@ export const PARTNER_SIZES = [
   ["1l_plus", "1L+"],
 ] as const;
 
+export const PARTNER_GENDERS = [
+  ["any", "Koi bhi"],
+  ["female", "Female"],
+  ["male", "Male"],
+] as const;
+
 export const TIMINGS = [
   ["this_week", "Is hafte"],
   ["this_month", "Is mahine"],
@@ -36,6 +42,7 @@ export const TIMINGS = [
 export type CollabType = (typeof COLLAB_TYPES)[number][0];
 export type Platform = (typeof PLATFORMS)[number][0];
 export type PartnerSize = (typeof PARTNER_SIZES)[number][0];
+export type PartnerGender = (typeof PARTNER_GENDERS)[number][0];
 export type Timing = (typeof TIMINGS)[number][0];
 
 export const MAX_PARTNER_NICHES = 3;

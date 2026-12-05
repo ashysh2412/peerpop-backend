@@ -1,6 +1,6 @@
 import "server-only";
 import type { Language, Niche, Skill } from "@/lib/catalog";
-import type { CollabType, PartnerSize, Platform, Timing } from "./structure";
+import type { CollabType, PartnerGender, PartnerSize, Platform, Timing } from "./structure";
 import type { createClient } from "@/lib/supabase/server";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
@@ -24,6 +24,7 @@ export type Collab = {
   platform: Platform | null;
   partner_size: PartnerSize | null;
   timing: Timing | null;
+  partner_gender: PartnerGender | null;
   status: "open" | "closed";
   created_at: string;
   closes_at: string;
@@ -41,7 +42,7 @@ export type Interest = {
 };
 
 const COLUMNS =
-  "id, author_id, title, description, city_slug, niches, roles_needed, languages, shoot_date, collab_type, platform, partner_size, timing, status, created_at, closes_at, author:creator_profiles!collab_posts_author_id_fkey(user_id, handle, display_name, photo_path)";
+  "id, author_id, title, description, city_slug, niches, roles_needed, languages, shoot_date, collab_type, platform, partner_size, timing, partner_gender, status, created_at, closes_at, author:creator_profiles!collab_posts_author_id_fkey(user_id, handle, display_name, photo_path)";
 
 export function isOpen(c: Pick<Collab, "status" | "closes_at">, now: number) {
   return c.status === "open" && Date.parse(c.closes_at) > now;

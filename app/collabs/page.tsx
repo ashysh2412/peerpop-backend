@@ -8,6 +8,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { CollabCard } from "@/components/collab-card";
 import { CITIES, NICHES, SKILLS, type Niche, type Skill } from "@/lib/catalog";
+import { getCollabGaps } from "@/lib/collabs/ready";
 import { COLLAB_TYPES, type CollabType } from "@/lib/collabs/structure";
 import { COLLAB_PAGE, getMyCollabs, isOpen, listCollabs, type CollabFilters } from "@/lib/collabs/data";
 import { createClient } from "@/lib/supabase/server";
@@ -47,6 +48,7 @@ async function Collabs({ searchParams }: Pick<PageProps<"/collabs">, "searchPara
   const mine = one(params.mine) === "1" && user;
   const myPosts = user ? await getMyCollabs(supabase, user.id) : [];
   const myCity = user ? ((await getProfileById(supabase, user.id))?.city_slug ?? null) : null;
+  const missing = user ? await getCollabGaps(supabase, user.id) : [];
 
   // One full-width column; your own collabs live under the "My collabs" tab.
   const frame = (children: React.ReactNode) => (
@@ -57,7 +59,7 @@ async function Collabs({ searchParams }: Pick<PageProps<"/collabs">, "searchPara
             <h1 className="page-title">Collabs</h1>
             <p className="mt-1 text-muted">Find a shoot to join, or post an idea and pick who joins you.</p>
           </div>
-          <PostCollabButton city={myCity} signedIn={!!user} />
+          <PostCollabButton city={myCity} missing={missing} signedIn={!!user} />
         </div>
         {children}
       </div>
@@ -85,7 +87,7 @@ async function Collabs({ searchParams }: Pick<PageProps<"/collabs">, "searchPara
             <EmptyIcon icon={Clapperboard} />
             <p className="font-semibold text-ink">You haven&apos;t posted a collab yet</p>
             <p className="text-sm">Describe your idea and who you need. Creators who are interested will raise a hand.</p>
-            <PostCollabButton city={myCity} signedIn={!!user} className="btn-primary btn-sm mt-1">
+            <PostCollabButton city={myCity} missing={missing} signedIn={!!user} className="btn-primary btn-sm mt-1">
               Post a collab
             </PostCollabButton>
           </div>
@@ -136,7 +138,7 @@ async function Collabs({ searchParams }: Pick<PageProps<"/collabs">, "searchPara
           <EmptyIcon icon={Handshake} />
           <p className="font-semibold text-ink">No open collabs here yet</p>
           <p className="text-sm">Try removing a filter, or be the first to post one.</p>
-          <PostCollabButton city={myCity} signedIn={!!user} className="btn-primary btn-sm mt-1">
+          <PostCollabButton city={myCity} missing={missing} signedIn={!!user} className="btn-primary btn-sm mt-1">
             Post a collab
           </PostCollabButton>
         </div>

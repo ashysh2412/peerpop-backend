@@ -12,6 +12,7 @@ import { HomeHeader, QuickLinks } from "@/components/home-header";
 import { GetStarted, HomeRail } from "@/components/home-rail";
 import { HomeTabs } from "@/components/home-tabs";
 import { HomeCollabs } from "@/components/home-collabs";
+import { collabGaps } from "@/lib/collabs/ready";
 import { PixelSignedUp } from "@/components/meta-pixel";
 import { PostCard } from "@/components/post-card";
 import { PostComposer } from "@/components/post-composer";
@@ -115,6 +116,10 @@ async function Home({
           0,
       ),
     ) || null;
+  // The Peerpop account posts collabs for everyone, so it never has to fill these in.
+  const collabMissing = official.data
+    ? []
+    : collabGaps({ photo_path: profile.photo_path, city_slug: profile.city_slug, niches: profile.niches, followers: myFollowers });
   const matches = cursor
     ? []
     : await getMatches(supabase, profile, myFollowers);
@@ -268,7 +273,7 @@ async function Home({
             initial={showCollabs ? "collabs" : "feed"}
             collabCount={open.length}
             feed={feed}
-            collabs={<HomeCollabs collabs={open} me={user.id} city={profile.city_slug} />}
+            collabs={<HomeCollabs collabs={open} me={user.id} city={profile.city_slug} missing={collabMissing} />}
           />
         )}
       </div>

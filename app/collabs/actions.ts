@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { connectAndOpenChat } from "@/lib/collabs/accept";
+import { getCollabGaps } from "@/lib/collabs/ready";
 import { validateCollab } from "@/lib/collabs/validate";
 import { emailCollabAccepted, emailCollabInterest, emailNewCollab } from "@/lib/email/collab";
 import { requireUser } from "@/lib/profile/data";
@@ -28,6 +29,7 @@ function todayInIndia() {
 
 export async function createCollab(_prev: FormState, form: FormData): Promise<FormState> {
   const { supabase, user } = await requireUser("/collabs/new");
+  if ((await getCollabGaps(supabase, user.id)).length) return { message: "Pehle apni profile complete karo (photo, city, niche, followers)." };
   const result = validateCollab(form, todayInIndia());
   if (!result.ok) return { errors: result.errors, message: "Please fix the highlighted fields." };
   const { data, error } = await supabase

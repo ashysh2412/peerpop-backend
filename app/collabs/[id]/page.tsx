@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Calendar, Check, CheckCircle2, Clock, Languages, MapPin, MonitorPlay, Ruler, MessageCircle, Trash2, Users, type LucideIcon } from "lucide-react";
+import { Calendar, Check, CheckCircle2, Clock, Languages, MapPin, MonitorPlay, Ruler, UserRound, MessageCircle, Trash2, Users, type LucideIcon } from "lucide-react";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import Link from "next/link";
 import { BackLink } from "@/components/back-link";
@@ -55,7 +55,7 @@ async function CollabDetail({ params }: Pick<PageProps<"/collabs/[id]">, "params
   const shoot = shootLabel(collab.shoot_date);
 
   const structured = !!collab.collab_type;
-  const ICONS: Record<string, LucideIcon> = { Platform: MonitorPlay, "Partner size": Ruler, Needs: Users, Where: MapPin, When: Clock };
+  const ICONS: Record<string, LucideIcon> = { Platform: MonitorPlay, "Partner size": Ruler, Gender: UserRound, Needs: Users, Where: MapPin, When: Clock };
   const facts: [LucideIcon, string, string][] = structured
     ? collabFacts(collab).map(([k, v]) => [ICONS[k] ?? Check, k, v])
     : [

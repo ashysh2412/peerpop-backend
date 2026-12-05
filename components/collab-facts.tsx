@@ -1,8 +1,10 @@
 import { CITIES, SKILLS, labelFor } from "@/lib/catalog";
 import type { Collab } from "@/lib/collabs/data";
-import { PARTNER_SIZES, PLATFORMS, TIMINGS, typeTag } from "@/lib/collabs/structure";
+import { PARTNER_GENDERS, PARTNER_SIZES, PLATFORMS, TIMINGS, typeTag } from "@/lib/collabs/structure";
 
-type Structured = Pick<Collab, "collab_type" | "platform" | "partner_size" | "timing" | "city_slug" | "roles_needed">;
+type Structured = Pick<Collab, "collab_type" | "platform" | "partner_size" | "timing" | "city_slug" | "roles_needed"> & {
+  partner_gender?: Collab["partner_gender"];
+};
 
 /** The black "🤝 Instagram Collab post" tag at the top of a structured collab. */
 export function CollabTypeTag({ type, className = "" }: { type: Collab["collab_type"]; className?: string }) {
@@ -17,6 +19,7 @@ export function collabFacts(c: Structured): [string, string][] {
   if (c.platform) facts.push(["Platform", labelFor(PLATFORMS, c.platform)]);
   if (c.collab_type === "helper") facts.push(["Needs", c.roles_needed.map((r) => labelFor(SKILLS, r)).join(", ")]);
   else if (c.partner_size) facts.push(["Partner size", labelFor(PARTNER_SIZES, c.partner_size)]);
+  if (c.partner_gender && c.partner_gender !== "any") facts.push(["Gender", labelFor(PARTNER_GENDERS, c.partner_gender)]);
   facts.push(["Where", c.city_slug ? labelFor(CITIES, c.city_slug) : "Online, koi bhi city"]);
   if (c.timing) facts.push(["When", labelFor(TIMINGS, c.timing)]);
   return facts;

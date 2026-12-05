@@ -12,12 +12,15 @@ import { CollabForm } from "./collab-form";
  */
 export function PostCollabButton({
   city,
+  missing,
   signedIn,
   className = "btn-primary",
   ariaLabel,
   children,
 }: {
   city: string | null;
+  /** What the member must add to their profile before posting (empty = can post). */
+  missing?: readonly string[];
   signedIn: boolean;
   className?: string;
   ariaLabel?: string;
@@ -66,7 +69,7 @@ export function PostCollabButton({
             </button>
           </div>
           <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
-            <CollabForm city={city} />
+            <CollabForm city={city} missing={missing} />
           </div>
         </div>
       </dialog>

@@ -5,6 +5,8 @@ import { personalise, WELCOME_TEXT } from "@/lib/admin/broadcast";
 import { canSendChat, recentChats } from "@/lib/admin/chat-cap";
 import { officialSender } from "@/lib/admin/official";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { COLLAB_ASK_ON, sendCollabAsks } from "@/lib/collabs/ask";
+import { WELCOME_HI } from "@/lib/collabs/ask-text";
 import { hasJodiFit, isMatchable, jodiOfferMessage, lockedJodiMessage, pairKey, pickJodiOffers, pickStarterJodis, starterJodiMessage, type JodiCandidate, type JodiOffer } from "./match";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -285,7 +287,8 @@ export async function sendStarterJodis(starters: JodiPlan["starters"]): Promise<
 }
 
 /**
- * Right after someone signs up: the Peerpop welcome chat, then their first Jodis.
+ * Right after someone signs up: the Peerpop welcome chat, then their first Jodis
+ * (or, with COLLAB_ASK_ON, "what kind of collab partner do you need?").
  * Skips anyone Peerpop already wrote to, so the evening run never repeats it.
  */
 export async function welcomeNewMember(userId: string, now: number) {
@@ -294,10 +297,10 @@ export async function welcomeNewMember(userId: string, now: number) {
   const official = await officialSender(db);
   if (!official.id || official.id === userId || official.blocked.has(userId) || official.messaged.has(userId)) return;
   const { data: me } = await db.from("creator_profiles").select("display_name").eq("user_id", userId).maybeSingle();
-  const starters = await planStarterJodis(now, [userId]);
-  const { error } = await db
-    .from("messages")
-    .insert({ sender_id: official.id, recipient_id: userId, body: personalise(WELCOME_TEXT, (me?.display_name as string | undefined) ?? null) });
+  const name = (me?.display_name as string | undefined) ?? null;
+  const starters = COLLAB_ASK_ON ? [] : await planStarterJodis(now, [userId]);
+  const { error } = await db.from("messages").insert({ sender_id: official.id, recipient_id: userId, body: personalise(COLLAB_ASK_ON ? WELCOME_HI : WELCOME_TEXT, name) });
   if (error) throw error;
-  if (starters.length) await sendStarterJodis(starters);
+  if (COLLAB_ASK_ON) await sendCollabAsks(db, official.id, [{ id: userId, name }]);
+  else if (starters.length) await sendStarterJodis(starters);
 }

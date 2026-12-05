@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CollabForm } from "@/components/collab-form";
+import { getCollabGaps } from "@/lib/collabs/ready";
 import { requireUser } from "@/lib/profile/data";
 import { ensureProfile } from "@/lib/profile/ensure";
 
@@ -25,5 +26,6 @@ export default function NewCollabPage() {
 async function NewCollab() {
   const { supabase, user } = await requireUser("/collabs/new");
   const { profile } = await ensureProfile(supabase, user);
-  return <CollabForm city={profile.city_slug} />;
+  const missing = await getCollabGaps(supabase, user.id);
+  return <CollabForm city={profile.city_slug} missing={missing} />;
 }

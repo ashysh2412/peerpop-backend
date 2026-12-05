@@ -9,17 +9,13 @@ import {
   COLLAB_TYPES,
   IDEA_MAX,
   MAX_PARTNER_NICHES,
+  PARTNER_GENDERS,
   PARTNER_SIZES,
-  PLATFORMS,
-  TIMINGS,
   collabTitle,
   type CollabType,
   type PartnerSize,
-  type Platform,
-  type Timing,
 } from "@/lib/collabs/structure";
 import type { FormState } from "@/lib/profile/types";
-import { InstagramIcon, YouTubeIcon } from "./brand-icons";
 import { CollabFacts, CollabTypeTag } from "./collab-facts";
 
 // The helpers people ask for most; the rest are behind "Aur dekho".
@@ -99,36 +95,55 @@ function PostButton() {
   );
 }
 
-const PLATFORM_LABELS: Record<Platform, React.ReactNode> = {
-  instagram: (
-    <>
-      <InstagramIcon size={15} /> Instagram
-    </>
-  ),
-  youtube: (
-    <>
-      <YouTubeIcon size={15} color /> YouTube
-    </>
-  ),
-  both: "Dono",
-};
-
 /**
  * "Post a collab" as one short page of taps. Pick the kind of collab first; the rest opens below it.
  * Every answer is from a fixed list, the title is written for the poster, and a live card shows
  * exactly how the post will look. Values go to the server as hidden inputs (they survive a failed submit).
  */
-export function CollabForm({ city }: { city: string | null }) {
+export function CollabForm({ city, missing = [] }: { city: string | null; missing?: readonly string[] }) {
+  if (missing.length) return <ProfileFirst missing={missing} />;
+  return <TickForm city={city} />;
+}
+
+const MISSING_HI: Record<string, string> = { Photo: "Photo", City: "City", Niche: "Niche", Followers: "Followers (Insta ya YouTube)" };
+
+/** Shown instead of the form until the member has what a partner looks at: photo, city, niche, followers. */
+function ProfileFirst({ missing }: { missing: readonly string[] }) {
+  return (
+    <div className="flex flex-col items-center gap-4 py-4 text-center">
+      <span className="text-4xl" aria-hidden>
+        🙋
+      </span>
+      <div className="flex flex-col gap-1">
+        <p className="text-lg font-semibold">Pehle apni profile complete karo</p>
+        <p className="text-sm text-muted">Partner pehle aapki profile dekhte hain. Bas yeh add karo, phir collab post karo:</p>
+      </div>
+      <ul className="flex w-full max-w-xs flex-col gap-2 text-left">
+        {missing.map((m) => (
+          <li key={m} className="flex items-center gap-2.5 rounded-xl border border-line bg-card px-3 py-2.5 text-sm font-medium">
+            <span className="h-5 w-5 shrink-0 rounded-full border-2 border-[#cfcbc3]" aria-hidden />
+            {MISSING_HI[m] ?? m}
+          </li>
+        ))}
+      </ul>
+      <a href="/settings/profile" className="btn-dark h-12 w-full max-w-xs text-base">
+        Profile complete karo
+      </a>
+      <p className="text-xs text-muted">Sirf 1 minute ka kaam 🙏</p>
+    </div>
+  );
+}
+
+function TickForm({ city }: { city: string | null }) {
   const [state, action] = useActionState<FormState, FormData>(createCollab, {});
   const e = state.errors ?? {};
   const [type, setType] = useState<CollabType | null>(null);
-  const [platform, setPlatform] = useState<Platform>("instagram");
   const [niches, setNiches] = useState<string[]>([]);
   const [roles, setRoles] = useState<string[]>([]);
   const [size, setSize] = useState<PartnerSize>("similar");
+  const [gender, setGender] = useState<(typeof PARTNER_GENDERS)[number][0]>("any");
   const [where, setWhere] = useState<"online" | "city">("online");
   const [citySlug, setCitySlug] = useState(city ?? "");
-  const [timing, setTiming] = useState<Timing>("flexible");
   const [idea, setIdea] = useState("");
   const [moreNiches, setMoreNiches] = useState(false);
   const [moreRoles, setMoreRoles] = useState(false);
@@ -144,15 +159,14 @@ export function CollabForm({ city }: { city: string | null }) {
   return (
     <form action={action} className="flex flex-col gap-7">
       <input type="hidden" name="collab_type" value={type ?? ""} />
-      <input type="hidden" name="platform" value={platform} />
       {niches.map((v) => (
         <input key={v} type="hidden" name="niches" value={v} />
       ))}
       {helper && roles.map((v) => <input key={v} type="hidden" name="roles_needed" value={v} />)}
       {!helper && <input type="hidden" name="partner_size" value={size} />}
+      <input type="hidden" name="partner_gender" value={gender} />
       <input type="hidden" name="where" value={where} />
       {where === "city" && <input type="hidden" name="city_slug" value={citySlug} />}
-      <input type="hidden" name="timing" value={timing} />
 
       <Block title="Kaisa collab chahiye?" error={e.collab_type}>
         <div className="grid grid-cols-2 gap-2">
@@ -188,8 +202,26 @@ export function CollabForm({ city }: { city: string | null }) {
         <p className="-mt-3 text-center text-sm text-muted">👆 Upar se ek chuno, baaki sawaal yahin khulenge.</p>
       ) : (
         <>
-          <Block title="Kaunsa platform?" error={e.platform}>
-            <Segmented value={platform} onPick={setPlatform} options={PLATFORMS.map(([v]) => [v, PLATFORM_LABELS[v]] as const)} />
+          <Block title="Kahan?" hint="kis city mein" error={e.city_slug}>
+            <Segmented
+              cols={2}
+              value={where}
+              onPick={setWhere}
+              options={[
+                ["online", "Online"],
+                ["city", city ? labelFor(CITIES, city) : "City mein"],
+              ]}
+            />
+            {where === "city" && (
+              <select aria-label="City" value={citySlug} onChange={(ev) => setCitySlug(ev.target.value)} className="input">
+                <option value="">City chuno</option>
+                {CITIES.map(([v, label]) => (
+                  <option key={v} value={v}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            )}
           </Block>
 
           <div className="flex flex-col gap-6 rounded-2xl bg-sunken/70 p-4">
@@ -223,38 +255,14 @@ export function CollabForm({ city }: { city: string | null }) {
                 )}
               </div>
             </Block>
+            <Block title={helper ? "Male ya female?" : "Partner male ya female?"} error={e.partner_gender}>
+              <Segmented value={gender} onPick={setGender} options={PARTNER_GENDERS} />
+            </Block>
             {!helper && (
-              <Block title="Partner ke kitne followers?" error={e.partner_size}>
+              <Block title="Partner ke kitne followers?" hint="Insta ya YouTube" error={e.partner_size}>
                 <Segmented value={size} onPick={setSize} options={PARTNER_SIZES} />
               </Block>
             )}
-          </div>
-
-          <div className="grid gap-6 sm:grid-cols-2">
-            <Block title="Kahan?" error={e.city_slug}>
-              <Segmented
-                cols={2}
-                value={where}
-                onPick={setWhere}
-                options={[
-                  ["online", "Online"],
-                  ["city", city ? labelFor(CITIES, city) : "City mein"],
-                ]}
-              />
-              {where === "city" && (
-                <select aria-label="City" value={citySlug} onChange={(ev) => setCitySlug(ev.target.value)} className="input">
-                  <option value="">City chuno</option>
-                  {CITIES.map(([v, label]) => (
-                    <option key={v} value={v}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Block>
-            <Block title="Kab?" error={e.timing}>
-              <Segmented value={timing} onPick={setTiming} options={TIMINGS} />
-            </Block>
           </div>
 
           <div className="flex flex-col gap-2">
@@ -282,9 +290,10 @@ export function CollabForm({ city }: { city: string | null }) {
               <CollabFacts
                 collab={{
                   collab_type: type,
-                  platform,
+                  platform: null,
                   partner_size: helper ? "any" : size,
-                  timing,
+                  partner_gender: gender,
+                  timing: null,
                   city_slug: where === "city" && citySlug ? citySlug : null,
                   roles_needed: finalRoles as never,
                 }}

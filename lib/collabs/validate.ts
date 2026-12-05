@@ -3,11 +3,13 @@ import {
   COLLAB_TYPES,
   IDEA_MAX,
   MAX_PARTNER_NICHES,
+  PARTNER_GENDERS,
   PARTNER_SIZES,
   PLATFORMS,
   TIMINGS,
   collabTitle,
   type CollabType,
+  type PartnerGender,
   type PartnerSize,
   type Platform,
   type Timing,
@@ -22,9 +24,10 @@ export type CollabInput = {
   languages: Language[];
   shoot_date: string | null;
   collab_type?: CollabType;
-  platform?: Platform;
+  platform?: Platform | null;
   partner_size?: PartnerSize;
-  timing?: Timing;
+  timing?: Timing | null;
+  partner_gender?: PartnerGender;
 };
 
 type Result = { ok: true; data: CollabInput } | { ok: false; errors: Record<string, string> };
@@ -54,6 +57,7 @@ export function validateStructuredCollab(form: FormData): Result {
   const platform = one<Platform>(form, "platform", PLATFORMS);
   const size = one<PartnerSize>(form, "partner_size", PARTNER_SIZES);
   const timing = one<Timing>(form, "timing", TIMINGS);
+  const gender = one<PartnerGender>(form, "partner_gender", PARTNER_GENDERS) ?? "any";
   const niches = pick(form, "niches", NICHES);
   const roles = pick(form, "roles_needed", SKILLS);
   const where = str(form, "where");
@@ -61,13 +65,11 @@ export function validateStructuredCollab(form: FormData): Result {
   const idea = str(form, "description").replace(/\s+/g, " ");
 
   if (!type) errors.collab_type = "Collab ka type chuno.";
-  if (!platform) errors.platform = "Platform chuno.";
   if (type !== "helper" && niches.length === 0) errors.niches = "Kam se kam ek niche chuno.";
   if (niches.length > MAX_PARTNER_NICHES) errors.niches = `${MAX_PARTNER_NICHES} niche tak chuno.`;
   if (type === "helper" && roles.length === 0) errors.roles_needed = "Kaun chahiye, woh chuno.";
   if (type !== "helper" && !size) errors.partner_size = "Partner ka size chuno.";
   if (where === "city" && !CITIES.some(([c]) => c === city)) errors.city_slug = "City chuno.";
-  if (!timing) errors.timing = "Kab, woh chuno.";
   if (idea.length > IDEA_MAX) errors.description = `${IDEA_MAX} characters se chhota rakho.`;
 
   if (Object.keys(errors).length || !type) return { ok: false, errors };
@@ -83,9 +85,10 @@ export function validateStructuredCollab(form: FormData): Result {
       languages: [],
       shoot_date: null,
       collab_type: type,
-      platform: platform!,
+      platform,
       partner_size: type === "helper" ? "any" : size!,
-      timing: timing!,
+      timing,
+      partner_gender: gender,
     },
   };
 }

@@ -3,6 +3,8 @@ import { officialSender } from "@/lib/admin/official";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { personalise, pickRecipients, WELCOME_TEXT } from "./broadcast";
 import { planStarterJodis, sendStarterJodis, STARTER_JODI_ON } from "@/lib/jodi/auto";
+import { COLLAB_ASK_ON, sendCollabAsks } from "@/lib/collabs/ask";
+import { WELCOME_HI } from "@/lib/collabs/ask-text";
 import { getAdminOverview, type AdminUser } from "./data";
 
 /** Gives new members a few hours to finish their profile first, so tonight's sign-ups still get it tonight. */
@@ -27,11 +29,12 @@ export async function sendAutoWelcomes(now: number): Promise<number> {
   const people = welcomeRecipients(users, official, now);
   if (people.length === 0) return 0;
   // Worked out before the welcome goes out, since the welcome changes who "never heard from Peerpop".
-  const starters = STARTER_JODI_ON ? await planStarterJodis(now, people.map((p) => p.id)) : [];
+  const starters = STARTER_JODI_ON && !COLLAB_ASK_ON ? await planStarterJodis(now, people.map((p) => p.id)) : [];
   const { error } = await db
     .from("messages")
-    .insert(people.map((p) => ({ sender_id: official.id, recipient_id: p.id, body: personalise(WELCOME_TEXT, p.name) })));
+    .insert(people.map((p) => ({ sender_id: official.id, recipient_id: p.id, body: personalise(COLLAB_ASK_ON ? WELCOME_HI : WELCOME_TEXT, p.name) })));
   if (error) throw error;
-  if (starters.length) await sendStarterJodis(starters).catch((err) => console.error("starter jodi", err));
+  if (COLLAB_ASK_ON) await sendCollabAsks(db, official.id, people.map((p) => ({ id: p.id, name: p.name })));
+  else if (starters.length) await sendStarterJodis(starters).catch((err) => console.error("starter jodi", err));
   return people.length;
 }
