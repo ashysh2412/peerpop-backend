@@ -6,7 +6,7 @@ alter table collab_posts
   add column if not exists platform text
     check (platform in ('instagram', 'youtube', 'both')),
   add column if not exists partner_size text
-    check (partner_size in ('similar', 'any', 'under_10k', '10k_50k', '50k_1l', '1l_plus')),
+    check (partner_size in ('0_1k', '1k_5k', '5k_10k', '10k_25k', '25k_50k', '50k_1l', '1l_5l', '5l_plus', 'similar', 'any')),
   add column if not exists timing text
     check (timing in ('this_week', 'this_month', 'flexible')),
   add column if not exists partner_gender text

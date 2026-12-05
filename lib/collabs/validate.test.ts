@@ -59,7 +59,7 @@ describe("structured collab (tick boxes)", () => {
 
   it("needs every tick, but not the idea", () => {
     const r = validateCollab(form({ collab_type: "shoutout_swap" }), "2026-12-05");
-    expect(!r.ok && Object.keys(r.errors).sort()).toEqual(["niches", "partner_size"]);
+    expect(!r.ok && Object.keys(r.errors).sort()).toEqual(["city_slug", "niches", "partner_size"]);
   });
 
   it("a helper needs a role instead of a niche and size", () => {

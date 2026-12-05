@@ -18,19 +18,24 @@ export const PLATFORMS = [
   ["both", "Instagram + YouTube"],
 ] as const;
 
+// Follower ranges first (Insta or YouTube), then the two catch-alls.
 export const PARTNER_SIZES = [
+  ["0_1k", "0–1K"],
+  ["1k_5k", "1K–5K"],
+  ["5k_10k", "5K–10K"],
+  ["10k_25k", "10K–25K"],
+  ["25k_50k", "25K–50K"],
+  ["50k_1l", "50K–1L"],
+  ["1l_5l", "1L–5L"],
+  ["5l_plus", "5L+"],
   ["similar", "Mere jitna"],
   ["any", "Koi bhi"],
-  ["under_10k", "Under 10K"],
-  ["10k_50k", "10K–50K"],
-  ["50k_1l", "50K–1L"],
-  ["1l_plus", "1L+"],
 ] as const;
 
 export const PARTNER_GENDERS = [
-  ["any", "Koi bhi"],
-  ["female", "Female"],
   ["male", "Male"],
+  ["female", "Female"],
+  ["any", "Dono chalega"],
 ] as const;
 
 export const TIMINGS = [

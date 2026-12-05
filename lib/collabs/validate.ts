@@ -69,7 +69,8 @@ export function validateStructuredCollab(form: FormData): Result {
   if (niches.length > MAX_PARTNER_NICHES) errors.niches = `${MAX_PARTNER_NICHES} niche tak chuno.`;
   if (type === "helper" && roles.length === 0) errors.roles_needed = "Kaun chahiye, woh chuno.";
   if (type !== "helper" && !size) errors.partner_size = "Partner ka size chuno.";
-  if (where === "city" && !CITIES.some(([c]) => c === city)) errors.city_slug = "City chuno.";
+  if (where !== "online" && where !== "city") errors.city_slug = "Kahan, woh chuno.";
+  else if (where === "city" && !CITIES.some(([c]) => c === city)) errors.city_slug = "City chuno.";
   if (idea.length > IDEA_MAX) errors.description = `${IDEA_MAX} characters se chhota rakho.`;
 
   if (Object.keys(errors).length || !type) return { ok: false, errors };
