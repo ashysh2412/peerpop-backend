@@ -14,6 +14,8 @@ import { emailCollabAccepted, emailCollabInterest, emailNewCollab } from "@/lib/
 import { requireUser } from "@/lib/profile/data";
 import type { FormState } from "@/lib/profile/types";
 
+/** Open collabs one member can have at a time. */
+const MAX_OPEN_COLLABS = 2;
 const TRY_AGAIN = "Something went wrong. Please try again.";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -34,6 +36,18 @@ export async function createCollab(_prev: FormState, form: FormData): Promise<Fo
   const { supabase, user } = await requireUser("/collabs/new");
   const result = validateCollab(form, todayInIndia());
   if (!result.ok) return { errors: result.errors, message: "Please fix the highlighted fields." };
+  // Keeps Collabs from filling up with near-identical posts. The Peerpop account has no limit.
+  const [{ count: open }, { data: official }] = await Promise.all([
+    supabase
+      .from("collab_posts")
+      .select("id", { count: "exact", head: true })
+      .eq("author_id", user.id)
+      .eq("status", "open")
+      .gt("closes_at", new Date().toISOString()),
+    supabase.from("official_accounts").select("user_id").eq("user_id", user.id).maybeSingle(),
+  ]);
+  if (!official && (open ?? 0) >= MAX_OPEN_COLLABS)
+    return { message: `You already have ${MAX_OPEN_COLLABS} open collabs. Close one in My collabs to post a new one.` };
   // Missing city, niche or Insta page: the popup sends them with the collab. Save them, then post.
   const gaps = await getCollabGaps(supabase, user.id);
   if (gaps.length) {
