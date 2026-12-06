@@ -1,4 +1,5 @@
 import { sendAutoWelcomes } from "@/lib/admin/auto-welcome";
+import { createMissingProfiles } from "@/lib/profile/backfill";
 import { sendBasicsReminders } from "@/lib/admin/basics-reminder";
 import { sendAutoJodis } from "@/lib/jodi/auto";
 import { emailWaitingCollabReminders } from "@/lib/email/collab";
@@ -18,6 +19,11 @@ export async function GET(request: Request) {
   }
   try {
     const now = Date.now();
+    // People who signed up but never got a profile get one now, so the welcome reaches them too.
+    const backfilled = await createMissingProfiles(now).catch((err) => {
+      console.error("missing profiles", err);
+      return 0;
+    });
     const welcomes = await sendAutoWelcomes(now).catch((err) => {
       console.error("auto welcome", err);
       return 0;
@@ -34,7 +40,7 @@ export async function GET(request: Request) {
       console.error("collab waiting reminders", err);
       return 0;
     });
-    return Response.json({ digests: await sendDailyDigest(now), nudges: await sendProfileNudges(now), welcomes, basics, jodis, waiting });
+    return Response.json({ digests: await sendDailyDigest(now), nudges: await sendProfileNudges(now), backfilled, welcomes, basics, jodis, waiting });
   } catch (err) {
     console.error("email digest cron", err);
     return new Response("Digest run failed", { status: 500 });

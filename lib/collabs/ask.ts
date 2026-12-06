@@ -9,8 +9,8 @@ type Admin = ReturnType<typeof createAdminClient>;
  * their first Jodis. OFF until the user approves the wording; while off, Jodis go out as before.
  */
 export const COLLAB_ASK_ON = true;
-/** Send the welcome and the collab ask as ONE chat (WELCOME_COLLAB_TEXT). Off until the user OKs the draft. */
-export const MERGED_WELCOME_ON = false;
+/** Send the welcome and the collab ask as ONE chat (WELCOME_COLLAB_TEXT). ON since 6 Dec 2026 (user OK). */
+export const MERGED_WELCOME_ON = true;
 
 /** Sends "what kind of collab partner are you looking for?" to each person (the form asks for missing profile details). */
 export async function sendCollabAsks(db: Admin, officialId: string, people: { id: string; name: string | null }[]) {

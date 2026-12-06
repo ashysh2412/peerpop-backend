@@ -1,4 +1,6 @@
+import { sendAutoWelcomes } from "@/lib/admin/auto-welcome";
 import { sendAutoJodis } from "@/lib/jodi/auto";
+import { createMissingProfiles } from "@/lib/profile/backfill";
 import { sendCheckins } from "@/lib/jodi/checkin";
 
 // Vercel Cron calls this every morning (see vercel.json) for a second Auto Jodi run.
@@ -12,11 +14,20 @@ export async function GET(request: Request) {
   }
   try {
     const now = Date.now();
+    // Morning catch-up too: profiles for sign-ups who never got one, then the welcome for anyone still missing it.
+    const backfilled = await createMissingProfiles(now).catch((err) => {
+      console.error("missing profiles", err);
+      return 0;
+    });
+    const welcomes = await sendAutoWelcomes(now).catch((err) => {
+      console.error("auto welcome", err);
+      return 0;
+    });
     const checkins = await sendCheckins(now).catch((err) => {
       console.error("jodi checkin", err);
       return 0;
     });
-    return Response.json({ jodis: await sendAutoJodis(now), checkins });
+    return Response.json({ backfilled, welcomes, jodis: await sendAutoJodis(now), checkins });
   } catch (err) {
     console.error("auto jodi cron", err);
     return new Response("Auto Jodi run failed", { status: 500 });
