@@ -5,8 +5,8 @@ import { personalise, WELCOME_TEXT } from "@/lib/admin/broadcast";
 import { canSendChat, recentChats } from "@/lib/admin/chat-cap";
 import { officialSender } from "@/lib/admin/official";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { COLLAB_ASK_ON, sendCollabAsks } from "@/lib/collabs/ask";
-import { WELCOME_HI } from "@/lib/collabs/ask-text";
+import { COLLAB_ASK_ON, MERGED_WELCOME_ON, sendCollabAsks } from "@/lib/collabs/ask";
+import { WELCOME_COLLAB_TEXT, WELCOME_HI } from "@/lib/collabs/ask-text";
 import { hasJodiFit, isMatchable, jodiOfferMessage, lockedJodiMessage, pairKey, pickJodiOffers, pickStarterJodis, starterJodiMessage, type JodiCandidate, type JodiOffer } from "./match";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -306,8 +306,8 @@ export async function welcomeNewMember(userId: string, now: number) {
   const { data: me } = await db.from("creator_profiles").select("display_name").eq("user_id", userId).maybeSingle();
   const name = (me?.display_name as string | undefined) ?? null;
   const starters = COLLAB_ASK_ON ? [] : await planStarterJodis(now, [userId]);
-  const { error } = await db.from("messages").insert({ sender_id: official.id, recipient_id: userId, body: personalise(COLLAB_ASK_ON ? WELCOME_HI : WELCOME_TEXT, name) });
+  const { error } = await db.from("messages").insert({ sender_id: official.id, recipient_id: userId, body: personalise(MERGED_WELCOME_ON ? WELCOME_COLLAB_TEXT : COLLAB_ASK_ON ? WELCOME_HI : WELCOME_TEXT, name) });
   if (error) throw error;
-  if (COLLAB_ASK_ON) await sendCollabAsks(db, official.id, [{ id: userId, name }]);
+  if (COLLAB_ASK_ON && !MERGED_WELCOME_ON) await sendCollabAsks(db, official.id, [{ id: userId, name }]);
   else if (starters.length) await sendStarterJodis(starters);
 }
