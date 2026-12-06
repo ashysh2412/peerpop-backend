@@ -8,7 +8,7 @@ import {
   JodiRail,
   LockedJodi,
 } from "@/components/creators-like-you";
-import { HomeHeader, QuickLinks } from "@/components/home-header";
+import { HomeHeader } from "@/components/home-header";
 import { GetStarted, HomeRail } from "@/components/home-rail";
 import { HomeTabs } from "@/components/home-tabs";
 import { HomeCollabs } from "@/components/home-collabs";
@@ -141,7 +141,7 @@ async function Home({
     name: m.display_name,
     note: notes[m.user_id],
   }));
-  // Phones: in the feed. Laptops and wider: at the top of the right-hand column instead.
+  // Phones: in the feed, right after the first post (so a real post shows on the first screen). Laptops and wider: at the top of the right-hand column instead.
   // Auto Jodi can't match without a niche and a follower count, so the Jodis stay locked until they're added.
   const locked = !profile.niches.length || !myFollowers;
   const likeYou = (
@@ -160,8 +160,6 @@ async function Home({
       )}
     </div>
   );
-  // On phones, new creators (fewer than 3 connections) see their Jodi right at the top; everyone else after the 2nd post.
-  const jodiFirst = steps.connections < 3;
   const firstName = profile.display_name.split(" ")[0];
   const open = rankCollabs(collabs, profile);
   const feed = (
@@ -180,7 +178,7 @@ async function Home({
           <GetStarted steps={steps} compact />
         </div>
       )}
-      {!cursor && (jodiFirst || posts.length < 2) && likeYou}
+      {!cursor && posts.length === 0 && likeYou}
       {posts.length === 0 && (
         <div className="empty">
           {cursor ? (
@@ -200,7 +198,7 @@ async function Home({
       {posts.map((post, i) => (
         <Fragment key={post.id}>
           <PostCard post={post} me={user.id} now={now} />
-          {!cursor && !jodiFirst && i === 1 && likeYou}
+          {!cursor && i === 0 && likeYou}
         </Fragment>
       ))}
       {posts.length === FEED_PAGE && (
@@ -222,7 +220,6 @@ async function Home({
         posts={steps.posts}
         platforms={platforms}
       >
-        <QuickLinks />
       </ProfileSummary>
       <div className="flex min-w-0 flex-col gap-5">
         {!cursor && (
@@ -280,7 +277,6 @@ async function Home({
       <StickyRail>
         <HomeRail
           steps={steps}
-          collabs={collabs.slice(0, 4)}
           people={matches.length ? [] : newcomers.slice(0, 5)}
           jodi={
             locked ? (
