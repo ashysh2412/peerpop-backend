@@ -1,8 +1,9 @@
 /** Bell notifications that don't get their own email, so the daily summary covers them. */
 /** "new_member" left out (6 Dec): it went to almost everyone daily and used up the free email limit. */
-export const DIGEST_KINDS = ["post_like", "post_comment", "collab_new", "group_request", "group_accepted"] as const;
+/** Only things a real person did for you (6 Dec, user: fewer emails). Likes and collab alerts stay in the app bell. */
+export const DIGEST_KINDS = ["post_comment", "group_request", "group_accepted"] as const;
 
-const LINES: Record<(typeof DIGEST_KINDS)[number] | "messages" | "new_member", [string, string]> = {
+const LINES: Record<(typeof DIGEST_KINDS)[number] | "messages" | "new_member" | "post_like" | "collab_new", [string, string]> = {
   messages: ["unread message", "unread messages"],
   post_like: ["new like on your posts", "new likes on your posts"],
   post_comment: ["new comment on your posts", "new comments on your posts"],

@@ -49,7 +49,7 @@ export async function emailCollabAccepted(postId: string, authorId: string, user
  * skips anyone already told about another collab in the last day.
  */
 /** Resend free plan = 100 emails a day, shared with sign-up codes (user chose to stay free, 6 Dec). */
-export const NEW_COLLAB_EMAILS = 5;
+export const NEW_COLLAB_EMAILS = 0; // OFF (user: don't bombard inboxes); the bell alert still shows in the app
 
 export async function emailNewCollab(postId: string, siteUrl: string) {
   const admin = createAdminClient();
@@ -59,7 +59,7 @@ export async function emailNewCollab(postId: string, siteUrl: string) {
     .eq("id", postId)
     .maybeSingle();
   const author = (post?.author as unknown as { display_name: string } | null)?.display_name;
-  if (!post || !author || !post.roles_needed.length) return;
+  if (NEW_COLLAB_EMAILS === 0 || !post || !author || !post.roles_needed.length) return;
 
   const { data: alerted } = await admin.from("notifications").select("user_id").eq("kind", "collab_new").eq("entity_id", postId);
   const ids = (alerted ?? []).map((n) => n.user_id as string);
