@@ -38,7 +38,11 @@ ${lines.map((l) => `<p>${escapeHtml(l)}</p>`).join("\n")}
  * Emails members whose profile is unfinished, a day after they join, once each.
  * Runs with the daily summary; respects the "Daily summary" email setting.
  */
+/** The one-time "finish your profile" email. OFF since 6 Dec 2026: the user doesn't want profile-completion messages. */
+export const PROFILE_NUDGE_ON = false;
+
 export async function sendProfileNudges(now: number) {
+  if (!PROFILE_NUDGE_ON) return 0;
   const admin = createAdminClient();
   const { users } = await getAdminOverview(now);
   const emails: Email[] = [];
