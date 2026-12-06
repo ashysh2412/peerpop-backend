@@ -12,12 +12,24 @@ const DAY_MS = 24 * 3600 * 1000;
  * new collab calls, new creators, group news, unread messages). Nobody gets more than one a day,
  * and members with nothing new get nothing.
  */
+/** Most summaries a day: leaves room in Resend's free 100 a day for sign-up codes and chat emails. */
+export const DIGEST_DAILY_MAX = 40;
+/** Real people first: chats, comments and group requests beat likes and collab alerts. */
+const WEIGHT: Record<string, number> = { messages: 100, post_comment: 50, group_request: 40, group_accepted: 30, post_like: 10, collab_new: 1 };
+const score = (c: Record<string, number>) => Object.entries(c).reduce((s, [k, n]) => s + (WEIGHT[k] ?? 1) * n, 0);
+
 export async function sendDailyDigest(now: number) {
   const admin = createAdminClient();
   const since = new Date(now - DAY_MS).toISOString();
+  // Chats from the Peerpop account don't count: members get only ONE automatic message (user, 6 Dec), not an email about it too.
+  const { data: officials } = await admin.from("official_accounts").select("user_id");
+  const officialIds = (officials ?? []).map((o) => o.user_id as string);
   const [{ data: notes }, { data: unread }] = await Promise.all([
     admin.from("notifications").select("user_id, kind").in("kind", DIGEST_KINDS).is("read_at", null).gte("created_at", since).limit(20000),
-    admin.from("messages").select("user_id:recipient_id").is("read_at", null).gte("created_at", since).limit(20000),
+    (officialIds.length
+      ? admin.from("messages").select("user_id:recipient_id").is("read_at", null).gte("created_at", since).not("sender_id", "in", `(${officialIds.join(",")})`)
+      : admin.from("messages").select("user_id:recipient_id").is("read_at", null).gte("created_at", since)
+    ).limit(20000),
   ]);
   const counts = new Map<string, Record<string, number>>();
   const bump = (user: string, kind: string) => {
@@ -30,7 +42,9 @@ export async function sendDailyDigest(now: number) {
 
   const emails: Email[] = [];
   const sentTo: string[] = [];
-  for (const [userId, c] of counts) {
+  const ranked = [...counts].sort((a, b) => score(b[1]) - score(a[1]));
+  for (const [userId, c] of ranked) {
+    if (emails.length >= DIGEST_DAILY_MAX) break;
     const lines = digestLines(c);
     if (!lines.length || (await sentRecently(admin, userId, "digest", 20))) continue;
     const recipient = await recipientFor(admin, userId, "digest");

@@ -45,9 +45,12 @@ export async function emailCollabAccepted(postId: string, authorId: string, user
 
 /**
  * Emails creators who have a skill the new collab needs. The bell alerts come
- * from the database; this only emails the closest matches, at most 50, and
+ * from the database; this only emails the closest matches, at most NEW_COLLAB_EMAILS, and
  * skips anyone already told about another collab in the last day.
  */
+/** Resend free plan = 100 emails a day, shared with sign-up codes (user chose to stay free, 6 Dec). */
+export const NEW_COLLAB_EMAILS = 5;
+
 export async function emailNewCollab(postId: string, siteUrl: string) {
   const admin = createAdminClient();
   const { data: post } = await admin
@@ -63,7 +66,7 @@ export async function emailNewCollab(postId: string, siteUrl: string) {
   if (!ids.length) return;
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
   const [{ data: matches }, { data: recent }] = await Promise.all([
-    admin.from("creator_profiles").select("user_id").in("user_id", ids).overlaps("skills", post.roles_needed).limit(50),
+    admin.from("creator_profiles").select("user_id").in("user_id", ids).overlaps("skills", post.roles_needed).limit(NEW_COLLAB_EMAILS),
     admin.from("notifications").select("user_id").eq("kind", "collab_new").neq("entity_id", postId).gt("created_at", since).in("user_id", ids),
   ]);
   const skip = new Set((recent ?? []).map((n) => n.user_id as string));
