@@ -8,7 +8,7 @@ type Admin = ReturnType<typeof createAdminClient>;
  * New members get "what kind of collab partner do you need?" right after the welcome, instead of
  * their first Jodis. OFF until the user approves the wording; while off, Jodis go out as before.
  */
-export const COLLAB_ASK_ON = false;
+export const COLLAB_ASK_ON = true;
 
 /** Sends "what kind of collab partner are you looking for?" to each person (the form asks for missing profile details). */
 export async function sendCollabAsks(db: Admin, officialId: string, people: { id: string; name: string | null }[]) {

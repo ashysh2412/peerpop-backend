@@ -21,9 +21,14 @@ export const LISTS_FROM = Date.parse("2026-11-28T00:00:00Z");
 /** Days before someone can get their next Jodi. */
 export const JODI_WAIT_DAYS = 7;
 /** New members get their first Jodis right after the welcome chat. Off until checked on Admin. */
-export const STARTER_JODI_ON = true;
+export const STARTER_JODI_ON = false;
 /** The welcome and first Jodis go out the moment someone signs up, instead of at 7:30 PM. Off until checked on Admin. */
 export const INSTANT_WELCOME_ON = true;
+/**
+ * Automatic Jodi list chats (twice-daily lists and the first list after a profile is completed).
+ * OFF since 6 Dec 2026: the user wants members to get only the welcome + the collab-partner chat.
+ */
+export const AUTO_JODI_ON = false;
 /** Jodis in a new member's first message. */
 const STARTER_OPTIONS = 3;
 /** Wait after sign-up before the twice-daily run picks someone up, so the instant welcome goes first. */
@@ -208,6 +213,7 @@ export async function planJodis(now: number, newIds?: string[], only?: string): 
 
 /** Twice a day: saves this run's Jodi lists and sends each member theirs as a chat from the Peerpop account. */
 export async function sendAutoJodis(now: number): Promise<number> {
+  if (!AUTO_JODI_ON) return 0;
   const plan = await planJodis(now);
   if (!plan.ready || plan.offers.length === 0) return 0;
   const db = createAdminClient();
@@ -236,6 +242,7 @@ export async function sendAutoJodis(now: number): Promise<number> {
  * Safe to call after any profile save; it does nothing for members who already had a list.
  */
 export async function sendFirstJodiList(userId: string, now: number): Promise<boolean> {
+  if (!AUTO_JODI_ON) return false;
   const db = createAdminClient();
   const [{ count, error }, { data: me }] = await Promise.all([
     db.from("jodi_suggestions").select("id", { count: "exact", head: true }).eq("user_a", userId),

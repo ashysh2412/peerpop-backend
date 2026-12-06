@@ -8,7 +8,7 @@ import { sendCollabAsks } from "./ask";
  * "what kind of collab partner are you looking for?" Chat only (no email). Runs from the collab-ask cron,
  * only inside the window below, and skips anyone who already got it, so it can never repeat.
  */
-export const ASK_ALL_ON = true;
+export const ASK_ALL_ON = false; // one-time send on 5 Dec is done
 export const ASK_ALL_FROM = Date.parse("2026-12-05T16:55:00Z"); // Sat 5 Dec, 10:25 PM IST
 export const ASK_ALL_UNTIL = Date.parse("2026-12-05T19:00:00Z"); // 12:30 AM IST
 /** Every version of the ask starts with this, so "already asked" can be read from the chats themselves. */

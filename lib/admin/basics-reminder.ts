@@ -6,7 +6,8 @@ import { BASICS_MARKER, basicsReminderRecipients } from "./basics-reminder-plan"
 import { getAdminOverview } from "./data";
 
 /** Kill switch: nothing is sent while this is false. */
-export const BASICS_REMINDER_ON = true;
+/** OFF since 6 Dec 2026: members get only the welcome + the collab-partner chat. */
+export const BASICS_REMINDER_ON = false;
 
 /** Tonight's list: members missing their city or niche who are due a reminder. */
 export async function planBasicsReminders(now: number) {
