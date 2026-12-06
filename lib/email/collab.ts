@@ -14,13 +14,13 @@ async function lookup(postId: string, userId: string, recipientId: string, siteU
   return post && person && recipient ? { title: post.title as string, name: person.display_name as string, ...recipient } : null;
 }
 
-const INTEREST_QUIET_HOURS = 6;
+const INTEREST_QUIET_HOURS = 24;
 
 /** Tells the post's author someone is interested. */
 export async function emailCollabInterest(postId: string, authorId: string, userId: string, note: string | null, siteUrl: string) {
-  // At most one email per collab every few hours, however many people tap "I'm in" (user, 6 Dec: don't flood inboxes).
+  // At most ONE "I'm in" email a day per poster, across all their collabs (user, 6 Dec).
   const admin = createAdminClient();
-  const topic = `collab-interest:${postId}`;
+  const topic = "collab-interest";
   if (await sentRecently(admin, authorId, topic, INTEREST_QUIET_HOURS)) return;
   const found = await lookup(postId, userId, authorId, siteUrl);
   if (!found) return;
@@ -30,7 +30,7 @@ export async function emailCollabInterest(postId: string, authorId: string, user
     lead: `${found.name} is interested in your collab "${found.title}" on Peerpop.`,
     note,
     button: { text: "See who's interested", url: `${siteUrl}/collabs/${postId}` },
-    reason: "You're getting this because you posted a collab on Peerpop. We email at most once every few hours per collab.",
+    reason: "You're getting this because you posted a collab on Peerpop. We email about this at most once a day.",
     unsubscribe: found.unsubscribe,
   });
   await sendEmail({ to: found.to, subject, ...body });
@@ -143,7 +143,7 @@ export async function emailWaitingCollabReminders(now: number) {
         ? `${who} waiting for your answer on your collabs. Accept to start chatting with them.`
         : `${who} waiting for your answer on "${title}". Accept to start chatting with them.`,
       button: { text: "See who's waiting", url: many ? `${SITE_URL}/collabs?mine=1` : `${SITE_URL}/collabs/${postId}` },
-      reason: "You're getting this because you posted a collab on Peerpop. We email at most once every few hours per collab.",
+      reason: "You're getting this because you posted a collab on Peerpop. We email about this at most once a day.",
       unsubscribe: recipient.unsubscribe,
     });
     await sendEmail({ to: recipient.to, subject: `${who} waiting on your collab`, ...body });
