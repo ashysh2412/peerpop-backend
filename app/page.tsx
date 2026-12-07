@@ -2,7 +2,8 @@ import { ArrowRight, BadgeCheck, Bell, Check, ChevronDown, Lock, MapPin, Search,
 import { CollabIcon } from "@/components/brand-icons";
 import Image from "next/image";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { LiveCollabs } from "@/components/live-collabs";
 import { Arrow, Heart, Scribble, Sparks, Squiggle, Star, Zigzag } from "@/components/doodles";
 import { Reveal } from "@/components/reveal";
 import { SiteFooter } from "@/components/site-footer";
@@ -424,6 +425,9 @@ export default function LandingPage() {
           note="3 hands up!"
           visual={<CollabMock />}
         />
+        <Suspense fallback={null}>
+          <LiveCollabs />
+        </Suspense>
         <Feature
           flip
           eyebrow="your network"
