@@ -59,8 +59,15 @@ async function AccountNav() {
       <>
         <nav className="hidden items-center gap-1 sm:flex">
           <NavLink href="/creators">Find creators</NavLink>
-          <NavLink href="/collabs">Collabs</NavLink>
         </nav>
+        {/* Jumps to the real open collabs on the homepage. */}
+        <Link href="/#live-collabs" className="btn-sm btn gap-2 px-2 text-ink hover:bg-black/10 sm:px-3">
+          <span className="relative flex h-2.5 w-2.5" aria-hidden>
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#22c55e] opacity-75" />
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#22c55e] ring-1 ring-ink/30" />
+          </span>
+          Live Collabs
+        </Link>
         <Link href="/login" className="btn-sm btn text-ink hover:bg-black/10">
           Sign in
         </Link>

@@ -3,7 +3,7 @@ import { CollabIcon } from "@/components/brand-icons";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
-import { LiveCollabs, LiveCollabsChip } from "@/components/live-collabs";
+import { LiveCollabs } from "@/components/live-collabs";
 import { Arrow, Heart, Scribble, Sparks, Squiggle, Star, Zigzag } from "@/components/doodles";
 import { Reveal } from "@/components/reveal";
 import { SiteFooter } from "@/components/site-footer";
@@ -320,9 +320,6 @@ export default function LandingPage() {
               <span className="-rotate-2 self-start rounded-full border-2 border-ink bg-pop-yellow px-3 py-1 text-[13px] font-bold shadow-[3px_3px_0_var(--ink)]">
                 Now live across India · free for creators
               </span>
-              <Suspense fallback={null}>
-                <LiveCollabsChip />
-              </Suspense>
             </div>
             <h1 className="text-5xl leading-[1.02] font-semibold tracking-tight sm:text-7xl">
               Where creators find their{" "}

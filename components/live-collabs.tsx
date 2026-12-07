@@ -34,20 +34,6 @@ function Dot({ size = 3 }: { size?: 2.5 | 3 }) {
   );
 }
 
-/** First-screen chip that jumps down to the box. Hidden when there's nothing to show. */
-export async function LiveCollabsChip() {
-  const { collabs } = await cachedCollabs();
-  if (collabs.length < PUBLIC_MIN) return null;
-  return (
-    <a
-      href="#live-collabs"
-      className="flex rotate-1 items-center gap-2 rounded-full border-2 border-ink bg-card px-3 py-1 text-[13px] font-bold shadow-[3px_3px_0_var(--ink)] transition hover:rotate-0"
-    >
-      <Dot size={2.5} /> Live Collabs · {collabs.length} open
-    </a>
-  );
-}
-
 export async function LiveCollabs() {
   const { now, collabs } = await cachedCollabs();
   if (collabs.length < PUBLIC_MIN) return null;
