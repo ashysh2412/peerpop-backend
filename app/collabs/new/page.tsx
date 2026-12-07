@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { after } from "next/server";
 import { Suspense } from "react";
 import { CollabForm } from "@/components/collab-form";
 import { getCollabGaps } from "@/lib/collabs/ready";
 import { requireUser } from "@/lib/profile/data";
 import { ensureProfile } from "@/lib/profile/ensure";
+import { recordFormVisit } from "@/lib/collabs/track-visit";
 
 export const metadata: Metadata = { title: "Post a collab · Peerpop" };
 
@@ -27,5 +29,6 @@ async function NewCollab() {
   const { supabase, user } = await requireUser("/collabs/new");
   const { profile } = await ensureProfile(supabase, user);
   const missing = await getCollabGaps(supabase, user.id);
+  after(() => recordFormVisit(user.id).catch(() => {}));
   return <CollabForm city={profile.city_slug} missing={missing} />;
 }
