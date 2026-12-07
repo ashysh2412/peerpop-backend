@@ -54,10 +54,11 @@ export function PostCollabButton({
         ref={dialog}
         aria-labelledby="post-collab-title"
         onClick={(e) => e.target === dialog.current && dialog.current.close()}
-        className="m-auto h-dvh max-h-none w-full max-w-none bg-card p-0 text-ink backdrop:bg-black/40 backdrop:backdrop-blur-[2px] sm:h-fit sm:max-h-[90dvh] sm:w-[min(640px,calc(100vw-32px))] sm:rounded-2xl sm:shadow-2xl"
+        className="m-auto h-dvh max-h-none w-full max-w-none overflow-y-auto overscroll-contain bg-card p-0 text-ink backdrop:bg-black/40 backdrop:backdrop-blur-[2px] sm:h-fit sm:max-h-[90dvh] sm:w-[min(640px,calc(100vw-32px))] sm:rounded-2xl sm:shadow-2xl"
       >
-        <div className="flex h-full flex-col sm:h-auto sm:max-h-[90dvh]">
-          <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
+        {/* The whole dialog scrolls (one scroll area works in every browser, Safari included); the header stays on top. */}
+        <div className="flex min-h-full flex-col">
+          <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-line bg-card px-5 py-4 sm:px-6">
             <div>
               <h2 id="post-collab-title" tabIndex={-1} className="text-lg font-semibold outline-none!">
                 Post a collab
@@ -68,7 +69,7 @@ export function PostCollabButton({
               <X size={18} />
             </button>
           </div>
-          <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
+          <div className="flex-1 px-5 py-5 sm:px-6">
             <CollabForm city={city} missing={missing} />
           </div>
         </div>

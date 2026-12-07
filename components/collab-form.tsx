@@ -182,7 +182,7 @@ function TickForm({ missing }: { missing: readonly string[] }) {
           ref={popup}
           aria-labelledby="profile-first-title"
           onClick={(ev) => ev.target === popup.current && popup.current.close()}
-          className="m-auto w-[min(440px,calc(100vw-32px))] rounded-2xl bg-card p-0 text-ink shadow-2xl backdrop:bg-black/50"
+          className="m-auto max-h-[calc(100dvh-32px)] w-[min(440px,calc(100vw-32px))] overflow-y-auto overscroll-contain rounded-2xl bg-card p-0 text-ink shadow-2xl backdrop:bg-black/50"
         >
           <div className="flex flex-col gap-4 p-5">
             <div>
