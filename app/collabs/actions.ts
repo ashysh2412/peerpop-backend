@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
@@ -12,6 +12,7 @@ import { firstJodisSoon } from "@/lib/jodi/first";
 import { validateCollab } from "@/lib/collabs/validate";
 import { emailCollabAccepted, emailCollabInterest, emailNewCollab } from "@/lib/email/collab";
 import { requireUser } from "@/lib/profile/data";
+import { PUBLIC_COLLABS_TAG } from "@/lib/collabs/public";
 import type { FormState } from "@/lib/profile/types";
 
 /** Open collabs one member can have at a time. */
@@ -67,6 +68,7 @@ export async function createCollab(_prev: FormState, form: FormData): Promise<Fo
     if (error?.code === "42501") return { message: "Turn on \"Show my profile in search\" in Edit profile to post a collab." };
     return { message: TRY_AGAIN };
   }
+  updateTag(PUBLIC_COLLABS_TAG);
   const site = await siteUrl();
   after(() => emailNewCollab(data.id, site));
   redirect(`/collabs/${data.id}`);
@@ -77,6 +79,7 @@ export async function closeCollab(form: FormData) {
   const id = str(form, "id");
   if (!UUID.test(id)) return;
   await supabase.from("collab_posts").update({ status: "closed" }).eq("id", id).eq("author_id", user.id);
+  updateTag(PUBLIC_COLLABS_TAG);
   refresh();
 }
 
@@ -85,6 +88,7 @@ export async function deleteCollab(form: FormData) {
   const id = str(form, "id");
   if (!UUID.test(id)) return;
   await supabase.from("collab_posts").delete().eq("id", id).eq("author_id", user.id);
+  updateTag(PUBLIC_COLLABS_TAG);
   redirect("/collabs?mine=1");
 }
 

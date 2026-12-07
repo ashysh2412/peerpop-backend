@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import Link from "next/link";
-import { getPublicCollabs, PUBLIC_MIN } from "@/lib/collabs/public";
+import { getPublicCollabs, PUBLIC_COLLABS_TAG, PUBLIC_MIN } from "@/lib/collabs/public";
 import { Avatar } from "./avatar";
 import { CollabFacts, CollabTypeTag } from "./collab-facts";
 import { updatedLabel } from "./youtube-stats";
@@ -16,6 +16,9 @@ function currentTime() {
 
 export async function LiveCollabs() {
   "use cache";
+  // Refreshed right away when a collab is posted, closed or deleted; every 5 minutes for the rest
+  // (expired posts, profiles turned private).
+  cacheTag(PUBLIC_COLLABS_TAG);
   cacheLife({ stale: 60, revalidate: 300, expire: 3600 });
   const now = currentTime();
   const collabs = await getPublicCollabs(new Date(now).toISOString());

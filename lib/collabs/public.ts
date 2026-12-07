@@ -5,6 +5,8 @@ import type { Collab } from "./data";
 /** Fewer real collabs than this and the homepage section stays hidden. */
 export const PUBLIC_MIN = 3;
 export const PUBLIC_MAX = 6;
+/** Cache tag of the homepage box; collab actions expire it so new posts show at once. */
+export const PUBLIC_COLLABS_TAG = "public-collabs";
 
 export type PublicCollab = Pick<
   Collab,
