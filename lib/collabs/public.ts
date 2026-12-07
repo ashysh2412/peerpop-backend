@@ -1,9 +1,11 @@
 import "server-only";
+import { createClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { supabaseEnv } from "@/lib/supabase/env";
 import type { Collab } from "./data";
 
-/** Fewer real collabs than this and the homepage section stays hidden. */
-export const PUBLIC_MIN = 3;
+/** With no open collab the homepage section stays hidden. */
+export const PUBLIC_MIN = 1;
 export const PUBLIC_MAX = 6;
 /** Cache tag of the homepage box; collab actions expire it so new posts show at once. */
 export const PUBLIC_COLLABS_TAG = "public-collabs";
@@ -20,12 +22,15 @@ type Row = Omit<PublicCollab, "author"> & {
 
 /**
  * Real open collabs for the signed-out homepage: only posts from the structured form, only by
- * listed, public members (not the Peerpop account), newest first. No description or contact
+ * listed, public members (members first, then the Peerpop account), newest first. No description or contact
  * details, just the auto title, the facts and the poster's first name and photo.
  */
 export async function getPublicCollabs(nowIso: string): Promise<PublicCollab[]> {
   try {
-    const db = createAdminClient();
+    // Without the secret key (e.g. a preview build), read as a signed-out visitor instead.
+    const db = process.env.SUPABASE_SECRET_KEY
+      ? createAdminClient()
+      : createClient(supabaseEnv().url, supabaseEnv().key, { auth: { persistSession: false } });
     const [{ data }, { data: official }] = await Promise.all([
       db
         .from("collab_posts")
@@ -41,7 +46,9 @@ export async function getPublicCollabs(nowIso: string): Promise<PublicCollab[]> 
     ]);
     const skip = new Set((official ?? []).map((o) => o.user_id as string));
     return ((data ?? []) as unknown as Row[])
-      .filter((c) => c.author && c.author.is_listed && !c.author.is_private && !skip.has(c.author_id))
+      .filter((c) => c.author && c.author.is_listed && !c.author.is_private)
+      // Members' collabs first, then the Peerpop account's.
+      .sort((a, b) => Number(skip.has(a.author_id)) - Number(skip.has(b.author_id)))
       .slice(0, PUBLIC_MAX)
       .map((c) => {
         const { author, ...rest } = c;

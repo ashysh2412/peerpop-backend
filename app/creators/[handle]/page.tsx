@@ -91,8 +91,10 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
     connection?.status !== "accepted" &&
     !(await supabase.rpc("can_see_work", { owner: profile.user_id })).data;
   const platforms = locked ? [] : allPlatforms;
-  const videos = locked ? [] : allVideos;
-  const posts = locked ? [] : allPosts;
+  // Signed out: name, photo, city, bio and numbers only. Work, posts, collabs and channels need a free account.
+  const guest = !user;
+  const videos = locked || guest ? [] : allVideos;
+  const posts = locked || guest ? [] : allPosts;
   const city = profile.city_slug ? labelFor(CITIES, profile.city_slug) : null;
   const verified = platforms.some((p) => p.source === "verified");
   const third: [string, string] = activity
@@ -280,9 +282,9 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
     </div>
   );
 
-  const sideBottom = (platforms.length > 0 || mutuals.total > 0) && (
+  const sideBottom = ((platforms.length > 0 && !guest) || mutuals.total > 0) && (
     <div className="flex min-w-0 flex-col gap-5">
-      {platforms.length > 0 && (
+      {platforms.length > 0 && !guest && (
         <Panel title="Channels" action={isMe && <EditLink href="/settings/profile#youtube" />}>
           <div className="flex flex-col gap-3">
             {platforms.map((p) => (
@@ -354,7 +356,19 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
         </Panel>
       )}
 
-      {collabs.length > 0 && (
+      {guest && (
+        <div className="card flex flex-col items-start gap-3 p-6">
+          <p className="flex items-center gap-2 font-semibold">
+            <Lock size={18} /> Join free to see {firstName}&apos;s work
+          </p>
+          <p className="text-sm text-muted">Videos, posts and open collabs are for Peerpop members. Sign up in 2 minutes to see them and connect.</p>
+          <Link href={`/login?next=${encodeURIComponent(`/creators/${profile.handle}`)}`} className="btn-primary">
+            Join Peerpop free
+          </Link>
+        </div>
+      )}
+
+      {collabs.length > 0 && !guest && (
         <Panel title={`Open collabs · ${collabs.length}`} flush>
           <ul className="-mx-5 divide-y divide-line border-t border-line sm:-mx-6">
             {collabs.map((c) => (
@@ -406,7 +420,7 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
         </section>
       )}
 
-      {!locked && !isMe && videos.length === 0 && posts.length === 0 && collabs.length === 0 && (
+      {!locked && !guest && !isMe && videos.length === 0 && posts.length === 0 && collabs.length === 0 && (
         <div className="empty">
           <p className="font-semibold text-ink">{firstName} hasn&apos;t shared any work yet</p>
           <p className="max-w-sm text-sm">Their videos, posts and open collabs will show up here.</p>

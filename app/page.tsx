@@ -372,6 +372,12 @@ export default function LandingPage() {
         </div>
       </section>
 
+      <Suspense fallback={null}>
+        <section className="mx-auto w-full max-w-6xl px-4 pt-20">
+          <LiveCollabs />
+        </section>
+      </Suspense>
+
       <section className="mx-auto flex w-full max-w-6xl flex-col items-center gap-5 px-4 pt-20 pb-6 text-center">
         <Eyebrow>whatever you create, you belong here</Eyebrow>
         <div className="flex max-w-3xl flex-wrap justify-center gap-2">
@@ -425,9 +431,6 @@ export default function LandingPage() {
           note="3 hands up!"
           visual={<CollabMock />}
         />
-        <Suspense fallback={null}>
-          <LiveCollabs />
-        </Suspense>
         <Feature
           flip
           eyebrow="your network"

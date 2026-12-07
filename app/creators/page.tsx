@@ -13,6 +13,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { CreatorsSkeleton } from "@/components/skeleton";
 
+const GUEST_LIMIT = 8;
+
 export const metadata: Metadata = { title: "Find creators · Peerpop" };
 
 export default function CreatorsPage({ searchParams }: PageProps<"/creators">) {
@@ -32,17 +34,20 @@ export default function CreatorsPage({ searchParams }: PageProps<"/creators">) {
 async function Search({ searchParams }: Pick<PageProps<"/creators">, "searchParams">) {
   const filters = parseFilters(await searchParams);
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await getSessionUser(supabase);
+  if (!user) filters.page = 1;
   const { data, error } = filters.q
     ? await searchByName(supabase, { ...filters, q: filters.q })
     : await supabase.rpc("search_creators", toRpcArgs(filters));
   const rows = (data ?? []) as Row[];
-  const {
-    data: { user },
-  } = await getSessionUser(supabase);
   const others = rows.map((r) => r.user_id).filter((id) => id !== user?.id);
   const states = user ? await getStates(supabase, user.id, others) : new Map<string, ConnectionState>();
   const total = rows[0]?.total_count ?? 0;
-  const pages = Math.ceil(total / PAGE_SIZE);
+  // Signed out: a first look only. The full list, more pages and profiles' work need a free account.
+  const shown = user ? rows : rows.slice(0, GUEST_LIMIT);
+  const pages = user ? Math.ceil(total / PAGE_SIZE) : 1;
 
   return (
     <div className="flex flex-col gap-5">
@@ -73,7 +78,7 @@ async function Search({ searchParams }: Pick<PageProps<"/creators">, "searchPara
         ) : (
           <>
             <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
-              {rows.map((r) => (
+              {shown.map((r) => (
                 <CreatorCard
                   key={r.user_id}
                   row={r}
@@ -81,6 +86,15 @@ async function Search({ searchParams }: Pick<PageProps<"/creators">, "searchPara
                 />
               ))}
             </div>
+            {!user && total > shown.length && (
+              <div className="card flex flex-col items-center gap-3 p-6 text-center">
+                <p className="text-lg font-semibold">Join free to see all {total} creators</p>
+                <p className="text-sm text-muted">Sign up in 2 minutes to see every creator, their work, and connect.</p>
+                <Link href={`/login?next=${encodeURIComponent(`/creators${toQueryString(filters, {})}`)}`} className="btn-primary">
+                  Join Peerpop free
+                </Link>
+              </div>
+            )}
             {pages > 1 && (
               <nav className="flex items-center justify-center gap-3 pt-2 text-sm">
                 {filters.page > 1 && (
