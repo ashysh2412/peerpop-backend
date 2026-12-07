@@ -14,23 +14,48 @@ function currentTime() {
   return Date.now();
 }
 
-export async function LiveCollabs() {
+async function cachedCollabs() {
   "use cache";
   // Refreshed right away when a collab is posted, closed or deleted; every 5 minutes for the rest
   // (expired posts, profiles turned private).
   cacheTag(PUBLIC_COLLABS_TAG);
   cacheLife({ stale: 60, revalidate: 300, expire: 3600 });
   const now = currentTime();
-  const collabs = await getPublicCollabs(new Date(now).toISOString());
+  return { now, collabs: await getPublicCollabs(new Date(now).toISOString()) };
+}
+
+function Dot({ size = 3 }: { size?: 2.5 | 3 }) {
+  const box = size === 3 ? "h-3 w-3" : "h-2.5 w-2.5";
+  return (
+    <span className={`relative flex ${box}`} aria-hidden>
+      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#22c55e] opacity-75" />
+      <span className={`relative inline-flex ${box} animate-pulse rounded-full bg-[#22c55e]`} />
+    </span>
+  );
+}
+
+/** First-screen chip that jumps down to the box. Hidden when there's nothing to show. */
+export async function LiveCollabsChip() {
+  const { collabs } = await cachedCollabs();
+  if (collabs.length < PUBLIC_MIN) return null;
+  return (
+    <a
+      href="#live-collabs"
+      className="flex rotate-1 items-center gap-2 rounded-full border-2 border-ink bg-card px-3 py-1 text-[13px] font-bold shadow-[3px_3px_0_var(--ink)] transition hover:rotate-0"
+    >
+      <Dot size={2.5} /> Live Collabs · {collabs.length} open
+    </a>
+  );
+}
+
+export async function LiveCollabs() {
+  const { now, collabs } = await cachedCollabs();
   if (collabs.length < PUBLIC_MIN) return null;
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col items-center gap-2 text-center">
         <p className="flex items-center gap-2.5 rounded-full border-2 border-ink bg-card px-4 py-1.5 text-sm font-bold shadow-[3px_3px_0_var(--ink)]">
-          <span className="relative flex h-3 w-3" aria-hidden>
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#22c55e] opacity-75" />
-            <span className="relative inline-flex h-3 w-3 animate-pulse rounded-full bg-[#22c55e]" />
-          </span>
+          <Dot />
           Live Collabs
         </p>
         <h3 className="text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">Open collabs right now</h3>

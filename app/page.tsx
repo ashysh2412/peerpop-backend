@@ -3,7 +3,7 @@ import { CollabIcon } from "@/components/brand-icons";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
-import { LiveCollabs } from "@/components/live-collabs";
+import { LiveCollabs, LiveCollabsChip } from "@/components/live-collabs";
 import { Arrow, Heart, Scribble, Sparks, Squiggle, Star, Zigzag } from "@/components/doodles";
 import { Reveal } from "@/components/reveal";
 import { SiteFooter } from "@/components/site-footer";
@@ -316,9 +316,14 @@ export default function LandingPage() {
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_50%_at_20%_0%,var(--glow-1),transparent),radial-gradient(40%_40%_at_90%_10%,var(--glow-2),transparent)]" />
         <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 pt-12 pb-16 sm:pt-16 lg:grid-cols-[1fr_1fr]">
           <div className="flex flex-col gap-6">
-            <span className="-rotate-2 self-start rounded-full border-2 border-ink bg-pop-yellow px-3 py-1 text-[13px] font-bold shadow-[3px_3px_0_var(--ink)]">
-              Now live across India · free for creators
-            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="-rotate-2 self-start rounded-full border-2 border-ink bg-pop-yellow px-3 py-1 text-[13px] font-bold shadow-[3px_3px_0_var(--ink)]">
+                Now live across India · free for creators
+              </span>
+              <Suspense fallback={null}>
+                <LiveCollabsChip />
+              </Suspense>
+            </div>
             <h1 className="text-5xl leading-[1.02] font-semibold tracking-tight sm:text-7xl">
               Where creators find their{" "}
               <span className="relative inline-block">
@@ -373,7 +378,7 @@ export default function LandingPage() {
       </section>
 
       <Suspense fallback={null}>
-        <section className="mx-auto w-full max-w-6xl px-4 pt-20">
+        <section id="live-collabs" className="mx-auto w-full max-w-6xl scroll-mt-24 px-4 pt-20">
           <LiveCollabs />
         </section>
       </Suspense>
