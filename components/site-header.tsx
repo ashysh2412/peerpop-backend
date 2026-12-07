@@ -68,7 +68,7 @@ async function AccountNav() {
           </span>
           Live Collabs
         </Link>
-        <Link href="/login" className="btn-sm btn text-ink hover:bg-black/10">
+        <Link href="/login" className="btn-sm btn hidden text-ink hover:bg-black/10 sm:inline-flex">
           Sign in
         </Link>
         <Link href="/login" className="btn-dark btn-sm">
