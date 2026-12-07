@@ -4,9 +4,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { personalise, pickRecipients, WELCOME_TEXT } from "./broadcast";
 import { planStarterJodis, sendStarterJodis, STARTER_JODI_ON } from "@/lib/jodi/auto";
 import { COLLAB_ASK_ON, MERGED_WELCOME_ON, sendCollabAsks } from "@/lib/collabs/ask";
-import { WELCOME_COLLAB_TEXT, WELCOME_HI } from "@/lib/collabs/ask-text";
+import { ONE_MESSAGE_MARKER, WELCOME_COLLAB_TEXT, WELCOME_HI } from "@/lib/collabs/ask-text";
 import { getAdminOverview, type AdminUser } from "./data";
-import { ASK_ALL_FROM, ASK_MARKER } from "@/lib/collabs/ask-all";
+import { ASK_ALL_FROM } from "@/lib/collabs/ask-all";
 import { planOneMessage } from "@/lib/collabs/one-message";
 
 /** Also send the collab question to members who got an older welcome but never the question (the 6 Dec switchover gap). */
@@ -36,7 +36,7 @@ export async function sendAutoWelcomes(now: number): Promise<number> {
     const askedSet = new Set<string>();
     // Paged, so the row cap (1,000 per request) can never make someone look "not asked yet".
     for (let from = 0; ; from += 1000) {
-      const { data: asked, error: askedError } = await db.from("messages").select("recipient_id").eq("sender_id", official.id).ilike("body", `%${ASK_MARKER}%`).order("id").range(from, from + 999);
+      const { data: asked, error: askedError } = await db.from("messages").select("recipient_id").eq("sender_id", official.id).ilike("body", `%${ONE_MESSAGE_MARKER}%`).order("id").range(from, from + 999);
       if (askedError) throw askedError;
       for (const m of asked ?? []) askedSet.add(m.recipient_id as string);
       if (!asked || asked.length < 1000) break;

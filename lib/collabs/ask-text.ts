@@ -21,11 +21,15 @@ Collab with creators like you and grow together.
 – Team Peerpop
 Ek reel. Do audience.`;
 
-/** One chat instead of two: the welcome and the collab-partner question together. */
-export const WELCOME_COLLAB_TEXT = `Hi {name}! 👋 Welcome to Peerpop.
+/** One chat instead of two: the welcome and the collab-partner steps together (wording B, user pick 7 Dec). */
+export const WELCOME_COLLAB_TEXT = `Hi {name}, welcome to Peerpop! Let's find your first collab partner.
 
-What kind of collab partner are you looking for? Choose a few options and we'll find you one:
-www.peerpop.in/collabs/new
+1. Tap this link: www.peerpop.in/collabs/new
+2. Choose the kind of partner you want
+3. Creators who match will reply "I'm in"
 
 – Team Peerpop
 Ek reel. Do audience.`;
+
+/** Every version of the one message (old and new wording) carries the form link, so "already got it" is read from that. */
+export const ONE_MESSAGE_MARKER = "peerpop.in/collabs/new";
