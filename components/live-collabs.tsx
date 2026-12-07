@@ -23,12 +23,12 @@ export async function LiveCollabs() {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col items-center gap-2 text-center">
-        <p className="flex items-center gap-2 font-hand text-2xl font-bold text-brand-ink">
-          <span className="relative flex h-2.5 w-2.5" aria-hidden>
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60" />
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-success" />
+        <p className="flex items-center gap-2.5 rounded-full border-2 border-ink bg-card px-4 py-1.5 text-sm font-bold shadow-[3px_3px_0_var(--ink)]">
+          <span className="relative flex h-3 w-3" aria-hidden>
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#22c55e] opacity-75" />
+            <span className="relative inline-flex h-3 w-3 animate-pulse rounded-full bg-[#22c55e]" />
           </span>
-          live on Peerpop
+          Live Collabs
         </p>
         <h3 className="text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">Open collabs right now</h3>
         <p className="text-muted">Real posts from creators looking for a partner. Join free to say you&apos;re in.</p>
