@@ -8,7 +8,7 @@ import {
   JodiRail,
   LockedJodi,
 } from "@/components/creators-like-you";
-import { HomeHeader, QuickLinks } from "@/components/home-header";
+import { HomeHeader } from "@/components/home-header";
 import { GetStarted, HomeRail } from "@/components/home-rail";
 import { HomeTabs } from "@/components/home-tabs";
 import { HomeCollabs } from "@/components/home-collabs";
@@ -25,7 +25,6 @@ import {
   FEED_PAGE,
   getFeed,
   getMatches,
-  getNewCreators,
   getRecentJoins,
   getStarterSteps,
 } from "@/lib/feed/data";
@@ -80,7 +79,6 @@ async function Home({
     people,
     { collabs },
     steps,
-    newcomers,
     platforms,
     waiting,
     official,
@@ -95,7 +93,6 @@ async function Home({
       new Date(now).toISOString(),
     ),
     getStarterSteps(supabase, profile),
-    cursor ? Promise.resolve([]) : getNewCreators(supabase, user.id),
     getOwnPlatforms(supabase, user.id),
     cursor
       ? Promise.resolve({ total: 0, requests: [] })
@@ -225,14 +222,13 @@ async function Home({
         connections={steps.connections}
         posts={steps.posts}
         platforms={platforms}
-      >
-        <QuickLinks />
-      </ProfileSummary>
+      />
       <div className="flex min-w-0 flex-col gap-5">
         {!cursor && (
           <>
-            <HomeHeader firstName={firstName} people={people} />
-            <WaitingRequests requests={waiting} interests={waitingInterests} />
+            <HomeHeader firstName={firstName} people={people}>
+              <WaitingRequests requests={waiting} interests={waitingInterests} />
+            </HomeHeader>
             {(note === "blocked" || note === "reported-blocked") && (
               <p className="rounded-2xl bg-sunken px-4 py-3 text-sm">
                 {note === "blocked"
@@ -284,8 +280,6 @@ async function Home({
       <StickyRail>
         <HomeRail
           steps={steps}
-          collabs={collabs.slice(0, 4)}
-          people={matches.length ? [] : newcomers.slice(0, 5)}
           jodi={
             locked ? (
               <LockedJodi people={matches} />

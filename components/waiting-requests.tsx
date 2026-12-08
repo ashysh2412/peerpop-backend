@@ -24,7 +24,7 @@ type Row = {
 /**
  * "3 creators are waiting for your reply" at the top of Home: connect requests and "I'm in" on
  * your collabs, each with Accept and Decline right there, so nobody waits on an answer.
- * Sends no messages. Renders nothing when nobody is waiting.
+ * Sends no messages. Renders nothing when nobody is waiting. Sits inside the greeting card on Home.
  */
 export function WaitingRequests({ requests, interests }: { requests: Requests; interests: Interests }) {
   const rows: Row[] = [
@@ -56,7 +56,7 @@ export function WaitingRequests({ requests, interests }: { requests: Requests; i
   // "See all" goes where most of the waiting is.
   const seeAll = interests.total >= requests.total ? "/collabs?mine=1" : "/network?tab=received";
   return (
-    <section className="card flex flex-col gap-3 border-2 border-brand p-4">
+    <section className="flex flex-col gap-3 border-t border-line px-5 py-4">
       <div className="flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
           <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-notify" aria-hidden />

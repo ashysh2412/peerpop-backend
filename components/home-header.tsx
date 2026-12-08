@@ -1,22 +1,23 @@
 import { LayoutGrid, MessageCircle, Users } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { CollabIcon } from "./brand-icons";
 import type { Suggestion } from "@/lib/feed/data";
 import { Avatar } from "./avatar";
 
 /**
  * The top of the Home feed in one card: a greeting, then who joined most recently as a row of
- * round photos (swipe sideways for more), so the page opens with people.
+ * round photos (swipe sideways for more), so the page opens with people. `children` (who's waiting for
+ * your reply) goes at the bottom of the same card, so Home opens with one box instead of two.
  */
-export function HomeHeader({ firstName, people }: { firstName: string; people: Suggestion[] }) {
+export function HomeHeader({ firstName, people, children }: { firstName: string; people: Suggestion[]; children?: ReactNode }) {
   return (
     <section className="card overflow-hidden">
-      <div className="p-5">
+      <div className="px-5 pt-5">
         <h1 className="truncate text-2xl font-semibold tracking-tight">Hey {firstName} 👋</h1>
-        <p className="mt-0.5 text-sm text-muted">See what creators are making, and find your next collab.</p>
       </div>
       {people.length > 0 && (
-        <div className="border-t border-line py-4">
+        <div className="py-4">
           <div className="flex items-center justify-between px-5">
             <h2 className="text-sm font-semibold">Just joined</h2>
             <Link href="/creators" className="text-sm font-semibold text-brand-ink hover:underline">
@@ -39,6 +40,7 @@ export function HomeHeader({ firstName, people }: { firstName: string; people: S
           </div>
         </div>
       )}
+      {children}
     </section>
   );
 }
