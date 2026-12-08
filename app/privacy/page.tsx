@@ -31,6 +31,11 @@ export default function PrivacyPage() {
         <li>To keep Peerpop safe, for example by limiting spam requests.</li>
       </ul>
       <p>We don&apos;t sell your data and we don&apos;t show ads inside Peerpop.</p>
+      <h2>Visitor counts</h2>
+      <p>
+        We use Vercel Web Analytics to count visits to peerpop.in: which pages are viewed, which site or app you came from,
+        your country and the type of device. It uses no cookies and does not identify you or follow you across other sites.
+      </p>
       <h2>Meta Pixel (for our ads)</h2>
       <p>
         We advertise Peerpop on Instagram and Facebook. On peerpop.in we use the Meta Pixel, a small piece of code from

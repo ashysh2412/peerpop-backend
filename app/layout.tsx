@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Caveat, Geist_Mono, Inter } from "next/font/google";
 import { Suspense } from "react";
+import { Analytics } from "@vercel/analytics/next";
 import { MetaPixel } from "@/components/meta-pixel";
 import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
@@ -46,6 +47,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         <Suspense fallback={null}>
           <MetaPixel />
+          {/* Website visitors (Vercel Web Analytics): no cookies, counts pages, sources and countries. */}
+          <Analytics />
         </Suspense>
       </body>
     </html>
