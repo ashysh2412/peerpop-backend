@@ -123,3 +123,43 @@ export async function getMyCollabs(supabase: Client, me: string) {
     waiting: collab_interests.filter((i) => i.status === "pending").length,
   }));
 }
+
+/** "I'm in" requests still waiting for my answer, on my open collabs (the header's Collabs badge). */
+export async function countWaitingInterests(supabase: Client, me: string) {
+  const { count } = await supabase
+    .from("collab_interests")
+    .select("id, post:collab_posts!inner(author_id, status)", { count: "exact", head: true })
+    .eq("status", "pending")
+    .eq("post.author_id", me)
+    .eq("post.status", "open");
+  return count ?? 0;
+}
+
+export type WaitingInterest = {
+  id: string;
+  post_id: string;
+  message: string | null;
+  created_at: string;
+  title: string;
+  person: Person;
+};
+
+/** The newest "I'm in" requests waiting for my answer, for the box at the top of Home. */
+export async function getWaitingInterests(supabase: Client, me: string, limit = 3) {
+  const { data, count } = await supabase
+    .from("collab_interests")
+    .select(
+      "id, post_id, message, created_at, post:collab_posts!inner(author_id, status, title), person:creator_profiles!collab_interests_user_id_fkey(user_id, handle, display_name, photo_path)",
+      { count: "exact" },
+    )
+    .eq("status", "pending")
+    .eq("post.author_id", me)
+    .eq("post.status", "open")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  type Row = Omit<WaitingInterest, "title" | "person"> & { post: { title: string }; person: Person | null };
+  const interests = ((data ?? []) as unknown as Row[]).flatMap(({ post, person, ...r }) =>
+    person ? [{ ...r, title: post.title, person }] : [],
+  );
+  return { total: Math.max(count ?? 0, interests.length), interests };
+}

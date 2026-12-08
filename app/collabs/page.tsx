@@ -10,6 +10,7 @@ import { CollabCard } from "@/components/collab-card";
 import { CITIES, NICHES, SKILLS, type Niche, type Skill } from "@/lib/catalog";
 import { getCollabGaps } from "@/lib/collabs/ready";
 import { COLLAB_TYPES, type CollabType } from "@/lib/collabs/structure";
+import { getReplySpeeds } from "@/lib/collabs/reply-speeds";
 import { COLLAB_PAGE, getMyCollabs, isOpen, listCollabs, type CollabFilters } from "@/lib/collabs/data";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
@@ -113,7 +114,10 @@ async function Collabs({ searchParams }: Pick<PageProps<"/collabs">, "searchPara
     role: SKILLS.some(([s]) => s === role) ? (role as Skill) : null,
   };
   const page = Math.max(0, Number.parseInt(one(params.page) ?? "0", 10) || 0);
-  const { collabs, total } = await listCollabs(supabase, filters, page, new Date(now).toISOString());
+  const { collabs: listed, total } = await listCollabs(supabase, filters, page, new Date(now).toISOString());
+  // Quiet collabs (a week of unanswered "I'm in") go to the end, so members apply where they'll hear back.
+  const speeds = await getReplySpeeds(listed.map((c) => c.id), now);
+  const collabs = [...listed].sort((a, b) => Number(speeds.get(a.id) === "quiet") - Number(speeds.get(b.id) === "quiet"));
   const qs = (p: number) => {
     const q = new URLSearchParams();
     if (filters.type) q.set("type", filters.type);
@@ -145,7 +149,7 @@ async function Collabs({ searchParams }: Pick<PageProps<"/collabs">, "searchPara
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {collabs.map((c) => (
-            <CollabCard key={c.id} collab={c} now={now} />
+            <CollabCard key={c.id} collab={c} now={now} fast={speeds.get(c.id) === "fast"} />
           ))}
         </div>
       )}

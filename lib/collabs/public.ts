@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { supabaseEnv } from "@/lib/supabase/env";
 import type { Collab } from "./data";
+import { getReplySpeeds } from "./reply-speeds";
 
 /** With no open collab the homepage section stays hidden. */
 export const PUBLIC_MIN = 1;
@@ -13,7 +14,7 @@ export const PUBLIC_COLLABS_TAG = "public-collabs";
 export type PublicCollab = Pick<
   Collab,
   "id" | "title" | "city_slug" | "roles_needed" | "collab_type" | "platform" | "partner_size" | "timing" | "partner_gender" | "created_at"
-> & { author: { first_name: string; photo_path: string | null } };
+> & { author: { first_name: string; photo_path: string | null }; replies_fast: boolean };
 
 type Row = Omit<PublicCollab, "author"> & {
   author_id: string;
@@ -45,15 +46,22 @@ export async function getPublicCollabs(nowIso: string): Promise<PublicCollab[]> 
       db.from("official_accounts").select("user_id"),
     ]);
     const skip = new Set((official ?? []).map((o) => o.user_id as string));
-    return ((data ?? []) as unknown as Row[])
-      .filter((c) => c.author && c.author.is_listed && !c.author.is_private)
+    const rows = (data ?? []) as unknown as Row[];
+    // Collabs whose poster leaves "I'm in" unanswered for a week stay off the homepage.
+    const speeds = await getReplySpeeds(rows.map((c) => c.id), Date.parse(nowIso));
+    return rows
+      .filter((c) => c.author && c.author.is_listed && !c.author.is_private && speeds.get(c.id) !== "quiet")
       // Members' collabs first, then the Peerpop account's.
       .sort((a, b) => Number(skip.has(a.author_id)) - Number(skip.has(b.author_id)))
       .slice(0, PUBLIC_MAX)
       .map((c) => {
         const { author, ...rest } = c;
         delete (rest as Partial<Row>).author_id;
-        return { ...rest, author: { first_name: author!.display_name.trim().split(/\s+/)[0] ?? "", photo_path: author!.photo_path } };
+        return {
+          ...rest,
+          author: { first_name: author!.display_name.trim().split(/\s+/)[0] ?? "", photo_path: author!.photo_path },
+          replies_fast: speeds.get(c.id) === "fast",
+        };
       });
   } catch {
     // The homepage must never break because of this box.

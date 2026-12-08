@@ -15,6 +15,7 @@ import { CollabIcon } from "./brand-icons";
 import Link from "next/link";
 import { Suspense } from "react";
 import { isAdminEmail } from "@/lib/admin/access";
+import { countWaitingInterests } from "@/lib/collabs/data";
 import { countReceived } from "@/lib/connections/data";
 import { countUnreadMessages } from "@/lib/messages/data";
 import { ensureProfile } from "@/lib/profile/ensure";
@@ -78,7 +79,7 @@ async function AccountNav() {
     );
   }
 
-  const [requests, messages, { count: unread }, { data: found }] =
+  const [requests, messages, { count: unread }, { data: found }, imIn] =
     await Promise.all([
       countReceived(supabase, user.id),
       countUnreadMessages(supabase, user.id),
@@ -92,6 +93,7 @@ async function AccountNav() {
         .select("handle, display_name, photo_path")
         .eq("user_id", user.id)
         .maybeSingle(),
+      countWaitingInterests(supabase, user.id),
     ]);
 
   // Password and code logins skip the OAuth callback, so the first page they see makes the profile.
@@ -112,6 +114,7 @@ async function AccountNav() {
   return (
     <SignedIn
       requests={requests}
+      imIn={imIn}
       messages={messages}
       unread={unread ?? 0}
       profile={profile}
@@ -122,12 +125,15 @@ async function AccountNav() {
 
 function SignedIn({
   requests,
+  imIn,
   messages,
   unread,
   profile,
   isAdmin,
 }: {
   requests: number;
+  /** "I'm in" requests waiting for an answer on my collabs. */
+  imIn: number;
   messages: number;
   unread: number;
   profile: {
@@ -148,6 +154,7 @@ function SignedIn({
         </NavLink>
         <NavLink href="/collabs">
           <CollabIcon size={17} /> Collabs
+          <Badge count={imIn} />
         </NavLink>
         <NavLink href="/groups">
           <LayoutGrid size={17} /> Groups
@@ -263,7 +270,16 @@ function SignedIn({
             Creators
           </NavLink>
           <CreateMenu />
-          <NavLink href="/collabs" variant="tab" icon={<CollabIcon size={22} />}>
+          <NavLink
+            href="/collabs"
+            variant="tab"
+            icon={
+              <>
+                <CollabIcon size={22} />
+                <Badge count={imIn} />
+              </>
+            }
+          >
             Collabs
           </NavLink>
           <NavLink

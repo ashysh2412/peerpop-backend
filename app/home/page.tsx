@@ -18,7 +18,7 @@ import { PostCard } from "@/components/post-card";
 import { PostComposer } from "@/components/post-composer";
 import { ProfileSummary } from "@/components/profile-summary";
 import { WaitingRequests } from "@/components/waiting-requests";
-import { type Collab, listCollabs } from "@/lib/collabs/data";
+import { type Collab, getWaitingInterests, listCollabs } from "@/lib/collabs/data";
 import { getWaitingRequests } from "@/lib/connections/data";
 import { jodiNote } from "@/lib/feed/jodi-note";
 import {
@@ -84,6 +84,7 @@ async function Home({
     platforms,
     waiting,
     official,
+    waitingInterests,
   ] = await Promise.all([
     getFeed(supabase, cursor),
     cursor ? Promise.resolve([]) : getRecentJoins(supabase, user.id),
@@ -106,6 +107,9 @@ async function Home({
           .select("user_id")
           .eq("user_id", user.id)
           .maybeSingle(),
+    cursor
+      ? Promise.resolve({ total: 0, interests: [] })
+      : getWaitingInterests(supabase, user.id),
   ]);
   const myFollowers =
     Math.max(
@@ -228,7 +232,7 @@ async function Home({
         {!cursor && (
           <>
             <HomeHeader firstName={firstName} people={people} />
-            <WaitingRequests {...waiting} />
+            <WaitingRequests requests={waiting} interests={waitingInterests} />
             {(note === "blocked" || note === "reported-blocked") && (
               <p className="rounded-2xl bg-sunken px-4 py-3 text-sm">
                 {note === "blocked"

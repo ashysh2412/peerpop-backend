@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getPublicCollabs, PUBLIC_COLLABS_TAG, PUBLIC_MIN } from "@/lib/collabs/public";
 import { Avatar } from "./avatar";
 import { CollabFacts, CollabTypeTag } from "./collab-facts";
+import { RepliesFast } from "./replies-fast";
 import { updatedLabel } from "./youtube-stats";
 
 /**
@@ -62,6 +63,7 @@ export async function LiveCollabs() {
                     <span className="font-semibold">{c.author.first_name}</span>
                     <span className="text-muted"> · {updatedLabel(c.created_at, now)}</span>
                   </span>
+                  {c.replies_fast && <RepliesFast className="ml-auto" />}
                 </div>
                 <CollabTypeTag type={c.collab_type} />
                 <h4 className="line-clamp-2 text-lg leading-snug font-semibold tracking-tight">{c.title}</h4>

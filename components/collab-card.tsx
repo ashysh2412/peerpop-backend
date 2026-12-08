@@ -4,6 +4,7 @@ import { CITIES, NICHES, SKILLS, labelFor } from "@/lib/catalog";
 import type { Collab } from "@/lib/collabs/data";
 import { Avatar } from "./avatar";
 import { CollabFacts, CollabTypeTag } from "./collab-facts";
+import { RepliesFast } from "./replies-fast";
 import { updatedLabel } from "./youtube-stats";
 
 export function shootLabel(date: string | null) {
@@ -19,9 +20,12 @@ export function CollabCard({
   collab,
   now,
   mine,
+  fast,
 }: {
   collab: Collab;
   now: number;
+  /** The poster answers "I'm in" within a few days. */
+  fast?: boolean;
   /** On "My collabs": the top line shows how it's doing instead of your own name. */
   mine?: { open: boolean; waiting: number };
 }) {
@@ -49,6 +53,7 @@ export function CollabCard({
             <span className="font-semibold">{author.display_name}</span>
             <span className="text-muted"> · {updatedLabel(collab.created_at, now)}</span>
           </span>
+          {fast && <RepliesFast className="ml-auto" />}
         </div>
       )}
       {collab.collab_type ? (

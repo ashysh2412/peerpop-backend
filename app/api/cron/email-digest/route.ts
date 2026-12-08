@@ -3,7 +3,8 @@ import { createMissingProfiles } from "@/lib/profile/backfill";
 import { sendBasicsReminders } from "@/lib/admin/basics-reminder";
 import { sendAutoJodis } from "@/lib/jodi/auto";
 import { emailWaitingCollabReminders } from "@/lib/email/collab";
-import { sendDailyDigest } from "@/lib/email/digest";
+import { DIGEST_DAILY_MAX, sendDailyDigest } from "@/lib/email/digest";
+import { emailWaitingWeekly } from "@/lib/email/waiting-weekly";
 import { sendProfileNudges } from "@/lib/email/profile-nudge";
 
 // Vercel Cron calls this once a day (see vercel.json) to send each member a summary of what they missed,
@@ -40,7 +41,12 @@ export async function GET(request: Request) {
       console.error("collab waiting reminders", err);
       return 0;
     });
-    return Response.json({ digests: await sendDailyDigest(now), nudges: await sendProfileNudges(now), backfilled, welcomes, basics, jodis, waiting });
+    // Weekly "creators are waiting for your reply" goes first; the daily summary gets the rest of the same 40.
+    const waitingWeekly = await emailWaitingWeekly(now).catch((err) => {
+      console.error("waiting weekly email", err);
+      return 0;
+    });
+    return Response.json({ waitingWeekly, digests: await sendDailyDigest(now, Math.max(0, DIGEST_DAILY_MAX - waitingWeekly)), nudges: await sendProfileNudges(now), backfilled, welcomes, basics, jodis, waiting });
   } catch (err) {
     console.error("email digest cron", err);
     return new Response("Digest run failed", { status: 500 });

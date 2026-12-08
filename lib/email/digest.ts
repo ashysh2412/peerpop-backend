@@ -18,7 +18,8 @@ export const DIGEST_DAILY_MAX = 40;
 const WEIGHT: Record<string, number> = { messages: 100, post_comment: 50, group_request: 40, group_accepted: 30, post_like: 10, collab_new: 1 };
 const score = (c: Record<string, number>) => Object.entries(c).reduce((s, [k, n]) => s + (WEIGHT[k] ?? 1) * n, 0);
 
-export async function sendDailyDigest(now: number) {
+/** `max`: what's left of the day's 40 after the weekly "waiting for your reply" email. */
+export async function sendDailyDigest(now: number, max = DIGEST_DAILY_MAX) {
   const admin = createAdminClient();
   const since = new Date(now - DAY_MS).toISOString();
   // Chats from the Peerpop account don't count: members get only ONE automatic message (user, 6 Dec), not an email about it too.
@@ -44,9 +45,11 @@ export async function sendDailyDigest(now: number) {
   const sentTo: string[] = [];
   const ranked = [...counts].sort((a, b) => score(b[1]) - score(a[1]));
   for (const [userId, c] of ranked) {
-    if (emails.length >= DIGEST_DAILY_MAX) break;
+    if (emails.length >= max) break;
     const lines = digestLines(c);
     if (!lines.length || (await sentRecently(admin, userId, "digest", 20))) continue;
+    // Got the "waiting for your reply" email tonight: one email from us a day is enough.
+    if (await sentRecently(admin, userId, "waiting_weekly", 20)) continue;
     const recipient = await recipientFor(admin, userId, "digest");
     if (!recipient) continue;
     const body = simpleEmail({
