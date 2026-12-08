@@ -46,7 +46,7 @@ export async function LiveCollabs() {
           Live Collabs
         </p>
         <h3 className="text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">Open collabs right now</h3>
-        <p className="text-muted">Real posts from creators looking for a partner. Join free to say you&apos;re in.</p>
+        <p className="text-muted">Real posts from creators looking for a partner. Join Peerpop to say you&apos;re in.</p>
       </div>
       <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {collabs.map((c, i) => {

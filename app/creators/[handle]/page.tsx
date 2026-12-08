@@ -359,11 +359,11 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
       {guest && (
         <div className="card flex flex-col items-start gap-3 p-6">
           <p className="flex items-center gap-2 font-semibold">
-            <Lock size={18} /> Join free to see {firstName}&apos;s work
+            <Lock size={18} /> Join Peerpop to see {firstName}&apos;s work
           </p>
           <p className="text-sm text-muted">Videos, posts and open collabs are for Peerpop members. Sign up in 2 minutes to see them and connect.</p>
           <Link href={`/login?next=${encodeURIComponent(`/creators/${profile.handle}`)}`} className="btn-primary">
-            Join Peerpop free
+            Join Peerpop
           </Link>
         </div>
       )}

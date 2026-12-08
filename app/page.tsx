@@ -336,7 +336,7 @@ export default function LandingPage() {
             </p>
             <div className="relative flex flex-wrap items-center gap-3">
               <Link href="/login" className="btn-primary btn-lg transition hover:-rotate-2">
-                Join Peerpop free <ArrowRight size={18} />
+                Join Peerpop <ArrowRight size={18} />
               </Link>
               <Link href="/creators" className="btn btn-lg border-2 border-ink bg-card shadow-[3px_3px_0_var(--ink)] transition hover:rotate-2">
                 Browse creators
