@@ -36,10 +36,61 @@ export function InsightsView({ data }: { data: Insights }) {
         <BackLink href="/admin">Admin</BackLink>
         <h1 className="page-title">Insights</h1>
         <p className="mt-1 text-muted">
-          Peerpop checks every member automatically and tells you where people get stuck on the way to a collab, and what to do about it. Live numbers, updated
-          every time you open this page. The Peerpop account is left out.
+          Is Peerpop working? The main numbers first, then where people get stuck and what to do. Live, updated every time you open this page. The Peerpop
+          account is left out.
         </p>
       </div>
+
+      <section
+        className={`card border-l-4 p-4 ${data.verdict.tone === "good" ? "border-l-emerald-500" : data.verdict.tone === "bad" ? "border-l-red-500" : "border-l-amber-500"}`}
+      >
+        <p className="text-sm text-muted">Are we going in the right direction? (last 7 days vs the 7 before)</p>
+        <p className="mt-1 text-lg font-semibold">{data.verdict.text}</p>
+      </section>
+
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {data.tiles.map((t, i) => {
+          const diff = t.thisWeek - t.lastWeek;
+          return (
+            <div key={t.label} className={`card flex flex-col gap-1 p-4 ${i === 0 ? "col-span-2 sm:col-span-3 border-2 border-brand" : ""}`}>
+              <p className="text-sm font-semibold">{t.label}</p>
+              <p className="flex items-baseline gap-2">
+                <span className="text-3xl font-bold tabular-nums">{t.thisWeek}</span>
+                <span className="text-sm text-muted">this week</span>
+                <span className={`text-sm font-semibold ${diff > 0 ? "text-success" : diff < 0 ? "text-red-600" : "text-muted"}`}>
+                  {diff > 0 ? `▲ ${diff}` : diff < 0 ? `▼ ${-diff}` : "same"}
+                </span>
+              </p>
+              <p className="text-xs text-muted">
+                Last week {t.lastWeek} · All time {t.allTime}
+              </p>
+              <p className="text-xs text-muted">{t.hint}</p>
+            </div>
+          );
+        })}
+      </section>
+
+      {data.rates.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-lg font-bold">Do people reply? (all time)</h2>
+          <div className="card flex flex-col gap-4 p-4">
+            {data.rates.map((r) => (
+              <div key={r.label} className="flex flex-col gap-1">
+                <div className="flex justify-between gap-3 text-sm">
+                  <span>{r.label}</span>
+                  <span className="font-semibold tabular-nums">
+                    {r.pct}% <span className="font-normal text-muted">({r.answered} of {r.total}, {r.waiting} still waiting)</span>
+                  </span>
+                </div>
+                <div className="h-2 rounded-full bg-sunken">
+                  <div className={`h-2 rounded-full ${r.pct >= 50 ? "bg-emerald-500" : "bg-amber-500"}`} style={{ width: `${Math.max(1, r.pct)}%` }} />
+                </div>
+              </div>
+            ))}
+            <p className="text-xs text-muted">Goal: over 50%. A request nobody answers is a creator who stops trying.</p>
+          </div>
+        </section>
+      )}
 
       <Block title="👉 Do this next" tone="next" items={data.next} empty="Nothing urgent right now." />
       <Block title="⚠️ Stuck" tone="warn" items={data.stuck} empty="No big drop right now." />

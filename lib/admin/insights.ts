@@ -33,9 +33,21 @@ export type Events = {
   collabPosts: number[];
   imIns: number[];
   imInsAccepted: number[];
+  /** Who sent each member-to-member chat message, for "people chatting" (not just messages). */
+  chatSenders?: { id: string; at: number }[];
 };
 
-export type Waiting = { connectsOld: number; imInsOld: number };
+export type Waiting = {
+  connectsOld: number;
+  imInsOld: number;
+  /** All time: how many were answered (accepted or declined) and how many still wait. */
+  connects?: { total: number; answered: number; waiting: number };
+  imIns?: { total: number; answered: number; waiting: number };
+};
+
+export type Tile = { label: string; thisWeek: number; lastWeek: number; allTime: number; hint: string };
+export type Rate = { label: string; pct: number; answered: number; total: number; waiting: number };
+export type Verdict = { tone: "good" | "mixed" | "bad"; text: string };
 
 export type InsightsInput = { members: MemberFacts[]; events: Events; questions: Question[]; waiting: Waiting; now: number };
 
@@ -45,6 +57,10 @@ export type QuestionGroup = { key: string; label: string; count: number; unanswe
 
 export type Insights = {
   members: number;
+  /** Owner view at the top: is Peerpop going the right way? */
+  verdict: Verdict;
+  tiles: Tile[];
+  rates: Rate[];
   steps: Step[];
   working: Item[];
   stuck: Item[];
@@ -201,17 +217,47 @@ export function computeInsights({ members, events, questions, waiting, now }: In
   if (blank > members.length * 0.4) {
     rules.push({ title: `${blank} members can't get Jodis yet`, detail: "They are missing niche or follower count. A 30-second setup right after login (photo, city, niche, followers) would fix the biggest leak.", people: blank });
   }
-  const jodiNoHi = members.filter((m) => m.gotJodis && !m.sentConnect).length;
-  if (jodiNoHi >= 5) rules.push({ title: `${jodiNoHi} got Jodis but never said hi`, detail: "A one-time follow-up chat 3 days after their Jodi list, with a one-tap \"Say hi\".", people: jodiNoHi });
-  if (waiting.connectsOld >= 3) rules.push({ title: `${waiting.connectsOld} connect requests waiting 3+ days`, detail: "Remind the people who haven't accepted yet (one short chat each).", people: waiting.connectsOld });
-  if (waiting.imInsOld >= 3) rules.push({ title: `${waiting.imInsOld} "I'm in" requests waiting 3+ days`, detail: "Poster email reminder is on. If it stays high, nudge the posters directly.", people: waiting.imInsOld });
+  // No extra chats or reminders to members (owner rule, 6 Dec): suggestions stay on-screen, on Instagram, or by the Peerpop team.
+  if (waiting.connectsOld >= 3) rules.push({ title: `${waiting.connectsOld} connect requests waiting 3+ days`, detail: "The \"waiting for your reply\" box on Home and the weekly email are on. If this number doesn't fall within a week, check that people open Peerpop at all.", people: waiting.connectsOld });
+  if (waiting.imInsOld >= 3) rules.push({ title: `${waiting.imInsOld} "I'm in" requests waiting 3+ days`, detail: "Quiet collabs already leave the homepage. Feature collabs whose posters reply fast on Instagram Stories, so new people apply where they'll hear back.", people: waiting.imInsOld });
   const connectedNoChat = members.filter((m) => m.connected && !m.chatted).length;
-  if (connectedNoChat >= 5) rules.push({ title: `${connectedNoChat} connected but never chatted`, detail: "Give them a ready first message, e.g. \"Ek reel saath mein? Idea: …\".", people: connectedNoChat });
+  if (connectedNoChat >= 5) rules.push({ title: `${connectedNoChat} connected but never chatted`, detail: "Show a ready first message inside the chat box when they open it (on screen, nothing sent).", people: connectedNoChat });
   const collabs = members.filter((m) => m.collabAction).length;
   if (collabs < members.length * 0.1) rules.push({ title: `Only ${collabs} members ever posted or joined a collab`, detail: "Post 2-3 simple Peerpop collabs each week in the biggest niches, so there is always something to say \"I'm in\" to.", people: members.length - collabs });
   next.push(...rules.sort((a, b) => (b.people ?? 0) - (a.people ?? 0)));
 
-  return { members: members.length, steps, working: working.slice(0, 5), stuck: stuck.slice(0, 4), next: next.slice(0, 4), week, questions: q, missing };
+  // ---- Owner view: the few numbers that say if Peerpop is working, week on week.
+  const people = (list: { id: string; at: number }[], from: number, to: number) => new Set(list.filter((x) => x.at > from && x.at <= to).map((x) => x.id)).size;
+  const senders = events.chatSenders ?? [];
+  const tile = (label: string, times: number[], hint: string): Tile => ({ label, ...weekCounts(times, now), allTime: times.length, hint });
+  const tiles: Tile[] = [
+    {
+      label: "Members chatting with each other",
+      thisWeek: people(senders, now - 7 * DAY, now),
+      lastWeek: people(senders, now - 14 * DAY, now - 7 * DAY),
+      allTime: new Set(senders.map((x) => x.id)).size,
+      hint: "The main goal: creators talking to plan a collab.",
+    },
+    tile("Collabs posted", events.collabPosts, "By members (not the Peerpop account)."),
+    tile("\"I'm in\" sent", events.imIns, "Interest in someone's collab."),
+    tile("\"I'm in\" accepted", events.imInsAccepted, "A collab partner was found."),
+    tile("Connections made", events.connectsAccepted, "Connect requests that were accepted."),
+    tile("New members", events.joins, "Sign-ups."),
+  ];
+  const rate = (label: string, r?: { total: number; answered: number; waiting: number }): Rate[] =>
+    r ? [{ label, pct: pct(r.answered, r.total), answered: r.answered, total: r.total, waiting: r.waiting }] : [];
+  const rates = [...rate("\"I'm in\" answered by the poster", waiting.imIns), ...rate("Connect requests answered", waiting.connects)];
+  const [chat, accepted] = [tiles[0], tiles[3]];
+  const ups = [chat, accepted, tiles[4]].filter((t) => t.thisWeek > t.lastWeek).length;
+  const downs = [chat, accepted, tiles[4]].filter((t) => t.thisWeek < t.lastWeek).length;
+  const verdict: Verdict =
+    ups >= 2 && downs === 0
+      ? { tone: "good", text: "Yes, going the right way: more creators are connecting and chatting than last week." }
+      : downs >= 2 && ups === 0
+        ? { tone: "bad", text: "Not yet: fewer creators connected and chatted than last week. See \"Stuck\" below." }
+        : { tone: "mixed", text: "Mixed: some numbers are up, some are down. Watch the replies below, they decide most collabs." };
+
+  return { members: members.length, verdict, tiles, rates, steps, working: working.slice(0, 5), stuck: stuck.slice(0, 4), next: next.slice(0, 4), week, questions: q, missing };
 }
 
 function whyText(stepKey: string, members: MemberFacts[], notReady: MemberFacts[]) {

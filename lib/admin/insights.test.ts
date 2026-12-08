@@ -63,3 +63,24 @@ describe("insights", () => {
     expect(out.week[0]).toEqual({ label: "New members", thisWeek: 2, lastWeek: 1 });
   });
 });
+
+describe("owner view", () => {
+  const DAY = 24 * 3600 * 1000;
+  const NOW = Date.parse("2026-12-08T12:00:00Z");
+  const ago = (d: number) => NOW - d * DAY;
+  it("counts people chatting per week and the reply rates", () => {
+    const r = computeInsights({
+      now: NOW,
+      members: [],
+      questions: [],
+      waiting: { connectsOld: 0, imInsOld: 0, imIns: { total: 10, answered: 4, waiting: 6 } },
+      events: {
+        joins: [], connectRequests: [], connectsAccepted: [ago(1), ago(2)], memberChats: [], collabPosts: [ago(1)], imIns: [], imInsAccepted: [ago(1)],
+        chatSenders: [{ id: "a", at: ago(1) }, { id: "a", at: ago(2) }, { id: "b", at: ago(3) }, { id: "c", at: ago(9) }],
+      },
+    });
+    expect(r.tiles[0]).toMatchObject({ thisWeek: 2, lastWeek: 1, allTime: 3 });
+    expect(r.rates[0]).toMatchObject({ pct: 40, waiting: 6 });
+    expect(r.verdict.tone).toBe("good");
+  });
+});

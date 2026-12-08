@@ -110,6 +110,16 @@ export async function getInsights(now: number) {
     members,
     questions: questions.filter((q) => now - q.at < 30 * DAY),
     waiting: {
+      connects: {
+        total: memberConns.length,
+        answered: memberConns.filter((c) => c.status !== "pending").length,
+        waiting: memberConns.filter((c) => c.status === "pending").length,
+      },
+      imIns: {
+        total: memberInterests.length,
+        answered: memberInterests.filter((i) => i.status !== "pending").length,
+        waiting: memberInterests.filter((i) => i.status === "pending").length,
+      },
       connectsOld: memberConns.filter((c) => c.status === "pending" && now - t(c.created_at) > 3 * DAY).length,
       imInsOld: memberInterests.filter((i) => i.status === "pending" && now - t(i.created_at) > 3 * DAY).length,
     },
@@ -118,6 +128,9 @@ export async function getInsights(now: number) {
       connectRequests: memberConns.map((c) => t(c.created_at)),
       connectsAccepted: memberConns.filter((c) => c.status === "accepted").map((c) => t(c.responded_at ?? c.created_at)),
       memberChats: messages.filter((m) => isMember(m.sender_id) && isMember(m.recipient_id)).map((m) => t(m.created_at)),
+      chatSenders: messages
+        .filter((m) => isMember(m.sender_id) && isMember(m.recipient_id))
+        .map((m) => ({ id: m.sender_id as string, at: t(m.created_at) })),
       collabPosts: posts.filter((p) => isMember(p.author_id)).map((p) => t(p.created_at)),
       imIns: memberInterests.map((i) => t(i.created_at)),
       imInsAccepted: memberInterests.filter((i) => i.status === "accepted").map((i) => t(i.responded_at ?? i.created_at)),
