@@ -279,6 +279,7 @@ async function Home({
       <StickyRail>
         <HomeRail
           steps={steps}
+          collabs={collabs.slice(0, 4)}
           jodi={
             locked ? (
               <LockedJodi people={matches} />

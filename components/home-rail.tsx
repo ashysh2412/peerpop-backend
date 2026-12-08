@@ -1,7 +1,10 @@
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check, MapPin, Plus } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { CITIES, SKILLS, labelFor } from "@/lib/catalog";
+import type { Collab } from "@/lib/collabs/data";
 import type { StarterSteps } from "@/lib/feed/data";
+import { CollabIcon } from "./brand-icons";
 
 const CONNECT_GOAL = 3;
 
@@ -78,14 +81,55 @@ export function GetStarted({ steps, compact }: { steps: StarterSteps; compact?: 
   );
 }
 
+/** The newest open collabs, for the right-hand column. */
+function NewCollabs({ collabs }: { collabs: Collab[] }) {
+  return (
+    <section className="card flex flex-col gap-3 p-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-sm font-semibold">New collabs</h2>
+        <Link href="/collabs" className="text-xs font-semibold text-brand-ink hover:underline">
+          See all
+        </Link>
+      </div>
+      {collabs.length === 0 ? (
+        <p className="text-sm text-muted">No open collabs right now. Start one and creators will hear about it.</p>
+      ) : (
+        <ul className="flex flex-col gap-1">
+          {collabs.map((c) => (
+            <li key={c.id}>
+              <Link href={`/collabs/${c.id}`} className="-mx-2 flex items-start gap-3 rounded-xl p-2 transition hover:bg-sunken">
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand-ink">
+                  <CollabIcon size={16} />
+                </span>
+                <span className="min-w-0">
+                  <span className="line-clamp-2 text-sm leading-snug font-semibold">{c.title}</span>
+                  <span className="flex items-center gap-1 truncate text-xs text-muted">
+                    <MapPin size={11} className="shrink-0" />
+                    {c.city_slug ? labelFor(CITIES, c.city_slug) : "Any city (online)"}
+                    {c.roles_needed.length > 0 && `, needs ${c.roles_needed.map((r) => labelFor(SKILLS, r).toLowerCase()).join(", ")}`}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link href="/collabs/new" className="btn-secondary btn-sm">
+        <Plus size={15} /> Post a collab
+      </Link>
+    </section>
+  );
+}
+
 /**
- * The right-hand column on Home for wide screens: your collab Jodi and setup. Kept short on purpose:
- * collabs live in the Collabs tab and new creators in "Just joined", so they aren't repeated here.
+ * The right-hand column on Home for wide screens: your collab Jodi, the newest collabs, then setup.
+ * New creators aren't repeated here: they're in "Just joined".
  */
-export function HomeRail({ steps, jodi }: { steps: StarterSteps; jodi?: ReactNode }) {
+export function HomeRail({ steps, collabs, jodi }: { steps: StarterSteps; collabs: Collab[]; jodi?: ReactNode }) {
   return (
     <aside className="hidden flex-col gap-4 lg:flex">
       {jodi}
+      <NewCollabs collabs={collabs} />
       <GetStarted steps={steps} />
     </aside>
   );
