@@ -54,7 +54,8 @@ async function Search({ searchParams }: Pick<PageProps<"/creators">, "searchPara
       <CreatorNameSearch q={filters.q} />
       <div className="flex flex-col gap-2">
         <CreatorFilters filters={filters} />
-        {total > 0 && (
+        {/* Visitors who aren't signed in don't see how many creators there are (owner, 8 Dec). */}
+        {user && total > 0 && (
           <p className="text-sm font-medium text-muted">
             {total} {total === 1 ? "creator" : "creators"}
           </p>
@@ -88,7 +89,7 @@ async function Search({ searchParams }: Pick<PageProps<"/creators">, "searchPara
             </div>
             {!user && total > shown.length && (
               <div className="card flex flex-col items-center gap-3 p-6 text-center">
-                <p className="text-lg font-semibold">Join free to see all {total} creators</p>
+                <p className="text-lg font-semibold">Join free to see all creators</p>
                 <p className="text-sm text-muted">Sign up in 2 minutes to see every creator, their work, and connect.</p>
                 <Link href={`/login?next=${encodeURIComponent(`/creators${toQueryString(filters, {})}`)}`} className="btn-primary">
                   Join Peerpop free
