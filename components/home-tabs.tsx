@@ -27,7 +27,7 @@ export function HomeTabs({ initial, collabCount, feed, collabs }: { initial: "fe
         <button type="button" onClick={() => show("collabs")} className={`flex flex-1 items-center justify-center gap-1.5 ${onCollabs ? ACTIVE : "tab"}`}>
           Collabs
           {collabCount > 0 && (
-            <span className={`rounded-full px-1.5 text-xs font-semibold tabular-nums ${onCollabs ? "bg-card/80 text-ink" : "bg-sunken text-ink"}`}>{collabCount}</span>
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1.5 text-xs font-bold text-brand tabular-nums">{collabCount}</span>
           )}
         </button>
       </nav>

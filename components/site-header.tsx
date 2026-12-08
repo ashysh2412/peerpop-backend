@@ -79,7 +79,7 @@ async function AccountNav() {
     );
   }
 
-  const [requests, messages, { count: unread }, { data: found }, imIn] =
+  const [requests, messages, { count: unread }, { data: found }, imIn, { count: openCollabs }] =
     await Promise.all([
       countReceived(supabase, user.id),
       countUnreadMessages(supabase, user.id),
@@ -94,6 +94,11 @@ async function AccountNav() {
         .eq("user_id", user.id)
         .maybeSingle(),
       countWaitingInterests(supabase, user.id),
+      supabase
+        .from("collab_posts")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "open")
+        .gt("closes_at", new Date().toISOString()),
     ]);
 
   // Password and code logins skip the OAuth callback, so the first page they see makes the profile.
@@ -115,6 +120,7 @@ async function AccountNav() {
     <SignedIn
       requests={requests}
       imIn={imIn}
+      openCollabs={openCollabs ?? 0}
       messages={messages}
       unread={unread ?? 0}
       profile={profile}
@@ -126,6 +132,7 @@ async function AccountNav() {
 function SignedIn({
   requests,
   imIn,
+  openCollabs,
   messages,
   unread,
   profile,
@@ -134,6 +141,8 @@ function SignedIn({
   requests: number;
   /** "I'm in" requests waiting for an answer on my collabs. */
   imIn: number;
+  /** Open collabs anyone can join, shown on the phone's Collabs tab so members notice them. */
+  openCollabs: number;
   messages: number;
   unread: number;
   profile: {
@@ -276,7 +285,17 @@ function SignedIn({
             icon={
               <>
                 <CollabIcon size={22} />
-                <Badge count={imIn} />
+                {/* Someone waiting on my collab beats the open count. */}
+                {imIn > 0 ? (
+                  <Badge count={imIn} />
+                ) : (
+                  <CountBadge
+                    count={openCollabs}
+                    label={`${openCollabs} open collabs`}
+                    tone="dark"
+                    className="absolute -top-1 -right-1 ring-2 ring-card"
+                  />
+                )}
               </>
             }
           >
