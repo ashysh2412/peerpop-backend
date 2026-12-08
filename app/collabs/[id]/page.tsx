@@ -19,7 +19,8 @@ import { AppShell, loadShell } from "@/components/app-shell";
 import { CollabsRail } from "@/components/rail";
 import { getContactFor } from "@/lib/connections/data";
 import { createClient } from "@/lib/supabase/server";
-import { acceptInterest, closeCollab, declineInterest, deleteCollab, withdrawInterest } from "../actions";
+import { acceptInterest, closeCollab, declineInterest, deleteCollab, extendCollab, withdrawInterest } from "../actions";
+import { canExtend, closesLabel } from "@/lib/collabs/open-days";
 import { getSessionUser } from "@/lib/supabase/session";
 import { CollabSkeleton } from "@/components/skeleton";
 
@@ -89,6 +90,7 @@ async function CollabDetail({ params }: Pick<PageProps<"/collabs/[id]">, "params
           <p className={`flex items-center gap-1.5 text-sm font-semibold ${open ? "text-success" : "text-muted"}`}>
             <span className={`h-2 w-2 rounded-full ${open ? "bg-success" : "bg-field"}`} aria-hidden />
             {open ? "Open collab" : "Closed"}
+            {open && closesLabel(collab.closes_at, now) && <span className="font-normal text-muted">· {closesLabel(collab.closes_at, now)}</span>}
           </p>
           <CollabTypeTag type={collab.collab_type} className="text-sm" />
           <h1 className="text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">{collab.title}</h1>
@@ -154,7 +156,7 @@ async function CollabDetail({ params }: Pick<PageProps<"/collabs/[id]">, "params
       </article>
 
       {isAuthor ? (
-        <AuthorPanel postId={collab.id} open={open} now={now} />
+        <AuthorPanel postId={collab.id} open={open} now={now} extend={canExtend(collab, now)} />
       ) : !user ? (
         <Link href={`/login?next=/collabs/${collab.id}`} className="btn-primary btn-lg self-start">
           Sign in to show interest
@@ -224,7 +226,7 @@ async function VisitorPanel({
   );
 }
 
-async function AuthorPanel({ postId, open, now }: { postId: string; open: boolean; now: number }) {
+async function AuthorPanel({ postId, open, now, extend }: { postId: string; open: boolean; now: number; extend: boolean }) {
   const supabase = await createClient();
   const interests = await getInterests(supabase, postId);
   const accepted = interests.filter((i) => i.status === "accepted");
@@ -245,6 +247,12 @@ async function AuthorPanel({ postId, open, now }: { postId: string; open: boolea
         <h2 className="mr-auto text-lg font-semibold">
           Interested creators <span className="text-muted tabular-nums">{interests.length}</span>
         </h2>
+        {extend && (
+          <form action={extendCollab}>
+            <input type="hidden" name="id" value={postId} />
+            <button className="btn-primary btn-sm">Keep open 14 more days</button>
+          </form>
+        )}
         {open && (
           <form action={closeCollab}>
             <input type="hidden" name="id" value={postId} />

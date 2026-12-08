@@ -1,7 +1,8 @@
-import { ArrowRight, Calendar, MapPin } from "lucide-react";
+import { ArrowRight, Calendar, Clock, MapPin } from "lucide-react";
 import Link from "next/link";
 import { CITIES, NICHES, SKILLS, labelFor } from "@/lib/catalog";
 import type { Collab } from "@/lib/collabs/data";
+import { closesLabel } from "@/lib/collabs/open-days";
 import { Avatar } from "./avatar";
 import { CollabFacts, CollabTypeTag } from "./collab-facts";
 import { RepliesFast } from "./replies-fast";
@@ -31,6 +32,7 @@ export function CollabCard({
 }) {
   const author = collab.author!;
   const shoot = shootLabel(collab.shoot_date);
+  const closes = collab.status === "open" ? closesLabel(collab.closes_at, now) : null;
   return (
     <Link href={`/collabs/${collab.id}`} className="card-link group flex flex-col gap-3 p-5">
       {mine ? (
@@ -92,6 +94,11 @@ export function CollabCard({
         {shoot && (
           <span className="flex shrink-0 items-center gap-1">
             <Calendar size={13} /> Shoot {shoot}
+          </span>
+        )}
+        {closes && (
+          <span className="flex shrink-0 items-center gap-1">
+            <Clock size={13} /> {closes}
           </span>
         )}
         <span className="ml-auto flex shrink-0 items-center gap-1 text-sm font-semibold text-ink">

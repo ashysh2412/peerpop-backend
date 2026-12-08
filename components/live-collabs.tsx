@@ -5,6 +5,7 @@ import { getPublicCollabs, PUBLIC_COLLABS_TAG, PUBLIC_MIN } from "@/lib/collabs/
 import { Avatar } from "./avatar";
 import { CollabFacts, CollabTypeTag } from "./collab-facts";
 import { RepliesFast } from "./replies-fast";
+import { closesLabel } from "@/lib/collabs/open-days";
 import { updatedLabel } from "./youtube-stats";
 
 /**
@@ -68,7 +69,10 @@ export async function LiveCollabs() {
                 <CollabTypeTag type={c.collab_type} />
                 <h4 className="line-clamp-2 text-lg leading-snug font-semibold tracking-tight">{c.title}</h4>
                 <CollabFacts collab={c} />
-                <span className="btn-primary btn-sm mt-auto self-start">I&apos;m in</span>
+                <span className="mt-auto flex items-center justify-between gap-2">
+                  <span className="btn-primary btn-sm">I&apos;m in</span>
+                  {closesLabel(c.closes_at, now) && <span className="text-xs font-medium text-muted">{closesLabel(c.closes_at, now)}</span>}
+                </span>
               </Link>
             </li>
           );

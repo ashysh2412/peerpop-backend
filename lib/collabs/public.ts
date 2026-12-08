@@ -13,7 +13,7 @@ export const PUBLIC_COLLABS_TAG = "public-collabs";
 
 export type PublicCollab = Pick<
   Collab,
-  "id" | "title" | "city_slug" | "roles_needed" | "collab_type" | "platform" | "partner_size" | "timing" | "partner_gender" | "created_at"
+  "id" | "title" | "city_slug" | "roles_needed" | "collab_type" | "platform" | "partner_size" | "timing" | "partner_gender" | "created_at" | "closes_at"
 > & { author: { first_name: string; photo_path: string | null }; replies_fast: boolean };
 
 type Row = Omit<PublicCollab, "author"> & {
@@ -36,7 +36,7 @@ export async function getPublicCollabs(nowIso: string): Promise<PublicCollab[]> 
       db
         .from("collab_posts")
         .select(
-          "id, author_id, title, city_slug, roles_needed, collab_type, platform, partner_size, timing, partner_gender, created_at, author:creator_profiles!collab_posts_author_id_fkey(display_name, photo_path, is_private, is_listed)",
+          "id, author_id, title, city_slug, roles_needed, collab_type, platform, partner_size, timing, partner_gender, created_at, closes_at, author:creator_profiles!collab_posts_author_id_fkey(display_name, photo_path, is_private, is_listed)",
         )
         .eq("status", "open")
         .gt("closes_at", nowIso)

@@ -69,7 +69,8 @@ export function CollabsRail({ collabs, title = "New collabs" }: { collabs: Pick<
                   <span className="line-clamp-2 text-sm leading-snug font-semibold">{c.title}</span>
                   <span className="flex items-center gap-1 truncate text-xs text-muted">
                     <MapPin size={12} className="shrink-0" />
-                    {c.city_slug ? labelFor(CITIES, c.city_slug) : "Online"}, needs {c.roles_needed.map((r) => labelFor(SKILLS, r).toLowerCase()).join(", ")}
+                    {c.city_slug ? labelFor(CITIES, c.city_slug) : "Any city (online)"}
+                    {c.roles_needed.length > 0 && `, needs ${c.roles_needed.map((r) => labelFor(SKILLS, r).toLowerCase()).join(", ")}`}
                   </span>
                 </span>
               </Link>

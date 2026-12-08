@@ -10,6 +10,7 @@ import { getCollabGaps } from "@/lib/collabs/ready";
 import { saveProfileBits } from "@/lib/collabs/save-profile-bits";
 import { firstJodisSoon } from "@/lib/jodi/first";
 import { validateCollab } from "@/lib/collabs/validate";
+import { canExtend, closesAtFrom } from "@/lib/collabs/open-days";
 import { emailCollabAccepted, emailCollabInterest, emailNewCollab } from "@/lib/email/collab";
 import { requireUser } from "@/lib/profile/data";
 import { PUBLIC_COLLABS_TAG } from "@/lib/collabs/public";
@@ -60,7 +61,8 @@ export async function createCollab(_prev: FormState, form: FormData): Promise<Fo
   }
   const { data, error } = await supabase
     .from("collab_posts")
-    .insert({ ...result.data, author_id: user.id })
+    // Open for 14 days (lib/collabs/open-days.ts); the poster can add more from their collab.
+    .insert({ ...result.data, author_id: user.id, closes_at: closesAtFrom(Date.now()) })
     .select("id")
     .single();
   if (error || !data) {
@@ -79,6 +81,33 @@ export async function closeCollab(form: FormData) {
   const id = str(form, "id");
   if (!UUID.test(id)) return;
   await supabase.from("collab_posts").update({ status: "closed" }).eq("id", id).eq("author_id", user.id);
+  updateTag(PUBLIC_COLLABS_TAG);
+  refresh();
+}
+
+/** "Keep open 14 more days": only the poster, only near the end (or after time ran out). */
+export async function extendCollab(form: FormData) {
+  const { supabase, user } = await requireUser("/collabs");
+  const id = str(form, "id");
+  if (!UUID.test(id)) return;
+  const now = Date.now();
+  const { data: post } = await supabase.from("collab_posts").select("status, closes_at").eq("id", id).eq("author_id", user.id).maybeSingle();
+  if (!post || !canExtend(post, now)) return;
+  const from = Math.max(now, Date.parse(post.closes_at as string));
+  // A collab whose time ran out comes back: keep the 2-open-collabs rule (the Peerpop account has no limit).
+  if (Date.parse(post.closes_at as string) <= now) {
+    const [{ count: open }, { data: official }] = await Promise.all([
+      supabase
+        .from("collab_posts")
+        .select("id", { count: "exact", head: true })
+        .eq("author_id", user.id)
+        .eq("status", "open")
+        .gt("closes_at", new Date(now).toISOString()),
+      supabase.from("official_accounts").select("user_id").eq("user_id", user.id).maybeSingle(),
+    ]);
+    if (!official && (open ?? 0) >= MAX_OPEN_COLLABS) return;
+  }
+  await supabase.from("collab_posts").update({ closes_at: closesAtFrom(from) }).eq("id", id).eq("author_id", user.id);
   updateTag(PUBLIC_COLLABS_TAG);
   refresh();
 }
