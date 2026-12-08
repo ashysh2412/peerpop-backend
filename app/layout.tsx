@@ -3,6 +3,7 @@ import { Caveat, Geist_Mono, Inter } from "next/font/google";
 import { Suspense } from "react";
 import { Analytics } from "@vercel/analytics/next";
 import { MetaPixel } from "@/components/meta-pixel";
+import { ScrollGuard } from "@/components/scroll-guard";
 import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
 
@@ -47,6 +48,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         <Suspense fallback={null}>
           <MetaPixel />
+          <ScrollGuard />
           {/* Website visitors (Vercel Web Analytics): no cookies, counts pages, sources and countries. */}
           <Analytics />
         </Suspense>
