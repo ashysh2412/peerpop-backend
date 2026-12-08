@@ -226,9 +226,8 @@ async function Home({
       <div className="flex min-w-0 flex-col gap-5">
         {!cursor && (
           <>
-            <HomeHeader firstName={firstName} people={people}>
-              <WaitingRequests requests={waiting} interests={waitingInterests} />
-            </HomeHeader>
+            <HomeHeader firstName={firstName} people={people} />
+            <WaitingRequests requests={waiting} interests={waitingInterests} />
             {(note === "blocked" || note === "reported-blocked") && (
               <p className="rounded-2xl bg-sunken px-4 py-3 text-sm">
                 {note === "blocked"
