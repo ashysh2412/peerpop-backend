@@ -5,6 +5,7 @@ import type { Collab } from "@/lib/collabs/data";
 import { closesLabel } from "@/lib/collabs/open-days";
 import { Avatar } from "./avatar";
 import { CollabFacts, CollabTypeTag } from "./collab-facts";
+import { FitsYou } from "./fits-you";
 import { RepliesFast } from "./replies-fast";
 import { updatedLabel } from "./youtube-stats";
 
@@ -22,11 +23,14 @@ export function CollabCard({
   now,
   mine,
   fast,
+  fits,
 }: {
   collab: Collab;
   now: number;
   /** The poster answers "I'm in" within a few days. */
   fast?: boolean;
+  /** The poster asked for someone like the viewer. */
+  fits?: boolean;
   /** On "My collabs": the top line shows how it's doing instead of your own name. */
   mine?: { open: boolean; waiting: number };
 }) {
@@ -60,7 +64,10 @@ export function CollabCard({
       )}
       {collab.collab_type ? (
         <>
-          <CollabTypeTag type={collab.collab_type} />
+          <div className="flex flex-wrap items-center gap-2">
+            <CollabTypeTag type={collab.collab_type} />
+            {fits && <FitsYou />}
+          </div>
           <h3 className="line-clamp-2 text-lg leading-snug font-semibold tracking-tight">{collab.title}</h3>
           <CollabFacts collab={collab} />
           {collab.description && <p className="line-clamp-2 text-sm text-muted italic">“{collab.description}”</p>}

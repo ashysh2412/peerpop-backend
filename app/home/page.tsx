@@ -19,6 +19,7 @@ import { PostComposer } from "@/components/post-composer";
 import { ProfileSummary } from "@/components/profile-summary";
 import { WaitingRequests } from "@/components/waiting-requests";
 import { type Collab, getWaitingInterests, listCollabs } from "@/lib/collabs/data";
+import { getFits } from "@/lib/collabs/fit-data";
 import { getWaitingRequests } from "@/lib/connections/data";
 import { jodiNote } from "@/lib/feed/jodi-note";
 import {
@@ -49,13 +50,15 @@ export default function HomePage({ searchParams }: PageProps<"/home">) {
   );
 }
 
-/** Your own open collabs first (so you can see they're live), then the ones that fit you: your city or a skill you have. */
+/** Your own open collabs first (so you can see they're live), then the ones whose poster asked for someone like you, then your city or a skill you have. */
 function rankCollabs(
   collabs: Collab[],
   me: { user_id: string; city_slug: string | null; skills: string[] },
+  fits: Set<string>,
 ) {
   const fit = (c: Collab) =>
     (c.author_id === me.user_id ? 10 : 0) +
+    (fits.has(c.id) ? 5 : 0) +
     (c.city_slug && c.city_slug === me.city_slug ? 1 : 0) +
     (c.roles_needed.some((r) => me.skills.includes(r)) ? 1 : 0);
   return [...collabs].sort((a, b) => fit(b) - fit(a));
@@ -164,7 +167,9 @@ async function Home({
   // On phones, new creators (fewer than 3 connections) see their Jodi right at the top; everyone else after the 2nd post.
   const jodiFirst = steps.connections < 3;
   const firstName = profile.display_name.split(" ")[0];
-  const open = rankCollabs(collabs, profile);
+  const fits = await getFits(supabase, user.id, collabs);
+  const open = rankCollabs(collabs, profile, fits);
+  const fitIds = [...fits];
   const feed = (
     <>
       {!cursor && (
@@ -272,14 +277,15 @@ async function Home({
             initial={showCollabs ? "collabs" : "feed"}
             collabCount={open.length}
             feed={feed}
-            collabs={<HomeCollabs collabs={open} me={user.id} city={profile.city_slug} missing={collabMissing} />}
+            collabs={<HomeCollabs collabs={open} me={user.id} city={profile.city_slug} missing={collabMissing} fits={fitIds} />}
           />
         )}
       </div>
       <StickyRail>
         <HomeRail
           steps={steps}
-          collabs={collabs.slice(0, 4)}
+          collabs={[...collabs].sort((a, b) => Number(fits.has(b.id)) - Number(fits.has(a.id))).slice(0, 4)}
+          fits={fitIds}
           jodi={
             locked ? (
               <LockedJodi people={matches} />

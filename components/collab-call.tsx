@@ -6,12 +6,13 @@ import type { Collab } from "@/lib/collabs/data";
 import { Avatar } from "./avatar";
 import { shootLabel } from "./collab-card";
 import { CollabFacts, CollabTypeTag } from "./collab-facts";
+import { FitsYou } from "./fits-you";
 
 /**
  * An open collab on Home (in the Collabs tab and between posts). Built like a post card, so it sits
  * calmly in the feed: who's asking, what it is, who they need, and one white button.
  */
-export function CollabCall({ collab, mine = false }: { collab: Collab; mine?: boolean }) {
+export function CollabCall({ collab, mine = false, fits = false }: { collab: Collab; mine?: boolean; fits?: boolean }) {
   const author = collab.author!;
   const shoot = shootLabel(collab.shoot_date);
   return (
@@ -35,7 +36,12 @@ export function CollabCall({ collab, mine = false }: { collab: Collab; mine?: bo
           <CollabIcon size={14} /> {mine ? "Your collab" : "Collab"}
         </span>
       </div>
-      {collab.collab_type && <CollabTypeTag type={collab.collab_type} />}
+      {collab.collab_type && (
+        <div className="flex flex-wrap items-center gap-2">
+          <CollabTypeTag type={collab.collab_type} />
+          {fits && <FitsYou />}
+        </div>
+      )}
       <h3 className="text-lg leading-snug font-semibold tracking-tight">{collab.title}</h3>
       {collab.collab_type && <CollabFacts collab={collab} />}
       {collab.collab_type && collab.description && <p className="line-clamp-2 text-sm text-muted italic">“{collab.description}”</p>}

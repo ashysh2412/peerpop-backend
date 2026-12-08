@@ -5,6 +5,7 @@ import { CITIES, SKILLS, labelFor } from "@/lib/catalog";
 import type { Collab } from "@/lib/collabs/data";
 import type { StarterSteps } from "@/lib/feed/data";
 import { CollabIcon } from "./brand-icons";
+import { FitsYou } from "./fits-you";
 
 const CONNECT_GOAL = 3;
 
@@ -82,7 +83,7 @@ export function GetStarted({ steps, compact }: { steps: StarterSteps; compact?: 
 }
 
 /** The newest open collabs, for the right-hand column. */
-function NewCollabs({ collabs }: { collabs: Collab[] }) {
+function NewCollabs({ collabs, fits = [] }: { collabs: Collab[]; fits?: string[] }) {
   return (
     <section className="card flex flex-col gap-3 p-4">
       <div className="flex items-center justify-between">
@@ -102,6 +103,7 @@ function NewCollabs({ collabs }: { collabs: Collab[] }) {
                   <CollabIcon size={16} />
                 </span>
                 <span className="min-w-0">
+                  {fits.includes(c.id) && <FitsYou className="mb-1" />}
                   <span className="line-clamp-2 text-sm leading-snug font-semibold">{c.title}</span>
                   <span className="flex items-center gap-1 truncate text-xs text-muted">
                     <MapPin size={11} className="shrink-0" />
@@ -125,11 +127,11 @@ function NewCollabs({ collabs }: { collabs: Collab[] }) {
  * The right-hand column on Home for wide screens: your collab Jodi, the newest collabs, then setup.
  * New creators aren't repeated here: they're in "Just joined".
  */
-export function HomeRail({ steps, collabs, jodi }: { steps: StarterSteps; collabs: Collab[]; jodi?: ReactNode }) {
+export function HomeRail({ steps, collabs, jodi, fits }: { steps: StarterSteps; collabs: Collab[]; jodi?: ReactNode; fits?: string[] }) {
   return (
     <aside className="hidden flex-col gap-4 lg:flex">
       {jodi}
-      <NewCollabs collabs={collabs} />
+      <NewCollabs collabs={collabs} fits={fits} />
       <GetStarted steps={steps} />
     </aside>
   );

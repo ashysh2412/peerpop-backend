@@ -24,7 +24,7 @@ function present(values: (string | null)[]) {
  * Home's Collabs tab. Every open collab is already on the page, so the filters work instantly:
  * pick who they need, where, or what kind of content. Only choices that match something are shown.
  */
-export function HomeCollabs({ collabs, me, city, missing }: { collabs: Collab[]; me: string; city: string | null; missing?: readonly string[] }) {
+export function HomeCollabs({ collabs, me, city, missing, fits = [] }: { collabs: Collab[]; me: string; city: string | null; missing?: readonly string[]; fits?: string[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [q, setQ] = useState("");
   const [f, setF] = useState<Filters>(NONE);
@@ -155,7 +155,7 @@ export function HomeCollabs({ collabs, me, city, missing }: { collabs: Collab[];
           </button>
         </div>
       ) : (
-        shown.map((c) => <CollabCall key={c.id} collab={c} mine={c.author_id === me} />)
+        shown.map((c) => <CollabCall key={c.id} collab={c} mine={c.author_id === me} fits={fits.includes(c.id)} />)
       )}
       <Link href="/collabs" className="btn-secondary self-center">
         Search all collabs

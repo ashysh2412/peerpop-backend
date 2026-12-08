@@ -11,6 +11,7 @@ import { CITIES, NICHES, SKILLS, type Niche, type Skill } from "@/lib/catalog";
 import { getCollabGaps } from "@/lib/collabs/ready";
 import { COLLAB_TYPES, type CollabType } from "@/lib/collabs/structure";
 import { getReplySpeeds } from "@/lib/collabs/reply-speeds";
+import { getFits } from "@/lib/collabs/fit-data";
 import { COLLAB_PAGE, getMyCollabs, isOpen, listCollabs, type CollabFilters } from "@/lib/collabs/data";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
@@ -116,8 +117,10 @@ async function Collabs({ searchParams }: Pick<PageProps<"/collabs">, "searchPara
   const page = Math.max(0, Number.parseInt(one(params.page) ?? "0", 10) || 0);
   const { collabs: listed, total } = await listCollabs(supabase, filters, page, new Date(now).toISOString());
   // Quiet collabs (a week of unanswered "I'm in") go to the end, so members apply where they'll hear back.
-  const speeds = await getReplySpeeds(listed.map((c) => c.id), now);
-  const collabs = [...listed].sort((a, b) => Number(speeds.get(a.id) === "quiet") - Number(speeds.get(b.id) === "quiet"));
+  // Collabs whose poster asked for someone like you come first, with a "Fits you" tag.
+  const [speeds, fits] = await Promise.all([getReplySpeeds(listed.map((c) => c.id), now), getFits(supabase, user?.id, listed)]);
+  const rank = (c: (typeof listed)[number]) => (fits.has(c.id) ? 0 : 1) + (speeds.get(c.id) === "quiet" ? 2 : 0);
+  const collabs = [...listed].sort((a, b) => rank(a) - rank(b));
   const qs = (p: number) => {
     const q = new URLSearchParams();
     if (filters.type) q.set("type", filters.type);
@@ -149,7 +152,7 @@ async function Collabs({ searchParams }: Pick<PageProps<"/collabs">, "searchPara
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {collabs.map((c) => (
-            <CollabCard key={c.id} collab={c} now={now} fast={speeds.get(c.id) === "fast"} />
+            <CollabCard key={c.id} collab={c} now={now} fast={speeds.get(c.id) === "fast"} fits={fits.has(c.id)} />
           ))}
         </div>
       )}
