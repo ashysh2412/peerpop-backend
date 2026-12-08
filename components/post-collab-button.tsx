@@ -2,7 +2,7 @@
 
 import { Plus, X } from "lucide-react";
 import Link from "next/link";
-import { useRef } from "react";
+import { useModalDialog } from "./use-modal-dialog";
 import { CollabForm } from "./collab-form";
 
 /**
@@ -26,7 +26,7 @@ export function PostCollabButton({
   ariaLabel?: string;
   children?: React.ReactNode;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useModalDialog();
   const label = children ?? (
     <>
       <Plus size={18} /> Post a collab

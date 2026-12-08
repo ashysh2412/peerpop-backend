@@ -2,13 +2,13 @@
 
 import { X } from "lucide-react";
 import Image from "next/image";
-import { useRef } from "react";
+import { useModalDialog } from "./use-modal-dialog";
 import { avatarUrl } from "@/lib/profile/avatar";
 import { Avatar } from "./avatar";
 
 /** A profile photo you can tap to see large. Without a photo it's just the letter avatar. */
 export function AvatarZoom({ path, name, size, className = "" }: { path: string | null; name: string; size: number; className?: string }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useModalDialog();
   const url = avatarUrl(path);
   if (!url) {
     return (

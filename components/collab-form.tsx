@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
+import { useModalDialog } from "./use-modal-dialog";
 import { useFormStatus } from "react-dom";
 import { createCollab } from "@/app/collabs/actions";
 import { CITIES, NICHES, SKILLS } from "@/lib/catalog";
@@ -89,7 +90,7 @@ const ROLE_OPTIONS = SKILLS.filter(([v]) => v !== "content_creator");
 function TickForm({ missing }: { missing: readonly string[] }) {
   const [state, action] = useActionState<FormState, FormData>(createCollab, {});
   const e = state.errors ?? {};
-  const popup = useRef<HTMLDialogElement>(null);
+  const popup = useModalDialog();
   const [type, setType] = useState("");
   const [where, setWhere] = useState("");
   const [niche, setNiche] = useState("");
@@ -109,7 +110,7 @@ function TickForm({ missing }: { missing: readonly string[] }) {
   // The server said a profile detail is still wrong: show the popup again with the message.
   useEffect(() => {
     if (Object.keys(state.errors ?? {}).some((k) => k.startsWith("p_")) && !popup.current?.open) popup.current?.showModal();
-  }, [state]);
+  }, [state, popup]);
 
   const onSubmit = (ev: React.FormEvent<HTMLFormElement>) => {
     const fromPopup = (ev.nativeEvent as SubmitEvent).submitter?.hasAttribute("data-popup");

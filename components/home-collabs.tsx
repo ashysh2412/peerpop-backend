@@ -4,7 +4,8 @@ import { PostCollabButton } from "./post-collab-button";
 
 import { Check, Handshake, MapPin, Plus, Search, SlidersHorizontal, Tag, Users, X } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useState } from "react";
+import { useModalDialog } from "./use-modal-dialog";
 import { CITIES, NICHES, SKILLS, labelFor } from "@/lib/catalog";
 import type { Collab } from "@/lib/collabs/data";
 import { CollabCall } from "./collab-call";
@@ -25,7 +26,7 @@ function present(values: (string | null)[]) {
  * pick who they need, where, or what kind of content. Only choices that match something are shown.
  */
 export function HomeCollabs({ collabs, me, city, missing, fits = [] }: { collabs: Collab[]; me: string; city: string | null; missing?: readonly string[]; fits?: string[] }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useModalDialog();
   const [q, setQ] = useState("");
   const [f, setF] = useState<Filters>(NONE);
   const groups = [

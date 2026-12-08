@@ -56,6 +56,13 @@ export function ChatThread({
   const [deleting, setDeleting] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
 
+  // Phones: the chat fills the screen, so the page under it stays still, but only while the chat is
+  // shown. Next.js keeps a chat you left hidden in the page, so this can't be a CSS :has() rule.
+  useEffect(() => {
+    document.documentElement.classList.add("chat-open");
+    return () => document.documentElement.classList.remove("chat-open");
+  }, []);
+
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "end" });
   }, [messages.length]);

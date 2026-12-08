@@ -107,7 +107,8 @@ html:has(dialog[open]) {
   body:has([data-bottom-bar]) {
     padding-bottom: calc(5rem + env(safe-area-inset-bottom));
   }
-  html:has([data-chat-screen]) {
+  /* Set by the chat itself while it's on screen (not :has, because Next.js keeps left pages hidden in the page). */
+  html.chat-open {
     overflow: hidden;
   }
 }

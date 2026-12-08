@@ -4,6 +4,7 @@ import { Check, ChevronDown, MapPin, Search, SlidersHorizontal, X } from "lucide
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
+import { useModalDialog } from "./use-modal-dialog";
 import { CITIES, LANGUAGES, NICHES, SKILLS, labelFor, type Niche } from "@/lib/catalog";
 import { FOLLOWER_BUCKETS, toQueryString, type SearchFilters } from "@/lib/search/params";
 import { Dropdown } from "./dropdown";
@@ -189,7 +190,7 @@ export function OptionPill({
 
 /** "More": opens a modal (full screen on phones) with the rarely used filters. */
 function MoreButton({ count, filters }: { count: number; filters: SearchFilters }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useModalDialog();
   return (
     <>
       <button type="button" onClick={() => dialog.current?.showModal()} className={pill(count > 0)}>
