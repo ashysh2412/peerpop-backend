@@ -296,18 +296,36 @@ export async function sendStarterJodis(starters: JodiPlan["starters"]): Promise<
 /**
  * Right after someone signs up: the Peerpop welcome chat, then their first Jodis
  * (or, with COLLAB_ASK_ON, "what kind of collab partner do you need?").
- * Skips anyone Peerpop already wrote to, so the evening run never repeats it.
+ * Also the safety net on every Home visit: it checks this one person directly
+ * (never a capped "everyone Peerpop wrote to" list), so it sends only if Peerpop never wrote to them.
+ * Returns true when it sent the welcome.
  */
-export async function welcomeNewMember(userId: string, now: number) {
-  if (!INSTANT_WELCOME_ON) return;
+export async function welcomeNewMember(userId: string, now: number): Promise<boolean> {
+  if (!INSTANT_WELCOME_ON) return false;
   const db = createAdminClient();
-  const official = await officialSender(db);
-  if (!official.id || official.id === userId || official.blocked.has(userId) || official.messaged.has(userId)) return;
-  const { data: me } = await db.from("creator_profiles").select("display_name").eq("user_id", userId).maybeSingle();
-  const name = (me?.display_name as string | undefined) ?? null;
+  const { data: official, error: officialError } = await db.from("official_accounts").select("user_id").order("created_at").limit(1).maybeSingle();
+  if (officialError) throw officialError;
+  const officialId = (official?.user_id as string | undefined) ?? null;
+  if (!officialId || officialId === userId) return false;
+  const [sent, blocks, me] = await Promise.all([
+    db.from("messages").select("id").eq("sender_id", officialId).eq("recipient_id", userId).limit(1),
+    db
+      .from("blocks")
+      .select("blocker_id")
+      .or(`and(blocker_id.eq.${officialId},blocked_id.eq.${userId}),and(blocker_id.eq.${userId},blocked_id.eq.${officialId})`)
+      .limit(1),
+    db.from("creator_profiles").select("display_name").eq("user_id", userId).maybeSingle(),
+  ]);
+  if (sent.error) throw sent.error;
+  if (blocks.error) throw blocks.error;
+  if (me.error) throw me.error;
+  // No profile yet (the chat needs one), already heard from Peerpop, or a block: nothing to send.
+  if (!me.data || (sent.data ?? []).length > 0 || (blocks.data ?? []).length > 0) return false;
+  const name = (me.data.display_name as string | undefined) ?? null;
   const starters = COLLAB_ASK_ON ? [] : await planStarterJodis(now, [userId]);
-  const { error } = await db.from("messages").insert({ sender_id: official.id, recipient_id: userId, body: personalise(MERGED_WELCOME_ON ? WELCOME_COLLAB_TEXT : COLLAB_ASK_ON ? WELCOME_HI : WELCOME_TEXT, name) });
+  const { error } = await db.from("messages").insert({ sender_id: officialId, recipient_id: userId, body: personalise(MERGED_WELCOME_ON ? WELCOME_COLLAB_TEXT : COLLAB_ASK_ON ? WELCOME_HI : WELCOME_TEXT, name) });
   if (error) throw error;
-  if (COLLAB_ASK_ON && !MERGED_WELCOME_ON) await sendCollabAsks(db, official.id, [{ id: userId, name }]);
+  if (COLLAB_ASK_ON && !MERGED_WELCOME_ON) await sendCollabAsks(db, officialId, [{ id: userId, name }]);
   else if (starters.length) await sendStarterJodis(starters);
+  return true;
 }

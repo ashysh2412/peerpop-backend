@@ -31,6 +31,8 @@ import {
 } from "@/lib/feed/data";
 import { getOwnPlatforms, requireUser } from "@/lib/profile/data";
 import { ensureProfile } from "@/lib/profile/ensure";
+import { welcomeNewMember } from "@/lib/jodi/auto";
+import { after } from "next/server";
 import { HomeSkeleton } from "@/components/skeleton";
 import { StickyRail } from "@/components/sticky-rail";
 
@@ -77,6 +79,8 @@ async function Home({
       : null;
 
   const now = currentTime();
+  // Safety net: anyone who still has no Peerpop chat gets the welcome now (it checks first, so never twice).
+  if (!created) after(() => welcomeNewMember(user.id, now).catch((err) => console.error("welcome safety net", err)));
   const [
     posts,
     people,

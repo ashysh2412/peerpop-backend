@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import { Camera, Download, Lightbulb, Flag, HeartHandshake, MessageCircle, Search } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 import { RowsSkeleton } from "@/components/skeleton";
 import { updatedLabel } from "@/components/youtube-stats";
 import { isConfirmedAdmin } from "@/lib/admin/access";
 import { PROFILE_STEPS } from "@/lib/admin/completeness";
 import { getAdminOverview } from "@/lib/admin/data";
+import { missedWelcomes } from "@/lib/admin/missed-welcome";
+import { sendMissedWelcomes } from "./welcome-actions";
 import { CITIES, labelFor } from "@/lib/catalog";
 import { CountBadge } from "@/components/count-badge";
 import { requireUser } from "@/lib/profile/data";
@@ -42,6 +44,10 @@ async function Admin({ searchParams }: Pick<PageProps<"/admin">, "searchParams">
     getAdminOverview(now),
     createAdminClient().from("reports").select("id", { count: "exact", head: true }).is("resolved_at", null),
   ]);
+  const missed = await missedWelcomes(users, now).catch((err) => {
+    console.error("missed welcomes", err);
+    return null;
+  });
   const shown = query ? users.filter((u) => [u.name, u.email, u.handle, u.city].some((v) => v?.toLowerCase().includes(query))) : users;
 
   const stats: [string, number][] = [
@@ -91,6 +97,35 @@ async function Admin({ searchParams }: Pick<PageProps<"/admin">, "searchParams">
           </div>
         ))}
       </dl>
+
+      <section className="card flex flex-wrap items-center gap-3 p-4">
+        <MessageCircle size={18} className="text-muted" />
+        <div className="mr-auto">
+          <h2 className="font-semibold">Welcome chat check</h2>
+          {missed === null ? (
+            <p className="text-sm text-muted">Couldn&apos;t check right now. Refresh the page.</p>
+          ) : missed.length === 0 ? (
+            <p className="text-sm font-semibold text-success">Every new member from the last 7 days got the Peerpop welcome chat.</p>
+          ) : (
+            <p className="text-sm">
+              <span className="font-semibold text-danger">{missed.length} new {missed.length === 1 ? "member has" : "members have"} no welcome chat yet:</span>{" "}
+              {missed.map((u, i) => (
+                <Fragment key={u.id}>
+                  {i > 0 && ", "}
+                  <Link href={`/admin/users/${u.id}`} className="hover:underline">
+                    {u.name ?? u.handle}
+                  </Link>
+                </Fragment>
+              ))}
+            </p>
+          )}
+        </div>
+        {missed && missed.length > 0 && (
+          <form action={sendMissedWelcomes}>
+            <button className="btn-primary btn-sm">Send their welcome now</button>
+          </form>
+        )}
+      </section>
 
       <section className="card overflow-hidden">
         <form className="flex items-center gap-2 border-b border-line p-3">

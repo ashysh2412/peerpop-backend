@@ -1,12 +1,14 @@
 import "server-only";
 import { io } from "next/cache";
-import { after } from "next/server";
 import { welcomeNewMember } from "@/lib/jodi/auto";
 import type { createClient } from "@/lib/supabase/server";
 import type { SessionUser } from "@/lib/supabase/session";
 import { getProfileById } from "./data";
 import { importGooglePhoto, isGooglePhotoUrl } from "./google-photo";
 import { handleFromName, withSuffix } from "./handle";
+
+/** How long sign-up waits for the welcome chat before opening the page anyway. */
+const WELCOME_WAIT_MS = 5000;
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -41,7 +43,11 @@ export async function ensureProfile(supabase: Client, user: SessionUser) {
   // Read it back: this also covers another tab having made it at the same moment.
   const profile = await getProfileById(supabase, user.id);
   if (!profile) throw new Error("Couldn't create a profile");
-  // The Peerpop welcome chat and first Jodis, sent after the page is on its way.
-  after(() => welcomeNewMember(user.id, Date.now()).catch((err) => console.error("instant welcome", err)));
+  // The Peerpop welcome chat, sent before the page opens (sending it "after" the page sometimes never happened).
+  // A slow moment never holds the page up for long; Home sends it on the next visit if this one didn't.
+  await Promise.race([
+    welcomeNewMember(user.id, Date.now()).catch((err) => console.error("instant welcome", err)),
+    new Promise((resolve) => setTimeout(resolve, WELCOME_WAIT_MS)),
+  ]);
   return { profile, created: true };
 }
