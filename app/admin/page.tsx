@@ -9,7 +9,8 @@ import { isConfirmedAdmin } from "@/lib/admin/access";
 import { PROFILE_STEPS } from "@/lib/admin/completeness";
 import { getAdminOverview } from "@/lib/admin/data";
 import { missedWelcomes } from "@/lib/admin/missed-welcome";
-import { sendMissedWelcomes } from "./welcome-actions";
+import { after } from "next/server";
+import { welcomeNewMember } from "@/lib/jodi/auto";
 import { CITIES, labelFor } from "@/lib/catalog";
 import { CountBadge } from "@/components/count-badge";
 import { requireUser } from "@/lib/profile/data";
@@ -48,6 +49,13 @@ async function Admin({ searchParams }: Pick<PageProps<"/admin">, "searchParams">
     console.error("missed welcomes", err);
     return null;
   });
+  // Fully automatic: anyone the check finds gets their welcome now, no tap needed.
+  if (missed?.length) {
+    const ids = missed.map((u) => u.id);
+    after(async () => {
+      for (const id of ids) await welcomeNewMember(id, now).catch((err) => console.error("missed welcome", err));
+    });
+  }
   const shown = query ? users.filter((u) => [u.name, u.email, u.handle, u.city].some((v) => v?.toLowerCase().includes(query))) : users;
 
   const stats: [string, number][] = [
@@ -108,7 +116,7 @@ async function Admin({ searchParams }: Pick<PageProps<"/admin">, "searchParams">
             <p className="text-sm font-semibold text-success">Every new member from the last 7 days got the Peerpop welcome chat.</p>
           ) : (
             <p className="text-sm">
-              <span className="font-semibold text-danger">{missed.length} new {missed.length === 1 ? "member has" : "members have"} no welcome chat yet:</span>{" "}
+              <span className="font-semibold text-danger">{missed.length === 1 ? "1 new member had" : `${missed.length} new members had`} no welcome chat. Sending it automatically now:</span>{" "}
               {missed.map((u, i) => (
                 <Fragment key={u.id}>
                   {i > 0 && ", "}
@@ -120,11 +128,6 @@ async function Admin({ searchParams }: Pick<PageProps<"/admin">, "searchParams">
             </p>
           )}
         </div>
-        {missed && missed.length > 0 && (
-          <form action={sendMissedWelcomes}>
-            <button className="btn-primary btn-sm">Send their welcome now</button>
-          </form>
-        )}
       </section>
 
       <section className="card overflow-hidden">
