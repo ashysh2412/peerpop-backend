@@ -7,6 +7,7 @@ import {
   Megaphone,
   MessageCircle,
   Sparkles,
+  Star,
   UserPlus,
 } from "lucide-react";
 import { EmptyIcon } from "@/components/empty-icon";
@@ -37,7 +38,9 @@ type Notification = {
     | "collab_new"
     | "group_request"
     | "group_accepted"
-    | "new_member";
+    | "new_member"
+    | "spotlight_award"
+    | "spotlight_live";
   actor_id: string | null;
   entity_id: string | null;
   read_at: string | null;
@@ -72,6 +75,8 @@ const KIND_ICON: Record<
   group_request: { icon: LayoutGrid, tone: "bg-brand" },
   group_accepted: { icon: Check, tone: "bg-success" },
   new_member: { icon: Sparkles, tone: "bg-new" },
+  spotlight_award: { icon: Star, tone: "bg-ink" },
+  spotlight_live: { icon: Star, tone: "bg-ink" },
 };
 
 const TEXT: Record<Notification["kind"], string> = {
@@ -85,6 +90,9 @@ const TEXT: Record<Notification["kind"], string> = {
   group_request: "asked to join your group",
   group_accepted: "let you into their group",
   new_member: "is new here, near you or in your niche. Say hi!",
+  // Spotlight bells come from the Peerpop account and read as whole sentences (no name in front).
+  spotlight_award: "Congratulations! You've been featured in the Peerpop Spotlight. Your recognition badge is now live on your profile.",
+  spotlight_live: "This week's Peerpop Spotlight is live! Discover and connect with our featured creators.",
 };
 
 function currentTime() {
@@ -163,7 +171,7 @@ async function Notifications() {
   // A request that was withdrawn and sent again shows once, as the latest.
   const seen = new Set<string>();
   const shown = items.filter((n) => {
-    const key = `${n.kind}:${n.actor_id}:${n.kind.startsWith("post_") || n.kind.startsWith("group_") || n.kind === "collab_new" ? n.entity_id : ""}`;
+    const key = `${n.kind}:${n.actor_id}:${n.kind.startsWith("post_") || n.kind.startsWith("group_") || n.kind.startsWith("spotlight_") || n.kind === "collab_new" ? n.entity_id : ""}`;
     if (!n.actor_id || !byId.has(n.actor_id) || seen.has(key)) return false;
     seen.add(key);
     return true;
@@ -198,7 +206,7 @@ async function Notifications() {
           const href =
             n.kind === "connection_request" && requestStatus.get(actor.user_id) === "pending"
               ? "/network"
-              : n.kind.startsWith("post_") && n.entity_id
+              : (n.kind.startsWith("post_") || n.kind.startsWith("spotlight_")) && n.entity_id
                 ? `/posts/${n.entity_id}`
                 : n.kind.startsWith("group_") &&
                     n.entity_id &&
@@ -228,7 +236,11 @@ async function Notifications() {
                   </span>
                 </div>
                 <p className="flex-1 text-sm leading-snug">
-                  <b>{actor.display_name}</b>{" "}
+                  {!n.kind.startsWith("spotlight_") && (
+                    <>
+                      <b>{actor.display_name}</b>{" "}
+                    </>
+                  )}
                   {n.kind === "connection_request" && requestStatus.get(actor.user_id) === "accepted"
                     ? "and you are now connected"
                     : TEXT[n.kind]}

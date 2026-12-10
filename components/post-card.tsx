@@ -10,6 +10,7 @@ import { Avatar } from "./avatar";
 import { LikeButton } from "./like-button";
 import { EditPostButton, PostText } from "./post-edit";
 import { FittedPhoto, PhotoCarousel } from "./photo-carousel";
+import { SpotlightPost } from "./spotlight-post";
 import { VideoEmbed } from "./video-embed";
 import { updatedLabel } from "./youtube-stats";
 
@@ -65,7 +66,7 @@ export function PostCard({
             </Link>
           </p>
         </div>
-        {me === post.author_id && <EditPostButton postId={post.id} />}
+        {me === post.author_id && !post.spotlight && <EditPostButton postId={post.id} />}
         {(me === post.author_id || canModerate) && (
           <form action={deletePost}>
             <input type="hidden" name="id" value={post.id} />
@@ -76,6 +77,9 @@ export function PostCard({
         )}
       </header>
 
+      {post.spotlight ? (
+        <SpotlightPost block={post.spotlight} postId={post.id} me={me} now={now} />
+      ) : (
       <PostText
         postId={post.id}
         authorId={post.author_id}
@@ -85,6 +89,7 @@ export function PostCard({
         expandable={linkToPost}
         editable={me === post.author_id}
       />
+      )}
 
       {/* Hidden while the author edits, since the editor shows the photos and link itself. */}
       {post.video_path && (

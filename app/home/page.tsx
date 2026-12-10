@@ -26,6 +26,7 @@ import {
   FEED_PAGE,
   getFeed,
   getMatches,
+  getPost,
   getRecentJoins,
   getStarterSteps,
 } from "@/lib/feed/data";
@@ -35,6 +36,7 @@ import { welcomeNewMember } from "@/lib/jodi/auto";
 import { after } from "next/server";
 import { HomeSkeleton } from "@/components/skeleton";
 import { StickyRail } from "@/components/sticky-rail";
+import { getPinnedPostIds } from "@/lib/spotlight/data";
 
 export const metadata: Metadata = { title: "Home · Peerpop" };
 
@@ -173,6 +175,13 @@ async function Home({
   // On phones, new creators (fewer than 3 connections) see their Jodi right at the top; everyone else after the 2nd post.
   const jodiFirst = steps.connections < 3;
   const firstName = profile.display_name.split(" ")[0];
+  // Peerpop Spotlight posts stay on top of the feed for their first 7 days.
+  const pinned = cursor
+    ? []
+    : (await Promise.all((await getPinnedPostIds(supabase, new Date(now).toISOString())).map((id) => getPost(supabase, user.id, id)))).filter(
+        (p): p is NonNullable<typeof p> => !!p,
+      );
+  const pinnedIds = new Set(pinned.map((p) => p.id));
   const fits = await getFits(supabase, user.id, collabs);
   const open = rankCollabs(collabs, profile, fits);
   const fitIds = [...fits];
@@ -187,6 +196,9 @@ async function Home({
           canUploadVideo={!!official.data}
         />
       )}
+      {pinned.map((post) => (
+        <PostCard key={post.id} post={post} me={user.id} now={now} />
+      ))}
       {!cursor && (
         <div className="empty:hidden lg:hidden">
           <GetStarted steps={steps} compact />
@@ -209,7 +221,7 @@ async function Home({
           )}
         </div>
       )}
-      {posts.map((post, i) => (
+      {posts.filter((post) => !pinnedIds.has(post.id)).map((post, i) => (
         <Fragment key={post.id}>
           <PostCard post={post} me={user.id} now={now} />
           {!cursor && !jodiFirst && i === 1 && likeYou}

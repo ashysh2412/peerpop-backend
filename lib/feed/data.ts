@@ -1,5 +1,6 @@
 import "server-only";
 import type { createClient } from "@/lib/supabase/server";
+import { getSpotlightBlocks, type SpotlightBlock } from "@/lib/spotlight/data";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -18,6 +19,8 @@ export type FeedPost = {
   more_images?: string[];
   /** A video uploaded into the post (Peerpop account only). */
   video_path?: string | null;
+  /** A Peerpop Spotlight post: the featured creators shown as cards. */
+  spotlight?: SpotlightBlock | null;
   created_at: string;
   author_handle: string;
   author_name: string;
@@ -47,12 +50,23 @@ export const POST_MAX_PHOTOS = 10;
 export async function withMoreImages(supabase: Client, posts: FeedPost[]): Promise<FeedPost[]> {
   const ids = posts.map((p) => p.id);
   if (ids.length === 0) return posts;
-  type Row = { id: string; more_images: string[] | null; video_path?: string | null };
-  let res: { data: unknown[] | null; error: unknown } = await supabase.from("posts").select("id, more_images, video_path").in("id", ids);
+  type Row = { id: string; more_images: string[] | null; video_path?: string | null; spotlight_event_id?: string | null };
+  let res: { data: unknown[] | null; error: unknown } = await supabase.from("posts").select("id, more_images, video_path, spotlight_event_id").in("id", ids);
+  if (res.error) res = await supabase.from("posts").select("id, more_images, video_path").in("id", ids);
   if (res.error) res = await supabase.from("posts").select("id, more_images").in("id", ids);
   if (res.error || !res.data) return posts;
   const extra = new Map((res.data as Row[]).map((r) => [r.id, r]));
-  return posts.map((p) => ({ ...p, more_images: extra.get(p.id)?.more_images ?? [], video_path: extra.get(p.id)?.video_path ?? null }));
+  const eventIds = [...new Set((res.data as Row[]).map((r) => r.spotlight_event_id).filter((id): id is string => !!id))];
+  const spotlights = await getSpotlightBlocks(supabase, eventIds);
+  return posts.map((p) => {
+    const e = extra.get(p.id);
+    return {
+      ...p,
+      more_images: e?.more_images ?? [],
+      video_path: e?.video_path ?? null,
+      spotlight: e?.spotlight_event_id ? (spotlights.get(e.spotlight_event_id) ?? null) : null,
+    };
+  });
 }
 
 export async function getFeed(supabase: Client, before: string | null) {

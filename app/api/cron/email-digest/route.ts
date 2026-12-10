@@ -6,6 +6,7 @@ import { emailWaitingCollabReminders } from "@/lib/email/collab";
 import { DIGEST_DAILY_MAX, sendDailyDigest } from "@/lib/email/digest";
 import { emailWaitingWeekly } from "@/lib/email/waiting-weekly";
 import { sendProfileNudges } from "@/lib/email/profile-nudge";
+import { publishDueSpotlights } from "@/lib/spotlight/admin";
 
 // Vercel Cron calls this once a day (see vercel.json) to send each member a summary of what they missed,
 // a one-time "finish your profile" email to members who joined over a day ago and left it unfinished,
@@ -20,6 +21,11 @@ export async function GET(request: Request) {
   }
   try {
     const now = Date.now();
+    // Peerpop Spotlights scheduled for 7:30 PM go first, so their few emails come before the daily ones.
+    const spotlights = await publishDueSpotlights(now).catch((err) => {
+      console.error("spotlight", err);
+      return 0;
+    });
     // People who signed up but never got a profile get one now, so the welcome reaches them too.
     const backfilled = await createMissingProfiles(now).catch((err) => {
       console.error("missing profiles", err);
@@ -46,7 +52,7 @@ export async function GET(request: Request) {
       console.error("waiting weekly email", err);
       return 0;
     });
-    return Response.json({ waitingWeekly, digests: await sendDailyDigest(now, Math.max(0, DIGEST_DAILY_MAX - waitingWeekly)), nudges: await sendProfileNudges(now), backfilled, welcomes, basics, jodis, waiting });
+    return Response.json({ waitingWeekly, digests: await sendDailyDigest(now, Math.max(0, DIGEST_DAILY_MAX - waitingWeekly)), nudges: await sendProfileNudges(now), backfilled, welcomes, basics, jodis, waiting, spotlights });
   } catch (err) {
     console.error("email digest cron", err);
     return new Response("Digest run failed", { status: 500 });
