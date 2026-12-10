@@ -6,14 +6,14 @@ const COLUMNS =
   "user_id, handle, display_name, photo_path, city_slug, niches, open_to_collab, max_followers, max_followers_verified, has_verified, avg_views, avg_views_verified";
 
 /**
- * Name search on the Creators page. It reads the same creator_search_rows view as the
+ * The Creators page for signed-in members (with or without a name typed). It reads the same creator_search_rows view as the
  * search_creators function, so hidden profiles ("Show my profile in search" off) and
  * blocked people stay out, and it applies the same filters. No database change needed.
  */
-export async function searchByName(supabase: SupabaseClient, f: SearchFilters & { q: string }) {
+export async function searchByName(supabase: SupabaseClient, f: SearchFilters) {
   const { query, from } = filtered(supabase, f);
+  // Highest followers first: the bigger of each creator's Instagram and YouTube counts (owner, 10 Dec).
   const { data, count, error } = await query
-    .order("has_verified", { ascending: false })
     .order("max_followers", { ascending: false, nullsFirst: false })
     .order("created_at", { ascending: false })
     .range(from, from + PAGE_SIZE - 1);
