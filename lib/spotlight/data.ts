@@ -6,6 +6,8 @@ type Client = Awaited<ReturnType<typeof createClient>>;
 
 export type SpotlightCreator = {
   award_id: string;
+  /** Each creator's own platform, so one Spotlight can mix Instagram and YouTube. */
+  platform: SpotlightPlatform;
   user_id: string;
   handle: string;
   display_name: string;
@@ -43,6 +45,7 @@ type AwardRow = {
   id: string;
   event_id: string;
   user_id: string;
+  platform: SpotlightPlatform;
   follower_count: number | null;
   count_source: "verified" | "admin_checked";
   created_at: string;
@@ -61,7 +64,7 @@ export async function getSpotlightBlocks(supabase: Client, eventIds: string[]): 
     supabase.from("spotlight_events").select("id, title, category, description, platform, published_at, post_id").in("id", eventIds),
     supabase
       .from("spotlight_awards")
-      .select("id, event_id, user_id, follower_count, count_source, created_at, profile:creator_profiles(handle, display_name, photo_path, niches)")
+      .select("id, event_id, user_id, platform, follower_count, count_source, created_at, profile:creator_profiles(handle, display_name, photo_path, niches)")
       .in("event_id", eventIds)
       .eq("status", "active")
       .order("created_at"),
@@ -72,6 +75,7 @@ export async function getSpotlightBlocks(supabase: Client, eventIds: string[]): 
     if (!a.profile) continue;
     blocks.get(a.event_id)?.creators.push({
       award_id: a.id,
+      platform: a.platform,
       user_id: a.user_id,
       handle: a.profile.handle,
       display_name: a.profile.display_name,
@@ -88,7 +92,7 @@ export async function getSpotlightBlocks(supabase: Client, eventIds: string[]): 
 export async function getAchievements(supabase: Client, userId: string): Promise<Achievement[]> {
   const { data, error } = await supabase
     .from("spotlight_awards")
-    .select("id, event_id, follower_count, count_source, awarded_at, event:spotlight_events(title, category, description, platform, post_id, status)")
+    .select("id, event_id, platform, follower_count, count_source, awarded_at, event:spotlight_events(title, category, description, platform, post_id, status)")
     .eq("user_id", userId)
     .eq("status", "active")
     .order("awarded_at", { ascending: false });
@@ -96,6 +100,7 @@ export async function getAchievements(supabase: Client, userId: string): Promise
   type Row = {
     id: string;
     event_id: string;
+    platform: SpotlightPlatform;
     follower_count: number | null;
     count_source: "verified" | "admin_checked";
     awarded_at: string | null;
@@ -109,7 +114,7 @@ export async function getAchievements(supabase: Client, userId: string): Promise
       title: r.event!.title,
       category: r.event!.category,
       description: r.event!.description,
-      platform: r.event!.platform,
+      platform: r.platform,
       follower_count: r.follower_count === null ? null : Number(r.follower_count),
       count_source: r.count_source,
       awarded_at: r.awarded_at,

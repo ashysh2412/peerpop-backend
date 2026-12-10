@@ -26,6 +26,7 @@ export type SpotlightEvent = {
 export type AdminAward = {
   id: string;
   user_id: string;
+  platform: SpotlightPlatform;
   follower_count: number | null;
   count_source: "verified" | "admin_checked";
   awarded_at: string | null;
@@ -67,7 +68,7 @@ export async function getEvent(id: string, db: Admin = createAdminClient()) {
 export async function getAwards(eventId: string, db: Admin = createAdminClient()): Promise<AdminAward[]> {
   const { data } = await db
     .from("spotlight_awards")
-    .select("id, user_id, follower_count, count_source, awarded_at, status, email_status, notified_at, created_at, profile:creator_profiles(handle, display_name, photo_path, niches)")
+    .select("id, user_id, platform, follower_count, count_source, awarded_at, status, email_status, notified_at, created_at, profile:creator_profiles(handle, display_name, photo_path, niches)")
     .eq("event_id", eventId)
     .order("created_at");
   type Row = Omit<AdminAward, "handle" | "display_name" | "photo_path" | "niches"> & {

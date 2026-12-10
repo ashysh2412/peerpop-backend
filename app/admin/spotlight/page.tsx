@@ -8,7 +8,7 @@ import { SpotlightStar } from "@/components/spotlight-star";
 import { isConfirmedAdmin } from "@/lib/admin/access";
 import { requireUser } from "@/lib/profile/data";
 import { listEvents } from "@/lib/spotlight/admin";
-import { PLATFORM_LABEL, spotlightDate } from "@/lib/spotlight/rules";
+import { spotlightDate } from "@/lib/spotlight/rules";
 import { createSpotlight } from "./actions";
 
 export const metadata: Metadata = { title: "Peerpop Spotlight · Admin · Peerpop", robots: { index: false } };
@@ -54,11 +54,11 @@ async function SpotlightAdmin({ searchParams }: Pick<PageProps<"/admin/spotlight
             <h2 className="font-semibold">New Spotlight</h2>
             <label className="flex flex-col gap-1 text-sm">
               Title
-              <input name="title" required maxLength={120} defaultValue="Peerpop Spotlight – Instagram Creators" className="input" />
+              <input name="title" required maxLength={120} defaultValue="Peerpop Spotlight – Top Creators" className="input" />
             </label>
             <label className="flex flex-col gap-1 text-sm">
               Category
-              <input name="category" required maxLength={80} defaultValue="Instagram Creators" className="input" />
+              <input name="category" required maxLength={80} defaultValue="Top Creators" className="input" />
             </label>
             <label className="flex flex-col gap-1 text-sm">
               Description (shown on the post and in the badge)
@@ -67,17 +67,11 @@ async function SpotlightAdmin({ searchParams }: Pick<PageProps<"/admin/spotlight
                 maxLength={600}
                 rows={2}
                 className="textarea"
-                defaultValue="Celebrating creators who have built remarkable audiences on Instagram."
+                defaultValue="Celebrating creators who have built remarkable audiences on Instagram and YouTube."
               />
             </label>
+            <p className="text-xs text-muted">You can pick Instagram and YouTube creators in the same Spotlight on the next page.</p>
             <div className="flex flex-wrap gap-4">
-              <label className="flex flex-col gap-1 text-sm">
-                Platform
-                <select name="platform" className="input" defaultValue="instagram">
-                  <option value="instagram">Instagram</option>
-                  <option value="youtube">YouTube</option>
-                </select>
-              </label>
               <label className="flex flex-col gap-1 text-sm">
                 How many creators
                 <input name="target_count" type="number" min={1} max={20} defaultValue={3} className="input w-28" />
@@ -98,7 +92,7 @@ async function SpotlightAdmin({ searchParams }: Pick<PageProps<"/admin/spotlight
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-semibold">{e.title}</p>
                         <p className="text-xs text-muted">
-                          {PLATFORM_LABEL[e.platform]} · {e.category}
+                          {e.category}
                           {e.published_at ? ` · ${spotlightDate(e.published_at)}` : e.publish_at ? ` · goes out ${spotlightDate(e.publish_at)}` : ""}
                         </p>
                       </div>
