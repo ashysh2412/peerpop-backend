@@ -7,8 +7,8 @@ import { CreatorFilters } from "@/components/creator-filters";
 import { CreatorNameSearch } from "@/components/creator-name-search";
 import { CreatorCard, type CreatorRow as Row } from "@/components/creator-card";
 import { getStates, type ConnectionState } from "@/lib/connections/data";
-import { PAGE_SIZE, parseFilters, toQueryString, toRpcArgs } from "@/lib/search/params";
-import { searchByName, searchForGuests } from "@/lib/search/by-name";
+import { PAGE_SIZE, parseFilters, toQueryString, toRpcArgs, type SearchFilters } from "@/lib/search/params";
+import { searchByName, searchForGuests, websitePicks } from "@/lib/search/by-name";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { CreatorsSkeleton } from "@/components/skeleton";
@@ -39,7 +39,11 @@ async function Search({ searchParams }: Pick<PageProps<"/creators">, "searchPara
     data: { user },
   } = await getSessionUser(supabase);
   if (!user) filters.page = 1;
-  const { data, error } = !user
+  // Visitors on the plain page see the creators the admin hand-picked; with a search or filter, the best matches.
+  const picks = !user && isPlain(filters) ? await websitePicks(supabase) : [];
+  const { data, error } = picks.length
+    ? { data: picks, error: null }
+    : !user
     ? await searchForGuests(supabase, filters, GUEST_LIMIT + 4)
     : filters.q
       ? await searchByName(supabase, { ...filters, q: filters.q })
@@ -48,7 +52,8 @@ async function Search({ searchParams }: Pick<PageProps<"/creators">, "searchPara
   const official = user ? [] : ((await supabase.from("official_accounts").select("user_id")).data ?? []).map((o) => o.user_id as string);
   const others = rows.map((r) => r.user_id).filter((id) => id !== user?.id);
   const states = user ? await getStates(supabase, user.id, others) : new Map<string, ConnectionState>();
-  const total = rows[0]?.total_count ?? 0;
+  // With picks, visitors always get the "Join Peerpop to see all creators" card under them.
+  const total = picks.length ? Number.MAX_SAFE_INTEGER : (rows[0]?.total_count ?? 0);
   // Signed out: a first look only. The full list, more pages and profiles' work need a free account.
   const shown = user ? rows : guestView(rows, official);
   const pages = user ? Math.ceil(total / PAGE_SIZE) : 1;
@@ -131,4 +136,8 @@ async function Search({ searchParams }: Pick<PageProps<"/creators">, "searchPara
 function guestView(rows: Row[], official: string[]) {
   const members = rows.filter((r) => !official.includes(r.user_id));
   return members.slice(0, GUEST_LIMIT);
+}
+
+function isPlain(f: SearchFilters) {
+  return !f.q && !f.city && !f.niches.length && !f.skills.length && !f.langs.length && !f.followers && !f.collab && !f.verified && f.sort === "audience";
 }

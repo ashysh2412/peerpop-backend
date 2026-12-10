@@ -53,3 +53,16 @@ function filtered(supabase: SupabaseClient, f: SearchFilters) {
   if (f.sort === "views") query = query.order("avg_views", { ascending: false, nullsFirst: false });
   return { query, from: (f.page - 1) * PAGE_SIZE };
 }
+
+/** The creators the admin picked for the website (Admin → Website creators), highest followers first. */
+export async function websitePicks(supabase: SupabaseClient) {
+  const { data: picks } = await supabase.from("website_picks").select("user_id");
+  const ids = (picks ?? []).map((p) => p.user_id as string);
+  if (ids.length === 0) return [];
+  const { data } = await supabase
+    .from("creator_search_rows")
+    .select(COLUMNS)
+    .in("user_id", ids)
+    .order("max_followers", { ascending: false, nullsFirst: false });
+  return ((data ?? []) as Omit<CreatorRow, "total_count">[]).map((r) => ({ ...r, total_count: 0 }));
+}
