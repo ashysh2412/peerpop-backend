@@ -13,7 +13,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { CreatorsSkeleton } from "@/components/skeleton";
 
-const GUEST_LIMIT = 8;
+/** Signed-out visitors see the best first look: up to 48 creators with a photo, biggest audience first. */
+const GUEST_LIMIT = 48;
 
 export const metadata: Metadata = { title: "Find creators · Peerpop" };
 
@@ -40,13 +41,14 @@ async function Search({ searchParams }: Pick<PageProps<"/creators">, "searchPara
   if (!user) filters.page = 1;
   const { data, error } = filters.q
     ? await searchByName(supabase, { ...filters, q: filters.q })
-    : await supabase.rpc("search_creators", toRpcArgs(filters));
+    : await supabase.rpc("search_creators", user ? toRpcArgs(filters) : { ...toRpcArgs(filters), p_limit: GUEST_LIMIT });
   const rows = (data ?? []) as Row[];
+  const official = user ? [] : ((await supabase.from("official_accounts").select("user_id")).data ?? []).map((o) => o.user_id as string);
   const others = rows.map((r) => r.user_id).filter((id) => id !== user?.id);
   const states = user ? await getStates(supabase, user.id, others) : new Map<string, ConnectionState>();
   const total = rows[0]?.total_count ?? 0;
   // Signed out: a first look only. The full list, more pages and profiles' work need a free account.
-  const shown = user ? rows : rows.slice(0, GUEST_LIMIT);
+  const shown = user ? rows : guestView(rows, official);
   const pages = user ? Math.ceil(total / PAGE_SIZE) : 1;
 
   return (
@@ -118,4 +120,15 @@ async function Search({ searchParams }: Pick<PageProps<"/creators">, "searchPara
       </section>
     </div>
   );
+}
+
+/**
+ * What a signed-out visitor sees: real members with a profile photo, biggest audience first
+ * (never the Peerpop account). Creators without a photo only fill in when there are too few.
+ */
+function guestView(rows: Row[], official: string[]) {
+  const members = rows.filter((r) => !official.includes(r.user_id));
+  const withPhoto = members.filter((r) => r.photo_path).sort((a, b) => (b.max_followers ?? -1) - (a.max_followers ?? -1));
+  const list = withPhoto.length >= 8 ? withPhoto : [...withPhoto, ...members.filter((r) => !r.photo_path)];
+  return list.slice(0, GUEST_LIMIT);
 }
