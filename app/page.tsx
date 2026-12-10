@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { LiveCollabs } from "@/components/live-collabs";
+import { TopCreators } from "@/components/top-creators";
 import { Arrow, Heart, Scribble, Sparks, Squiggle, Star, Zigzag } from "@/components/doodles";
 import { Reveal } from "@/components/reveal";
 import { SiteFooter } from "@/components/site-footer";
@@ -377,6 +378,12 @@ export default function LandingPage() {
       <Suspense fallback={null}>
         <section id="live-collabs" className="mx-auto w-full max-w-6xl scroll-mt-24 px-4 pt-20">
           <LiveCollabs />
+        </section>
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <section id="top-creators" className="mx-auto w-full max-w-6xl scroll-mt-24 px-4 pt-20">
+          <TopCreators />
         </section>
       </Suspense>
 
