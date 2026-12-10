@@ -84,7 +84,7 @@ async function Home({
   const [
     posts,
     people,
-    { collabs },
+    { collabs, total: openTotal },
     steps,
     platforms,
     waiting,
@@ -98,6 +98,8 @@ async function Home({
       { city: null, niche: null, role: null },
       0,
       new Date(now).toISOString(),
+      // Home's Collabs tab lists every open collab (not just the first 20), so its count matches the Collabs page.
+      200,
     ),
     getStarterSteps(supabase, profile),
     getOwnPlatforms(supabase, user.id),
@@ -279,7 +281,7 @@ async function Home({
         ) : (
           <HomeTabs
             initial={showCollabs ? "collabs" : "feed"}
-            collabCount={open.length}
+            collabCount={openTotal}
             feed={feed}
             collabs={<HomeCollabs collabs={open} me={user.id} city={profile.city_slug} missing={collabMissing} fits={fitIds} />}
           />

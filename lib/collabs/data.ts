@@ -51,14 +51,14 @@ export function isOpen(c: Pick<Collab, "status" | "closes_at">, now: number) {
 export type CollabFilters = { city: string | null; niche: Niche | null; role: Skill | null; type?: CollabType | null };
 
 /** Open collabs, newest first. Posts by hidden or blocked authors are left out. */
-export async function listCollabs(supabase: Client, f: CollabFilters, page: number, nowIso: string) {
+export async function listCollabs(supabase: Client, f: CollabFilters, page: number, nowIso: string, size = COLLAB_PAGE) {
   let q = supabase
     .from("collab_posts")
     .select(COLUMNS, { count: "exact" })
     .eq("status", "open")
     .gt("closes_at", nowIso)
     .order("created_at", { ascending: false })
-    .range(page * COLLAB_PAGE, page * COLLAB_PAGE + COLLAB_PAGE - 1);
+    .range(page * size, page * size + size - 1);
   if (f.city) q = q.eq("city_slug", f.city);
   if (f.niche) q = q.contains("niches", [f.niche]);
   if (f.role) q = q.contains("roles_needed", [f.role]);
