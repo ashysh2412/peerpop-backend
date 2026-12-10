@@ -8,7 +8,7 @@ import { CreatorNameSearch } from "@/components/creator-name-search";
 import { CreatorCard, type CreatorRow as Row } from "@/components/creator-card";
 import { getStates, type ConnectionState } from "@/lib/connections/data";
 import { PAGE_SIZE, parseFilters, toQueryString, toRpcArgs } from "@/lib/search/params";
-import { searchByName } from "@/lib/search/by-name";
+import { searchByName, searchForGuests } from "@/lib/search/by-name";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { CreatorsSkeleton } from "@/components/skeleton";
@@ -39,9 +39,11 @@ async function Search({ searchParams }: Pick<PageProps<"/creators">, "searchPara
     data: { user },
   } = await getSessionUser(supabase);
   if (!user) filters.page = 1;
-  const { data, error } = filters.q
-    ? await searchByName(supabase, { ...filters, q: filters.q })
-    : await supabase.rpc("search_creators", user ? toRpcArgs(filters) : { ...toRpcArgs(filters), p_limit: GUEST_LIMIT });
+  const { data, error } = !user
+    ? await searchForGuests(supabase, filters, GUEST_LIMIT + 4)
+    : filters.q
+      ? await searchByName(supabase, { ...filters, q: filters.q })
+      : await supabase.rpc("search_creators", toRpcArgs(filters));
   const rows = (data ?? []) as Row[];
   const official = user ? [] : ((await supabase.from("official_accounts").select("user_id")).data ?? []).map((o) => o.user_id as string);
   const others = rows.map((r) => r.user_id).filter((id) => id !== user?.id);
@@ -123,12 +125,10 @@ async function Search({ searchParams }: Pick<PageProps<"/creators">, "searchPara
 }
 
 /**
- * What a signed-out visitor sees: real members with a profile photo, biggest audience first
- * (never the Peerpop account). Creators without a photo only fill in when there are too few.
+ * What a signed-out visitor sees: real members with a profile photo, highest followers first
+ * (searchForGuests), never the Peerpop account.
  */
 function guestView(rows: Row[], official: string[]) {
   const members = rows.filter((r) => !official.includes(r.user_id));
-  const withPhoto = members.filter((r) => r.photo_path).sort((a, b) => (b.max_followers ?? -1) - (a.max_followers ?? -1));
-  const list = withPhoto.length >= 8 ? withPhoto : [...withPhoto, ...members.filter((r) => !r.photo_path)];
-  return list.slice(0, GUEST_LIMIT);
+  return members.slice(0, GUEST_LIMIT);
 }

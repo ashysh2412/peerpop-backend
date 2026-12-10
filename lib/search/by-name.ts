@@ -11,11 +11,37 @@ const COLUMNS =
  * blocked people stay out, and it applies the same filters. No database change needed.
  */
 export async function searchByName(supabase: SupabaseClient, f: SearchFilters & { q: string }) {
+  const { query, from } = filtered(supabase, f);
+  const { data, count, error } = await query
+    .order("has_verified", { ascending: false })
+    .order("max_followers", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .range(from, from + PAGE_SIZE - 1);
+  const total = count ?? 0;
+  const rows = ((data ?? []) as Omit<CreatorRow, "total_count">[]).map((r) => ({ ...r, total_count: total }));
+  return { data: rows, error };
+}
+
+/**
+ * What signed-out visitors see: creators with a profile photo, highest followers first (the
+ * bigger of their Instagram and YouTube counts, verified or not), with the same filters.
+ */
+export async function searchForGuests(supabase: SupabaseClient, f: SearchFilters, limit: number) {
+  const { query } = filtered(supabase, f);
+  const { data, count, error } = await query
+    .not("photo_path", "is", null)
+    .order("max_followers", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .range(0, limit - 1);
+  const total = count ?? 0;
+  const rows = ((data ?? []) as Omit<CreatorRow, "total_count">[]).map((r) => ({ ...r, total_count: total }));
+  return { data: rows, error };
+}
+
+function filtered(supabase: SupabaseClient, f: SearchFilters) {
   const bucket = FOLLOWER_BUCKETS.find(([b]) => b === f.followers);
-  let query = supabase
-    .from("creator_search_rows")
-    .select(COLUMNS, { count: "exact" })
-    .ilike("display_name", `%${f.q}%`);
+  let query = supabase.from("creator_search_rows").select(COLUMNS, { count: "exact" });
+  if (f.q) query = query.ilike("display_name", `%${f.q}%`);
   if (f.city) query = query.eq("city_slug", f.city);
   if (f.niches.length) query = query.overlaps("niches", f.niches);
   if (f.skills.length) query = query.overlaps("skills", f.skills);
@@ -25,13 +51,5 @@ export async function searchByName(supabase: SupabaseClient, f: SearchFilters & 
   if (f.collab) query = query.eq("open_to_collab", true);
   if (f.verified) query = query.eq("has_verified", true);
   if (f.sort === "views") query = query.order("avg_views", { ascending: false, nullsFirst: false });
-  const from = (f.page - 1) * PAGE_SIZE;
-  const { data, count, error } = await query
-    .order("has_verified", { ascending: false })
-    .order("max_followers", { ascending: false, nullsFirst: false })
-    .order("created_at", { ascending: false })
-    .range(from, from + PAGE_SIZE - 1);
-  const total = count ?? 0;
-  const rows = ((data ?? []) as Omit<CreatorRow, "total_count">[]).map((r) => ({ ...r, total_count: total }));
-  return { data: rows, error };
+  return { query, from: (f.page - 1) * PAGE_SIZE };
 }
