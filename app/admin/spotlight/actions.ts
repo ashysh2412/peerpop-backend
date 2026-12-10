@@ -23,9 +23,9 @@ function text(form: FormData, key: string, max: number) {
   return String(form.get(key) ?? "").trim().slice(0, max);
 }
 
-function back(id: string, msg: string): never {
+function back(id: string, msg: string, platform?: string): never {
   revalidatePath(`/admin/spotlight/${id}`);
-  redirect(`/admin/spotlight/${id}?msg=${encodeURIComponent(msg)}`);
+  redirect(`/admin/spotlight/${id}?msg=${encodeURIComponent(msg)}${platform ? `&p=${platform}` : ""}`);
 }
 
 function parseCount(raw: FormDataEntryValue | null) {
@@ -62,13 +62,6 @@ export async function updateSpotlight(form: FormData) {
   const description = text(form, "description", 600);
   const patch: Record<string, unknown> = { title, category, description, updated_at: new Date().toISOString() };
   patch.target_count = Math.min(20, Math.max(1, Number(form.get("target_count")) || e.target_count));
-  // The platform can only change while nobody is picked yet.
-  const platform = form.get("platform");
-  if (e.status !== "published" && (platform === "instagram" || platform === "youtube") && platform !== e.platform) {
-    const { count } = await db.from("spotlight_awards").select("id", { count: "exact", head: true }).eq("event_id", id);
-    if ((count ?? 0) > 0) back(id, "Remove the picked creators before switching platform.");
-    patch.platform = platform;
-  }
   await db.from("spotlight_events").update(patch).eq("id", id);
   // A published Spotlight's post text follows the edit.
   if (e.post_id) await db.from("posts").update({ body: postBody({ title, description }) }).eq("id", e.post_id);
@@ -91,11 +84,11 @@ export async function addCreator(form: FormData) {
   const { error } = await db.from("spotlight_awards").insert({
     event_id: id,
     user_id: userId,
-    platform: e.platform,
+    platform: form.get("platform") === "youtube" ? "youtube" : "instagram",
     follower_count: parseCount(form.get("followers")),
     count_source: form.get("verified") === "1" ? "verified" : "admin_checked",
   });
-  back(id, error ? (error.code === "23505" ? "Already picked." : "Couldn't add them.") : "Added. Check their count below.");
+  back(id, error ? (error.code === "23505" ? "Already picked." : "Couldn't add them.") : "Added. Check their count below.", form.get("platform") === "youtube" ? "youtube" : "instagram");
 }
 
 export async function saveCount(form: FormData) {

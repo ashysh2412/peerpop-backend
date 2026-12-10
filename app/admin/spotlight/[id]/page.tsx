@@ -56,9 +56,11 @@ async function SpotlightEvent({ params, searchParams }: PageProps<"/admin/spotli
   const min = num(sp.min);
   const max = num(sp.max);
   const picked = new Set(awards.map((a) => a.user_id));
-  const candidates = published ? [] : (await getCandidates(e.platform, { niche, min, max, sort }, now)).filter((c) => !picked.has(c.user_id));
+  // Which platform to search right now. One Spotlight can mix Instagram and YouTube creators.
+  const finder = sp.p === "youtube" ? "youtube" : sp.p === "instagram" ? "instagram" : e.platform;
+  const candidates = published ? [] : (await getCandidates(finder, { niche, min, max, sort }, now)).filter((c) => !picked.has(c.user_id));
   const stats = published ? await getEventStats(e, awards) : null;
-  const word = AUDIENCE_WORD[e.platform];
+  const word = AUDIENCE_WORD[finder];
   const sample = active[0];
   const email = spotlightEmail({ name: sample ? firstName(sample.display_name) : "Creator", category: e.category, url: "#" });
   const today = new Date(now + 5.5 * 3600000).toISOString().slice(0, 10);
@@ -69,7 +71,7 @@ async function SpotlightEvent({ params, searchParams }: PageProps<"/admin/spotli
         <BackLink href="/admin/spotlight">Peerpop Spotlight</BackLink>
         <h1 className="page-title">{e.title}</h1>
         <p className="mt-1 text-sm text-muted">
-          {PLATFORM_LABEL[e.platform]} · {e.category} ·{" "}
+          {e.category} ·{" "}
           {published
             ? `Published ${spotlightDate(e.published_at)}`
             : e.status === "scheduled"
@@ -133,15 +135,6 @@ async function SpotlightEvent({ params, searchParams }: PageProps<"/admin/spotli
           <textarea name="description" maxLength={600} rows={2} defaultValue={e.description} className="textarea" />
         </label>
         <div className="flex flex-wrap gap-4">
-          {!published && (
-            <label className="flex flex-col gap-1 text-sm">
-              Platform
-              <select name="platform" defaultValue={e.platform} className="input">
-                <option value="instagram">Instagram</option>
-                <option value="youtube">YouTube</option>
-              </select>
-            </label>
-          )}
           <label className="flex flex-col gap-1 text-sm">
             How many creators
             <input name="target_count" type="number" min={1} max={20} defaultValue={e.target_count} className="input w-28" />
@@ -168,7 +161,7 @@ async function SpotlightEvent({ params, searchParams }: PageProps<"/admin/spotli
                     {a.display_name}
                   </Link>
                   <p className="text-xs text-muted">
-                    {a.niches[0] ? labelFor(NICHES, a.niches[0]) : "No niche"}
+                    {PLATFORM_LABEL[a.platform]} · {a.niches[0] ? labelFor(NICHES, a.niches[0]) : "No niche"}
                     {a.count_source === "verified" ? " · Verified by YouTube" : " · You check this count"}
                     {published ? ` · ${EMAIL[a.email_status]}` : ""}
                     {a.status === "revoked" ? " · Revoked" : ""}
@@ -182,8 +175,8 @@ async function SpotlightEvent({ params, searchParams }: PageProps<"/admin/spotli
                     name="followers"
                     inputMode="numeric"
                     defaultValue={a.follower_count ?? ""}
-                    placeholder={word}
-                    aria-label={`${a.display_name}'s ${word} today`}
+                    placeholder={AUDIENCE_WORD[a.platform]}
+                    aria-label={`${a.display_name}'s ${AUDIENCE_WORD[a.platform]} today`}
                     className="input h-9 w-28"
                   />
                   <button className="btn-ghost btn-sm">Save</button>
@@ -206,15 +199,27 @@ async function SpotlightEvent({ params, searchParams }: PageProps<"/admin/spotli
             );
           })}
         </ul>
-        {!published && e.platform === "instagram" && active.length > 0 && (
+        {!published && active.some((a) => a.platform === "instagram" && a.count_source !== "verified") && (
           <p className="text-xs text-muted">Instagram counts are what each creator typed. Open their Instagram, check today&apos;s number, and save it here.</p>
         )}
       </section>
 
       {!published && (
         <section className="card flex flex-col gap-3 p-5">
-          <h2 className="font-semibold">Find creators on {PLATFORM_LABEL[e.platform]}</h2>
+          <h2 className="font-semibold">Find creators</h2>
+          <div className="tabs self-start">
+            {(["instagram", "youtube"] as const).map((pl) => (
+              <Link
+                key={pl}
+                href={`/admin/spotlight/${e.id}?p=${pl}`}
+                className={`rounded-full px-4 py-1.5 text-sm font-semibold ${finder === pl ? "bg-ink text-brand" : "text-muted"}`}
+              >
+                {PLATFORM_LABEL[pl]}
+              </Link>
+            ))}
+          </div>
           <form className="flex flex-wrap items-end gap-2 text-sm">
+            <input type="hidden" name="p" value={finder} />
             <label className="flex flex-col gap-1">
               Niche
               <select name="niche" defaultValue={niche ?? ""} className="input h-9">
@@ -268,6 +273,7 @@ async function SpotlightEvent({ params, searchParams }: PageProps<"/admin/spotli
                     <input type="hidden" name="user_id" value={c.user_id} />
                     <input type="hidden" name="followers" value={c.followers} />
                     <input type="hidden" name="verified" value={c.verified ? "1" : "0"} />
+                    <input type="hidden" name="platform" value={finder} />
                     {c.recent_days !== null && (
                       <>
                         <span className="flex items-center gap-1 rounded-lg bg-brand-soft px-2 py-1 text-xs">
@@ -304,6 +310,7 @@ async function SpotlightEvent({ params, searchParams }: PageProps<"/admin/spotli
                 post_id: e.post_id,
                 creators: active.map((a) => ({
                   award_id: a.id,
+                  platform: a.platform,
                   user_id: a.user_id,
                   handle: a.handle,
                   display_name: a.display_name,

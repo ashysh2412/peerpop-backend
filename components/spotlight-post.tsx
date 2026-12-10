@@ -82,7 +82,7 @@ export async function SpotlightPost({
                 <span className="mt-0.5 inline-flex items-center gap-1 text-sm font-bold">
                   {count}
                   {c.count_source === "verified" && <BadgeCheck size={13} aria-label="Verified" />}
-                  <span className="text-xs font-normal text-muted">{PLATFORM_LABEL[block.platform]}</span>
+                  <span className="text-xs font-normal text-muted">{PLATFORM_LABEL[c.platform]}</span>
                 </span>
               )}
               <div className="mt-auto w-full pt-1.5">
