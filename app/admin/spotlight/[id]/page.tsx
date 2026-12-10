@@ -1,0 +1,365 @@
+import type { Metadata } from "next";
+import { BadgeCheck, TriangleAlert } from "lucide-react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { Avatar } from "@/components/avatar";
+import { BackLink } from "@/components/back-link";
+import { CardsSkeleton } from "@/components/skeleton";
+import { SpotlightPost } from "@/components/spotlight-post";
+import { isConfirmedAdmin } from "@/lib/admin/access";
+import { NICHES, labelFor } from "@/lib/catalog";
+import { spotlightEmail } from "@/lib/email/spotlight";
+import { requireUser } from "@/lib/profile/data";
+import { getAwards, getCandidates, getEvent, getEventStats } from "@/lib/spotlight/admin";
+import { AUDIENCE_WORD, PLATFORM_LABEL, firstName, shortCount, spotlightDate } from "@/lib/spotlight/rules";
+import { addCreator, emailMeTest, publishSpotlight, removeCreator, retryEmails, saveCount, setRevoked, unschedule, updateSpotlight } from "../actions";
+
+export const metadata: Metadata = { title: "Spotlight · Admin · Peerpop", robots: { index: false } };
+// Publishing sends a few emails one by one.
+export const maxDuration = 60;
+
+function currentTime() {
+  return Date.now();
+}
+
+export default function SpotlightEventPage(props: PageProps<"/admin/spotlight/[id]">) {
+  return (
+    <main className="page flex max-w-3xl flex-col gap-6">
+      <Suspense fallback={<CardsSkeleton />}>
+        <SpotlightEvent {...props} />
+      </Suspense>
+    </main>
+  );
+}
+
+const EMAIL: Record<string, string> = { pending: "Email waiting", sending: "Email sending", sent: "Email sent", failed: "Email failed", skipped: "Emails off / no address" };
+
+function num(v: string | string[] | undefined) {
+  const n = Number(typeof v === "string" ? v.replace(/[,\s]/g, "") : NaN);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+async function SpotlightEvent({ params, searchParams }: PageProps<"/admin/spotlight/[id]">) {
+  const { id } = await params;
+  const { supabase } = await requireUser(`/admin/spotlight/${id}`);
+  if (!(await isConfirmedAdmin(supabase))) notFound();
+  const sp = await searchParams;
+  const e = /^[0-9a-f-]{36}$/i.test(id) ? await getEvent(id) : null;
+  if (!e) notFound();
+  const now = currentTime();
+  const awards = await getAwards(id);
+  const active = awards.filter((a) => a.status === "active");
+  const published = e.status === "published";
+  const niche = typeof sp.niche === "string" && sp.niche ? sp.niche : null;
+  const sort = sp.sort === "asc" ? "asc" : "desc";
+  const min = num(sp.min);
+  const max = num(sp.max);
+  const picked = new Set(awards.map((a) => a.user_id));
+  const candidates = published ? [] : (await getCandidates(e.platform, { niche, min, max, sort }, now)).filter((c) => !picked.has(c.user_id));
+  const stats = published ? await getEventStats(e, awards) : null;
+  const word = AUDIENCE_WORD[e.platform];
+  const sample = active[0];
+  const email = spotlightEmail({ name: sample ? firstName(sample.display_name) : "Creator", category: e.category, url: "#" });
+  const today = new Date(now + 5.5 * 3600000).toISOString().slice(0, 10);
+
+  return (
+    <>
+      <div>
+        <BackLink href="/admin/spotlight">Peerpop Spotlight</BackLink>
+        <h1 className="page-title">{e.title}</h1>
+        <p className="mt-1 text-sm text-muted">
+          {PLATFORM_LABEL[e.platform]} · {e.category} ·{" "}
+          {published
+            ? `Published ${spotlightDate(e.published_at)}`
+            : e.status === "scheduled"
+              ? `Scheduled for ${new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(e.publish_at!))}`
+              : "Draft (members can't see it)"}
+        </p>
+      </div>
+      {typeof sp.msg === "string" && <p className="rounded-xl bg-brand-soft px-4 py-3 text-sm font-medium">{sp.msg}</p>}
+
+      {stats && (
+        <section className="card flex flex-col gap-3 p-5">
+          <h2 className="font-semibold">How it&apos;s doing</h2>
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {(
+              [
+                ["Members who saw the post", stats.views],
+                ["Likes", stats.likes],
+                ["Comments", stats.comments],
+                ["Profile visits from the post", stats.profileVisits],
+                ["Story cards saved/shared", stats.cardDownloads],
+                ["Email clicks", stats.emailClicks],
+                ["New connections to featured", stats.newConnections],
+                [`Featured who came back (of ${stats.featured})`, stats.cameBack],
+              ] as const
+            ).map(([label, value]) => (
+              <div key={label} className="rounded-xl bg-sunken p-3">
+                <dt className="text-xs text-muted">{label}</dt>
+                <dd className="text-xl font-bold">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="flex flex-wrap gap-2">
+            {e.post_id && (
+              <Link href={`/posts/${e.post_id}`} className="btn-secondary btn-sm">
+                Open the post
+              </Link>
+            )}
+            {awards.some((a) => a.email_status === "failed") && (
+              <form action={retryEmails}>
+                <input type="hidden" name="id" value={e.id} />
+                <button className="btn-secondary btn-sm">Send failed emails again</button>
+              </form>
+            )}
+          </div>
+        </section>
+      )}
+
+      <form action={updateSpotlight} className="card flex flex-col gap-3 p-5">
+        <h2 className="font-semibold">Details</h2>
+        <input type="hidden" name="id" value={e.id} />
+        <label className="flex flex-col gap-1 text-sm">
+          Title
+          <input name="title" required maxLength={120} defaultValue={e.title} className="input" />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          Category
+          <input name="category" required maxLength={80} defaultValue={e.category} className="input" />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          Description
+          <textarea name="description" maxLength={600} rows={2} defaultValue={e.description} className="textarea" />
+        </label>
+        <div className="flex flex-wrap gap-4">
+          {!published && (
+            <label className="flex flex-col gap-1 text-sm">
+              Platform
+              <select name="platform" defaultValue={e.platform} className="input">
+                <option value="instagram">Instagram</option>
+                <option value="youtube">YouTube</option>
+              </select>
+            </label>
+          )}
+          <label className="flex flex-col gap-1 text-sm">
+            How many creators
+            <input name="target_count" type="number" min={1} max={20} defaultValue={e.target_count} className="input w-28" />
+          </label>
+        </div>
+        <button className="btn-secondary btn-sm self-start">Save details</button>
+      </form>
+
+      <section className="card flex flex-col gap-3 p-5">
+        <h2 className="font-semibold">
+          Picked creators{" "}
+          <span className="font-normal text-muted">
+            ({active.length} of {e.target_count})
+          </span>
+        </h2>
+        {awards.length === 0 && <p className="text-sm text-muted">Nobody yet. Add creators from the list below.</p>}
+        <ul className="flex flex-col divide-y divide-line">
+          {awards.map((a) => {
+            return (
+              <li key={a.id} className={`flex flex-wrap items-center gap-3 py-3 ${a.status === "revoked" ? "opacity-50" : ""}`}>
+                <Avatar path={a.photo_path} name={a.display_name} size={40} />
+                <div className="min-w-0 flex-1">
+                  <Link href={`/creators/${a.handle}`} className="font-semibold hover:underline">
+                    {a.display_name}
+                  </Link>
+                  <p className="text-xs text-muted">
+                    {a.niches[0] ? labelFor(NICHES, a.niches[0]) : "No niche"}
+                    {a.count_source === "verified" ? " · Verified by YouTube" : " · You check this count"}
+                    {published ? ` · ${EMAIL[a.email_status]}` : ""}
+                    {a.status === "revoked" ? " · Revoked" : ""}
+                  </p>
+                  {!a.photo_path && <p className="text-xs text-danger">No profile photo: the post and card show their first letter.</p>}
+                </div>
+                <form action={saveCount} className="flex items-center gap-1.5">
+                  <input type="hidden" name="id" value={e.id} />
+                  <input type="hidden" name="award_id" value={a.id} />
+                  <input
+                    name="followers"
+                    inputMode="numeric"
+                    defaultValue={a.follower_count ?? ""}
+                    placeholder={word}
+                    aria-label={`${a.display_name}'s ${word} today`}
+                    className="input h-9 w-28"
+                  />
+                  <button className="btn-ghost btn-sm">Save</button>
+                </form>
+                {published ? (
+                  <form action={setRevoked}>
+                    <input type="hidden" name="id" value={e.id} />
+                    <input type="hidden" name="award_id" value={a.id} />
+                    <input type="hidden" name="revoke" value={a.status === "active" ? "1" : "0"} />
+                    <button className="btn-ghost btn-sm">{a.status === "active" ? "Revoke" : "Restore"}</button>
+                  </form>
+                ) : (
+                  <form action={removeCreator}>
+                    <input type="hidden" name="id" value={e.id} />
+                    <input type="hidden" name="award_id" value={a.id} />
+                    <button className="btn-ghost btn-sm">Remove</button>
+                  </form>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        {!published && e.platform === "instagram" && active.length > 0 && (
+          <p className="text-xs text-muted">Instagram counts are what each creator typed. Open their Instagram, check today&apos;s number, and save it here.</p>
+        )}
+      </section>
+
+      {!published && (
+        <section className="card flex flex-col gap-3 p-5">
+          <h2 className="font-semibold">Find creators on {PLATFORM_LABEL[e.platform]}</h2>
+          <form className="flex flex-wrap items-end gap-2 text-sm">
+            <label className="flex flex-col gap-1">
+              Niche
+              <select name="niche" defaultValue={niche ?? ""} className="input h-9">
+                <option value="">All</option>
+                {NICHES.map(([v, l]) => (
+                  <option key={v} value={v}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1">
+              Min {word}
+              <input name="min" inputMode="numeric" defaultValue={min ?? ""} placeholder="e.g. 10000" className="input h-9 w-28" />
+            </label>
+            <label className="flex flex-col gap-1">
+              Max {word}
+              <input name="max" inputMode="numeric" defaultValue={max ?? ""} placeholder="any" className="input h-9 w-28" />
+            </label>
+            <label className="flex flex-col gap-1">
+              Sort
+              <select name="sort" defaultValue={sort} className="input h-9">
+                <option value="desc">Most {word} first</option>
+                <option value="asc">Fewest {word} first</option>
+              </select>
+            </label>
+            <button className="btn-secondary btn-sm h-9">Filter</button>
+          </form>
+          {candidates.length === 0 ? (
+            <p className="text-sm text-muted">No creators match.</p>
+          ) : (
+            <ul className="flex max-h-[520px] flex-col divide-y divide-line overflow-y-auto">
+              {candidates.map((c) => (
+                <li key={c.user_id} className="flex flex-wrap items-center gap-3 py-2.5">
+                  <Avatar path={c.photo_path} name={c.display_name} size={36} />
+                  <div className="min-w-0 flex-1">
+                    <Link href={`/creators/${c.handle}`} target="_blank" className="font-medium hover:underline">
+                      {c.display_name}
+                    </Link>
+                    <p className="text-xs text-muted">
+                      {c.niches[0] ? labelFor(NICHES, c.niches[0]) : "No niche"}
+                      {c.account_handle ? ` · ${c.account_handle}` : ""}
+                    </p>
+                  </div>
+                  <span className="flex items-center gap-1 text-sm font-semibold">
+                    {shortCount(c.followers)}
+                    {c.verified ? <BadgeCheck size={14} aria-label="Verified" /> : <span className="text-xs font-normal text-muted">typed</span>}
+                  </span>
+                  <form action={addCreator} className="flex items-center gap-2">
+                    <input type="hidden" name="id" value={e.id} />
+                    <input type="hidden" name="user_id" value={c.user_id} />
+                    <input type="hidden" name="followers" value={c.followers} />
+                    <input type="hidden" name="verified" value={c.verified ? "1" : "0"} />
+                    {c.recent_days !== null && (
+                      <>
+                        <span className="flex items-center gap-1 rounded-lg bg-brand-soft px-2 py-1 text-xs">
+                          <TriangleAlert size={12} /> In Spotlight {c.recent_days} days ago
+                        </span>
+                        <input type="hidden" name="override" value="1" />
+                      </>
+                    )}
+                    <button className={c.recent_days !== null ? "btn-ghost btn-sm" : "btn-secondary btn-sm"}>{c.recent_days !== null ? "Add anyway" : "Add"}</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {active.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="font-semibold">Preview: feed post</h2>
+          <div className="card p-4">
+            <SpotlightPost
+              preview
+              postId={null}
+              me={null}
+              now={now}
+              block={{
+                id: e.id,
+                title: e.title,
+                category: e.category,
+                description: e.description,
+                platform: e.platform,
+                published_at: e.published_at ?? new Date(now).toISOString(),
+                post_id: e.post_id,
+                creators: active.map((a) => ({
+                  award_id: a.id,
+                  user_id: a.user_id,
+                  handle: a.handle,
+                  display_name: a.display_name,
+                  photo_path: a.photo_path,
+                  niches: a.niches,
+                  follower_count: a.follower_count,
+                  count_source: a.count_source,
+                })),
+              }}
+            />
+          </div>
+          <h2 className="mt-2 font-semibold">Preview: congratulations email</h2>
+          <p className="-mt-2 text-xs text-muted">Subject: {email.subject}</p>
+          <iframe title="Email preview" srcDoc={email.html} className="h-[520px] w-full rounded-2xl border border-line bg-white" />
+          <form action={emailMeTest}>
+            <input type="hidden" name="id" value={e.id} />
+            <button className="btn-ghost btn-sm">Email me a test (only to you)</button>
+          </form>
+        </section>
+      )}
+
+      {!published && active.length > 0 && (
+        <section className="card flex flex-col gap-3 border-2 border-ink p-5">
+          <h2 className="font-semibold">Publish</h2>
+          {e.status === "scheduled" ? (
+            <form action={unschedule} className="flex flex-wrap items-center gap-3">
+              <input type="hidden" name="id" value={e.id} />
+              <p className="text-sm">It goes out automatically at the time above.</p>
+              <button className="btn-secondary btn-sm">Cancel schedule</button>
+            </form>
+          ) : (
+            <form action={publishSpotlight} className="flex flex-col gap-3 text-sm">
+              <input type="hidden" name="id" value={e.id} />
+              <label className="flex items-center gap-2">
+                <input type="radio" name="when" value="now" defaultChecked /> Publish now
+              </label>
+              <label className="flex flex-wrap items-center gap-2">
+                <input type="radio" name="when" value="schedule" /> Schedule for
+                <input type="date" name="date" min={today} defaultValue={today} className="input h-9 w-40" />
+                <select name="slot" className="input h-9" defaultValue="morning">
+                  <option value="morning">11:30 AM</option>
+                  <option value="evening">7:30 PM</option>
+                </select>
+              </label>
+              <p className="text-xs text-muted">
+                On publish: a post pinned on top of every member&apos;s feed for 7 days, the badge on {active.length === 1 ? "this creator's" : `these ${active.length} creators'`}{" "}
+                profiles, a bell for every member, and one email to each featured creator only.
+              </p>
+              <label className="flex items-start gap-2 font-medium">
+                <input type="checkbox" name="confirm" value="1" required className="mt-0.5" /> I checked each count today and want this to go live for all members.
+              </label>
+              <button className="btn-primary self-start">Publish</button>
+            </form>
+          )}
+        </section>
+      )}
+    </>
+  );
+}

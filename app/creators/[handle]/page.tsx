@@ -11,6 +11,9 @@ import { AvatarZoom } from "@/components/avatar-zoom";
 import { ContactBox } from "@/components/contact-box";
 import { Dropdown } from "@/components/dropdown";
 import { PostCard } from "@/components/post-card";
+import { SpotlightBadge } from "@/components/spotlight-badge";
+import { getAchievements } from "@/lib/spotlight/data";
+import { avatarUrl } from "@/lib/profile/avatar";
 import { ConnectPanel } from "@/components/connect-panel";
 import { VideoEmbed } from "@/components/video-embed";
 import { YouTubeStats } from "@/components/youtube-stats";
@@ -61,11 +64,13 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
     allVideos,
     allPosts,
     collabs,
+    achievements,
   ] = await Promise.all([
     getPublicPlatforms(supabase, profile.user_id),
     getVideos(supabase, profile.user_id),
     getFeedPostsBy(supabase, user?.id ?? null, profile, 5),
     getOpenCollabsBy(supabase, profile.user_id, new Date(now).toISOString()),
+    getAchievements(supabase, profile.user_id),
   ]);
   const isMe = user?.id === profile.user_id;
   const [connection, mutuals, contact, official] =
@@ -175,6 +180,11 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
               {role && <p className="truncate text-sm text-ink">{role}</p>}
             </div>
           </div>
+          {achievements.length > 0 && (
+            <div className="mt-2">
+              <SpotlightBadge achievements={achievements} isMe={isMe} name={profile.display_name} photoUrl={avatarUrl(profile.photo_path)} />
+            </div>
+          )}
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
             {city && (
               <span className="flex items-center gap-1">
