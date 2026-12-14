@@ -72,9 +72,17 @@ export async function winbackAudience(db: Db, now: number) {
 /** The "Turn off these emails" token for each member (creates default settings, all on, where missing). */
 async function unsubTokens(db: Db, ids: string[]) {
   if (ids.length === 0) return new Map<string, string>();
-  await db.from("email_settings").upsert(ids.map((user_id) => ({ user_id })), { onConflict: "user_id", ignoreDuplicates: true });
-  const { data } = await db.from("email_settings").select("user_id, unsub_token, collabs").in("user_id", ids);
-  return new Map((data ?? []).filter((s) => s.collabs !== false).map((s) => [s.user_id as string, s.unsub_token as string]));
+  const out = new Map<string, string>();
+  // 100 at a time: a few hundred ids in one request makes the web address too long and the lookup fails.
+  for (let i = 0; i < ids.length; i += 100) {
+    const part = ids.slice(i, i + 100);
+    const { error: upsertError } = await db.from("email_settings").upsert(part.map((user_id) => ({ user_id })), { onConflict: "user_id", ignoreDuplicates: true });
+    if (upsertError) throw upsertError;
+    const { data, error } = await db.from("email_settings").select("user_id, unsub_token, collabs").in("user_id", part);
+    if (error) throw error;
+    for (const s of data ?? []) if (s.collabs !== false) out.set(s.user_id as string, s.unsub_token as string);
+  }
+  return out;
 }
 
 /**
@@ -112,7 +120,7 @@ export async function sendWinbackRun(now: number, { limit = WINBACK_DAILY, sched
   const pick = eligible.filter((c) => !recent.has(c.user_id)).slice(0, limit);
   const tokens = await unsubTokens(db, pick.map((c) => c.user_id));
   const people = pick.filter((c) => tokens.has(c.user_id));
-  if (people.length === 0) return { sent: 0, note: "nobody due" };
+  if (people.length === 0) return { sent: 0, note: pick.length ? "no unsubscribe links" : "nobody due" };
   const at = scheduledAt && Date.parse(scheduledAt) > Date.now() ? scheduledAt : undefined;
 
   let sent = 0;
@@ -206,8 +214,8 @@ export async function refreshWinback(now: number, limit = 150) {
   // 3. Now has Instagram/YouTube, category and city. The time is exact when done in the pop-up
   //    (it logs the moment); otherwise it is when this check first noticed.
   const open = rows.filter((r) => !r.completed_at).map((r) => r.user_id);
-  for (let i = 0; i < open.length; i += 200) {
-    const ids = open.slice(i, i + 200);
+  for (let i = 0; i < open.length; i += 100) {
+    const ids = open.slice(i, i + 100);
     const [{ data: profiles }, { data: accounts }, { data: popup }] = await Promise.all([
       db.from("creator_profiles").select("user_id, city_slug, niches").in("user_id", ids),
       db.from("platform_accounts").select("user_id, platform, url, handle").in("user_id", ids),

@@ -127,13 +127,17 @@ async function Campaign({ searchParams }: Pick<PageProps<"/admin/campaign">, "se
           <li>Re-checked live: anyone who has since completed their details or got a request is no longer counted.</li>
           <li>Emails go out only while at least {WINBACK_MIN_OPEN_COLLABS} collabs are open.</li>
         </ul>
-        {WINBACK_ON && now < Date.parse(WINBACK_TONIGHT) && (
+        {WINBACK_ON && eligible.length - waitingForQuiet > 0 && (
           <div className="flex flex-col gap-2 rounded-2xl border border-brand p-3">
             <p className="text-sm">
-              <b>Tonight:</b> press once to send to everyone due now ({eligible.length - waitingForQuiet}). Resend holds the emails and delivers them at 10:00 PM IST.
+              {now < Date.parse(WINBACK_TONIGHT) ? (
+                <>Press once to send to everyone due now ({eligible.length - waitingForQuiet}). Resend holds the emails and delivers them at 10:00 PM IST.</>
+              ) : (
+                <>Press once to email everyone due now ({eligible.length - waitingForQuiet}) straight away, instead of 150 a day.</>
+              )}{" "}
               Anyone emailed by Peerpop in the last 24 hours gets it at the 11:30 AM run instead.
             </p>
-            <ScheduleButton count={eligible.length - waitingForQuiet} label={WINBACK_TONIGHT_LABEL} />
+            <ScheduleButton count={eligible.length - waitingForQuiet} label={now < Date.parse(WINBACK_TONIGHT) ? WINBACK_TONIGHT_LABEL : "now"} />
           </div>
         )}
         <div className="rounded-2xl bg-sunken p-3 text-sm">

@@ -36,6 +36,7 @@ export async function scheduleTonight(): Promise<FormState> {
   if (note === "off") return { message: "The campaign is switched off." };
   if (note === "too few open collabs") return { message: "Fewer than 3 collabs are open, so nothing was sent." };
   if (note === "no email key") return { message: "Email isn't set up here, so nothing was sent." };
-  if (sent === 0) return { message: "Nobody is due right now. Nothing new was scheduled." };
+  if (note === "no unsubscribe links") return { message: "Couldn't prepare the emails (unsubscribe links). Nothing was sent." };
+  if (sent === 0) return { message: "Nothing was sent. Please send Claude a screenshot." };
   return { ok: true, message: `${sent} emails ${note.startsWith("scheduled") ? "scheduled for 10:00 PM IST" : "sent"}. Press again if any are still left.` };
 }

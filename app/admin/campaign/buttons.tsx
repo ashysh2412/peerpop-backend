@@ -33,12 +33,12 @@ export function ScheduleButton({ count, label }: { count: number; label: string 
     <form action={action} className="flex flex-col gap-2">
       {sure ? (
         <div className="flex flex-wrap gap-2">
-          <SubmitButton pendingText="Scheduling… (about 2 minutes, keep this page open)">Yes, schedule {count} emails for {label}</SubmitButton>
+          <SubmitButton pendingText="Sending… (about 2 minutes, keep this page open)">{label === "now" ? `Yes, send ${count} emails now` : `Yes, schedule ${count} emails for ${label}`}</SubmitButton>
           <button type="button" className="btn-secondary" onClick={() => setSure(false)}>Cancel</button>
         </div>
       ) : (
         <button type="button" className="btn-primary" disabled={count === 0} onClick={() => setSure(true)}>
-          Schedule for {label}
+          {label === "now" ? "Send to everyone now" : `Schedule for ${label}`}
         </button>
       )}
       <FormMessage state={state} />
