@@ -1,6 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { type BasicsState, basicsShown, basicsSkipped, saveBasics } from "@/app/home/basics-actions";
@@ -10,6 +11,9 @@ import { useModalDialog } from "./use-modal-dialog";
 
 /** Set when the member taps "Skip for now": the popup stays away until the browser tab is closed. */
 const SKIP_KEY = "pp-basics-skipped";
+
+/** Where "Skip for now" goes when the creator came from the "Unlock My Collaborations" email. */
+const AFTER_EMAIL_SKIP = "/collabs?from=email";
 
 const FIELDS: Record<Basic, { label: string; why: string }> = {
   link: { label: "Instagram / YouTube ID", why: "So other creators can see your work" },
@@ -64,23 +68,35 @@ function Select({ name, options, placeholder, error }: { name: Basic; options: r
  * "Let's find your next collaboration!": shown on Home to creators missing their Instagram/YouTube,
  * content category or city. Asks only for what's missing and shows what's already filled in.
  * "Skip for now" hides it for the rest of the visit. `preview` (admins only) shows all three fields and saves nothing.
+ * `fromEmail` (opened from the "Unlock My Collaborations" email): shows even if skipped earlier, and skipping opens collabs.
  */
-export function BasicsPopup({ missing, done, preview = false }: { missing: Basic[]; done: { field: Basic; value: string }[]; preview?: boolean }) {
+export function BasicsPopup({
+  missing,
+  done,
+  preview = false,
+  fromEmail = false,
+}: {
+  missing: Basic[];
+  done: { field: Basic; value: string }[];
+  preview?: boolean;
+  fromEmail?: boolean;
+}) {
   const ref = useModalDialog();
+  const router = useRouter();
   const [state, action] = useActionState<BasicsState, FormData>(saveBasics, {});
   const e = state.errors ?? {};
 
   useEffect(() => {
     const d = ref.current;
     if (!d || d.open) return;
-    if (!preview) {
+    if (!preview && !fromEmail) {
       try {
         if (sessionStorage.getItem(SKIP_KEY)) return;
       } catch {}
     }
     d.showModal();
     if (!preview) basicsShown().catch(() => {});
-  }, [ref, preview]);
+  }, [ref, preview, fromEmail]);
 
   function skip() {
     if (!preview) {
@@ -90,6 +106,7 @@ export function BasicsPopup({ missing, done, preview = false }: { missing: Basic
       basicsSkipped().catch(() => {});
     }
     ref.current?.close();
+    if (fromEmail && !preview) router.push(AFTER_EMAIL_SKIP);
   }
 
   return (

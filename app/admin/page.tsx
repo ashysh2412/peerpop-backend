@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Camera, Download, Lightbulb, Flag, Globe, HeartHandshake, MessageCircle, Search, Star } from "lucide-react";
+import { Camera, Download, Lightbulb, Flag, Globe, HeartHandshake, Mail, MessageCircle, Search, Star } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Fragment, Suspense } from "react";
@@ -85,6 +85,9 @@ async function Admin({ searchParams }: Pick<PageProps<"/admin">, "searchParams">
         </Link>
         <Link href="/admin/broadcast" className="btn-secondary">
           <MessageCircle size={16} /> Message members
+        </Link>
+        <Link href="/admin/campaign" className="btn-secondary">
+          <Mail size={16} /> Email campaign
         </Link>
         <Link href="/admin/jodi" className="btn-secondary">
           <HeartHandshake size={16} /> Auto Jodi

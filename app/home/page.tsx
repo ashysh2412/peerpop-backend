@@ -37,6 +37,7 @@ import { after } from "next/server";
 import { HomeSkeleton } from "@/components/skeleton";
 import { StickyRail } from "@/components/sticky-rail";
 import { getPinnedPostIds } from "@/lib/spotlight/data";
+import { redirect } from "next/navigation";
 import { BasicsPopup } from "@/components/basics-popup";
 import { type Basic, missingBasics } from "@/lib/profile/basics";
 import { isConfirmedAdmin } from "@/lib/admin/access";
@@ -77,7 +78,7 @@ async function Home({
 }: Pick<PageProps<"/home">, "searchParams">) {
   const { supabase, user } = await requireUser("/home");
   const { profile, created } = await ensureProfile(supabase, user);
-  const { before, tab, welcome, note, popup } = await searchParams;
+  const { before, tab, welcome, note, popup, from } = await searchParams;
   const showCollabs = tab === "collabs";
   const cursor =
     typeof before === "string" && !Number.isNaN(Date.parse(before))
@@ -127,6 +128,10 @@ async function Home({
   // Admins can look at it with ?popup=preview (all three fields, saves nothing).
   const basicsMissing = cursor || official.data ? [] : missingBasics(profile, platforms);
   const basicsPreview = !cursor && popup === "preview" && (await isConfirmedAdmin(supabase));
+  // From the "Unlock My Collaborations" email: the pop-up opens even if skipped earlier, and both
+  // saving and skipping lead to open collabs. Already complete? Straight to collabs.
+  const fromEmail = from === "winback" && !cursor && !basicsPreview;
+  if (fromEmail && basicsMissing.length === 0) redirect("/collabs?from=email");
   const social = platforms.find((a) => (a.platform === "instagram" || a.platform === "youtube") && (a.handle || a.url));
   const basicsDone: { field: Basic; value: string }[] = basicsPreview
     ? []
@@ -264,7 +269,7 @@ async function Home({
       />
       <div className="flex min-w-0 flex-col gap-5">
         {(basicsPreview || basicsMissing.length > 0) && (
-          <BasicsPopup missing={basicsPreview ? ["link", "category", "city"] : basicsMissing} done={basicsDone} preview={basicsPreview} />
+          <BasicsPopup missing={basicsPreview ? ["link", "category", "city"] : basicsMissing} done={basicsDone} preview={basicsPreview} fromEmail={fromEmail} />
         )}
         {!cursor && (
           <>
