@@ -9,9 +9,9 @@ export const WINBACK_CAMPAIGN = "winback-d-2026-12";
 
 /**
  * Master switch. Nothing is ever emailed while this is false (the admin's "Send a test to me" still works).
- * Turned on only after the founder approves the count, preview and schedule.
+ * Turned on 14 Dec 2026 after the founder said "go live".
  */
-export const WINBACK_ON = false;
+export const WINBACK_ON = true;
 
 /** Only creators who had signed up when Group D was picked (14 Dec 2026, 9 PM IST) are emailed. */
 export const WINBACK_CUTOFF = "2026-12-14T15:30:00Z";
