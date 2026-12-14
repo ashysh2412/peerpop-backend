@@ -37,6 +37,10 @@ import { after } from "next/server";
 import { HomeSkeleton } from "@/components/skeleton";
 import { StickyRail } from "@/components/sticky-rail";
 import { getPinnedPostIds } from "@/lib/spotlight/data";
+import { BasicsPopup } from "@/components/basics-popup";
+import { type Basic, missingBasics } from "@/lib/profile/basics";
+import { isConfirmedAdmin } from "@/lib/admin/access";
+import { CITIES, NICHES, labelFor } from "@/lib/catalog";
 
 export const metadata: Metadata = { title: "Home · Peerpop" };
 
@@ -73,7 +77,7 @@ async function Home({
 }: Pick<PageProps<"/home">, "searchParams">) {
   const { supabase, user } = await requireUser("/home");
   const { profile, created } = await ensureProfile(supabase, user);
-  const { before, tab, welcome, note } = await searchParams;
+  const { before, tab, welcome, note, popup } = await searchParams;
   const showCollabs = tab === "collabs";
   const cursor =
     typeof before === "string" && !Number.isNaN(Date.parse(before))
@@ -119,6 +123,18 @@ async function Home({
       ? Promise.resolve({ total: 0, interests: [] })
       : getWaitingInterests(supabase, user.id),
   ]);
+  // "Let's find your next collaboration!": only for creators missing their Instagram/YouTube, category or city.
+  // Admins can look at it with ?popup=preview (all three fields, saves nothing).
+  const basicsMissing = cursor || official.data ? [] : missingBasics(profile, platforms);
+  const basicsPreview = !cursor && popup === "preview" && (await isConfirmedAdmin(supabase));
+  const social = platforms.find((a) => (a.platform === "instagram" || a.platform === "youtube") && (a.handle || a.url));
+  const basicsDone: { field: Basic; value: string }[] = basicsPreview
+    ? []
+    : [
+        ...(social ? [{ field: "link" as const, value: social.handle || social.url || "" }] : []),
+        ...(profile.niches.length ? [{ field: "category" as const, value: profile.niches.map((n) => labelFor(NICHES, n)).join(", ") }] : []),
+        ...(profile.city_slug ? [{ field: "city" as const, value: labelFor(CITIES, profile.city_slug) }] : []),
+      ];
   const myFollowers =
     Math.max(
       0,
@@ -247,6 +263,9 @@ async function Home({
         platforms={platforms}
       />
       <div className="flex min-w-0 flex-col gap-5">
+        {(basicsPreview || basicsMissing.length > 0) && (
+          <BasicsPopup missing={basicsPreview ? ["link", "category", "city"] : basicsMissing} done={basicsDone} preview={basicsPreview} />
+        )}
         {!cursor && (
           <>
             <HomeHeader firstName={firstName} people={people} />

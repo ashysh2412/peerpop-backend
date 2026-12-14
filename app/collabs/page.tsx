@@ -134,6 +134,12 @@ async function Collabs({ searchParams }: Pick<PageProps<"/collabs">, "searchPara
   return frame(
     <>
       {tabs}
+      {user && one(params.from) === "profile" && (
+        <p role="status" className="rounded-2xl bg-brand px-4 py-3 text-sm font-medium text-ink">
+          Saved to your profile.{" "}
+          {fits.size > 0 ? "Collabs that fit you are marked \u201cFits you\u201d and shown first." : "Here are the open collabs on Peerpop right now."}
+        </p>
+      )}
       <div className="flex flex-col gap-2">
         <FilterPills filters={filters} />
         <p className="text-sm text-muted tabular-nums">
