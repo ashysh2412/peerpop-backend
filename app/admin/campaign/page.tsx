@@ -12,6 +12,8 @@ import {
   WINBACK_RUN_LABEL,
   WINBACK_SUBJECT,
   WINBACK_SUCCESS_HOURS,
+  WINBACK_TONIGHT,
+  WINBACK_TONIGHT_LABEL,
   firstName,
   winbackEmail,
   winbackSchedule,
@@ -21,7 +23,10 @@ import { openCollabCount, winbackAudience, winbackRows } from "@/lib/campaign/wi
 import { SITE_URL } from "@/lib/email/prefs";
 import { requireUser } from "@/lib/profile/data";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { RefreshButton, TestButton } from "./buttons";
+import { RefreshButton, ScheduleButton, TestButton } from "./buttons";
+
+// "Schedule for tonight" sends a few hundred emails one by one.
+export const maxDuration = 300;
 
 export const metadata: Metadata = { title: "Email campaign · Admin · Peerpop", robots: { index: false } };
 
@@ -122,6 +127,15 @@ async function Campaign({ searchParams }: Pick<PageProps<"/admin/campaign">, "se
           <li>Re-checked live: anyone who has since completed their details or got a request is no longer counted.</li>
           <li>Emails go out only while at least {WINBACK_MIN_OPEN_COLLABS} collabs are open.</li>
         </ul>
+        {WINBACK_ON && now < Date.parse(WINBACK_TONIGHT) && (
+          <div className="flex flex-col gap-2 rounded-2xl border border-brand p-3">
+            <p className="text-sm">
+              <b>Tonight:</b> press once to send to everyone due now ({eligible.length - waitingForQuiet}). Resend holds the emails and delivers them at 10:00 PM IST.
+              Anyone emailed by Peerpop in the last 24 hours gets it at the 11:30 AM run instead.
+            </p>
+            <ScheduleButton count={eligible.length - waitingForQuiet} label={WINBACK_TONIGHT_LABEL} />
+          </div>
+        )}
         <div className="rounded-2xl bg-sunken p-3 text-sm">
           <p><b>Schedule:</b> {WINBACK_DAILY} emails a day at {WINBACK_RUN_LABEL}, newest sign-ups first.</p>
           <p>

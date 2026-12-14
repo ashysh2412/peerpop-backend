@@ -4,7 +4,8 @@ import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { isConfirmedAdmin } from "@/lib/admin/access";
-import { refreshWinback, sendWinbackTest } from "@/lib/campaign/winback-d-run";
+import { WINBACK_TONIGHT } from "@/lib/campaign/winback-d";
+import { refreshWinback, sendWinbackRun, sendWinbackTest } from "@/lib/campaign/winback-d-run";
 import type { FormState } from "@/lib/profile/types";
 import { createClient } from "@/lib/supabase/server";
 
@@ -25,4 +26,16 @@ export async function refreshNumbers(): Promise<FormState> {
   const { checked } = await refreshWinback(Date.now(), 150);
   refresh();
   return { ok: true, message: `Numbers updated (${checked} email statuses checked).` };
+}
+
+/** "Schedule for 10:00 PM tonight": everyone due now gets the email, held by Resend until 10:00 PM IST. Once each. */
+export async function scheduleTonight(): Promise<FormState> {
+  if (!(await isConfirmedAdmin(await createClient()))) notFound();
+  const { sent, note } = await sendWinbackRun(Date.now(), { limit: 5000, scheduledAt: WINBACK_TONIGHT });
+  refresh();
+  if (note === "off") return { message: "The campaign is switched off." };
+  if (note === "too few open collabs") return { message: "Fewer than 3 collabs are open, so nothing was sent." };
+  if (note === "no email key") return { message: "Email isn't set up here, so nothing was sent." };
+  if (sent === 0) return { message: "Nobody is due right now. Nothing new was scheduled." };
+  return { ok: true, message: `${sent} emails ${note.startsWith("scheduled") ? "scheduled for 10:00 PM IST" : "sent"}. Press again if any are still left.` };
 }

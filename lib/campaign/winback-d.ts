@@ -22,6 +22,10 @@ export const WINBACK_DAILY = 150;
 /** Daily run time (Vercel cron "0 6 * * *" = 11:30 AM IST). The 7:30 PM run carries the regular emails. */
 export const WINBACK_RUN_LABEL = "11:30 AM IST";
 
+/** The founder asked for the first send at 10:00 PM IST on 14 Dec 2026: Resend holds the emails until then. */
+export const WINBACK_TONIGHT = "2026-12-14T16:30:00Z";
+export const WINBACK_TONIGHT_LABEL = "10:00 PM tonight (14 Dec)";
+
 /** No emails go out unless at least this many collabs are open, so the email's promise is true. */
 export const WINBACK_MIN_OPEN_COLLABS = 3;
 

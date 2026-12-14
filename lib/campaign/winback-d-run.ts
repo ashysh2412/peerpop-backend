@@ -53,10 +53,13 @@ async function emailedRecently(db: Db, now: number) {
 export async function winbackAudience(db: Db, now: number) {
   const [candidates, { data: rows }, recent] = await Promise.all([
     winbackCandidates(db),
-    db.from("campaign_sends").select("user_id, status").eq("campaign", WINBACK_CAMPAIGN).limit(20000),
+    db.from("campaign_sends").select("user_id, status, created_at").eq("campaign", WINBACK_CAMPAIGN).limit(20000),
     emailedRecently(db, now),
   ]);
-  const done = new Set((rows ?? []).filter((r) => r.status !== "failed").map((r) => r.user_id as string));
+  // "failed" and long-stuck "queued" rows (a run that was cut off) are tried again; the per-creator
+  // idempotency key stops Resend delivering twice if the first try did go out.
+  const stuck = (r: { status: string; created_at: string }) => r.status === "queued" && now - Date.parse(r.created_at) > 15 * 60_000;
+  const done = new Set((rows ?? []).filter((r) => r.status !== "failed" && !stuck(r)).map((r) => r.user_id as string));
   const emailsOff = candidates.filter((c) => c.emails_off).length;
   const already = candidates.filter((c) => !c.emails_off && done.has(c.user_id)).length;
   const eligible = candidates
@@ -74,76 +77,82 @@ async function unsubTokens(db: Db, ids: string[]) {
   return new Map((data ?? []).filter((s) => s.collabs !== false).map((s) => [s.user_id as string, s.unsub_token as string]));
 }
 
-/** Sends up to 100 emails in one Resend call and returns their Resend ids in order, or null if refused. */
-async function sendBatch(emails: { to: string; subject: string; html: string; text: string }[], idempotencyKey: string) {
+/**
+ * Sends one email through Resend and returns its id, or null if refused. `scheduledAt` makes Resend hold it
+ * until then. The idempotency key (one per creator) means a retry can never deliver it twice.
+ */
+async function sendOne(email: { to: string; subject: string; html: string; text: string }, idempotencyKey: string, scheduledAt?: string) {
   const key = resendKey();
   if (!key) return null;
-  const res = await fetch(`${RESEND}/emails/batch`, {
+  const res = await fetch(`${RESEND}/emails`, {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
-    body: JSON.stringify(emails.map((e) => ({ from: FROM, ...e }))),
+    body: JSON.stringify({ from: FROM, ...email, ...(scheduledAt ? { scheduled_at: scheduledAt } : {}) }),
   });
   if (!res.ok) {
-    console.error(`Winback batch failed with ${res.status}`);
+    console.error(`Winback email failed with ${res.status}`);
     return null;
   }
-  const body = (await res.json().catch(() => null)) as { data?: { id: string }[] } | null;
-  return body?.data?.map((d) => d.id) ?? [];
+  const body = (await res.json().catch(() => null)) as { id?: string } | null;
+  return body?.id ?? "";
 }
 
 /**
- * The daily run: emails the next WINBACK_DAILY creators of Group D, once each. Does nothing while the
+ * Emails the next `limit` creators of Group D, once each (the daily run uses WINBACK_DAILY; the admin's
+ * "Schedule for tonight" sends everyone due, held by Resend until `scheduledAt`). Does nothing while the
  * campaign is switched off, when fewer than WINBACK_MIN_OPEN_COLLABS collabs are open, or without Resend.
  */
-export async function sendWinbackRun(now: number) {
+export async function sendWinbackRun(now: number, { limit = WINBACK_DAILY, scheduledAt }: { limit?: number; scheduledAt?: string } = {}) {
   if (!WINBACK_ON) return { sent: 0, note: "off" };
   if (!resendKey()) return { sent: 0, note: "no email key" };
   const db = createAdminClient();
   if ((await openCollabCount(db, now)) < WINBACK_MIN_OPEN_COLLABS) return { sent: 0, note: "too few open collabs" };
 
   const { eligible, recent } = await winbackAudience(db, now);
-  const pick = eligible.filter((c) => !recent.has(c.user_id)).slice(0, WINBACK_DAILY);
+  const pick = eligible.filter((c) => !recent.has(c.user_id)).slice(0, limit);
   const tokens = await unsubTokens(db, pick.map((c) => c.user_id));
   const people = pick.filter((c) => tokens.has(c.user_id));
   if (people.length === 0) return { sent: 0, note: "nobody due" };
-
-  // Claim each person first: the unique (campaign, user) key means nobody can ever be sent it twice.
-  const { data: claimed, error } = await db
-    .from("campaign_sends")
-    .upsert(
-      people.map((c) => ({
-        campaign: WINBACK_CAMPAIGN,
-        user_id: c.user_id,
-        email: c.email,
-        first_name: firstName(c.display_name),
-        missing: c.missing,
-        status: "queued",
-      })),
-      { onConflict: "campaign,user_id" },
-    )
-    .select("id, user_id, email, first_name");
-  if (error) throw error;
+  const at = scheduledAt && Date.parse(scheduledAt) > Date.now() ? scheduledAt : undefined;
 
   let sent = 0;
-  const rows = (claimed ?? []) as { id: string; user_id: string; email: string; first_name: string | null }[];
-  for (let i = 0; i < rows.length; i += 100) {
-    const chunk = rows.slice(i, i + 100);
-    const emails = chunk.map((r) => {
-      const unsubscribe = `${SITE_URL}/email/unsubscribe?t=${tokens.get(r.user_id)}&topic=collabs`;
-      return { to: r.email, ...winbackEmail({ name: r.first_name, url: winbackLink(SITE_URL, r.id), unsubscribe }) };
-    });
-    const ids = await sendBatch(emails, `${WINBACK_CAMPAIGN}-${chunk[0].id}-${chunk.length}`);
-    const at = new Date().toISOString();
-    for (const [j, r] of chunk.entries()) {
-      const ok = ids !== null;
-      await db
-        .from("campaign_sends")
-        .update(ok ? { status: "sent", resend_id: ids[j] ?? null, sent_at: at } : { status: "failed" })
-        .eq("id", r.id);
-      if (ok) sent++;
+  // 50 at a time: claim them (the unique campaign+creator key means nobody is ever sent it twice), then send 5 at once.
+  for (let i = 0; i < people.length; i += 50) {
+    const { data: claimed, error } = await db
+      .from("campaign_sends")
+      .upsert(
+        people.slice(i, i + 50).map((c) => ({
+          campaign: WINBACK_CAMPAIGN,
+          user_id: c.user_id,
+          email: c.email,
+          first_name: firstName(c.display_name),
+          missing: c.missing,
+          status: "queued",
+          created_at: new Date().toISOString(),
+        })),
+        { onConflict: "campaign,user_id" },
+      )
+      .select("id, user_id, email, first_name");
+    if (error) throw error;
+    const rows = (claimed ?? []) as { id: string; user_id: string; email: string; first_name: string | null }[];
+    for (let j = 0; j < rows.length; j += 5) {
+      await Promise.all(
+        rows.slice(j, j + 5).map(async (r) => {
+          const unsubscribe = `${SITE_URL}/email/unsubscribe?t=${tokens.get(r.user_id)}&topic=collabs`;
+          const email = { to: r.email, ...winbackEmail({ name: r.first_name, url: winbackLink(SITE_URL, r.id), unsubscribe }) };
+          const id = await sendOne(email, `${WINBACK_CAMPAIGN}-${r.id}`, at);
+          await db
+            .from("campaign_sends")
+            .update(id !== null ? { status: "sent", resend_id: id || null, sent_at: at ?? new Date().toISOString() } : { status: "failed" })
+            .eq("id", r.id);
+          if (id !== null) sent++;
+        }),
+      );
+      // Resend allows 10 requests a second.
+      await new Promise((ok) => setTimeout(ok, 700));
     }
   }
-  return { sent, note: "ok" };
+  return { sent, note: at ? `scheduled for ${at}` : "ok" };
 }
 
 const FINAL = ["opened", "clicked", "bounced", "complained"];
