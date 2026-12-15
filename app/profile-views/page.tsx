@@ -13,8 +13,10 @@ import { CITIES, NICHES, labelFor } from "@/lib/catalog";
 import { listCollabs } from "@/lib/collabs/data";
 import { type Basic, missingBasics } from "@/lib/profile/basics";
 import { requireUser } from "@/lib/profile/data";
-import { creatorVisitorLine, getProfileVisitors, getVisitSummary, markVisitsSeen, orgVisitorLabel } from "@/lib/profile/visits";
+import { PROFILE_VIEWS_VISIBLE, creatorVisitorLine, getProfileVisitors, getVisitSummary, markVisitsSeen, orgVisitorLabel } from "@/lib/profile/visits";
 import { setBrowsePrivately } from "./actions";
+import { notFound } from "next/navigation";
+import { isAdminEmail } from "@/lib/admin/access";
 
 export const metadata: Metadata = { title: "Who viewed your profile · Peerpop" };
 
@@ -34,6 +36,8 @@ export default function ProfileViewsPage() {
 
 async function Views() {
   const { supabase, user } = await requireUser("/profile-views");
+  // Record-only for now: members can't open this page yet; admins can, to check it.
+  if (!PROFILE_VIEWS_VISIBLE && !isAdminEmail(user.email)) notFound();
   const now = currentTime();
   const [shell, summary, visitors, { collabs }] = await Promise.all([
     loadShell(supabase, user),

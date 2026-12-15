@@ -27,7 +27,8 @@ import { ConfirmForm } from "@/components/confirm-form";
 import { ProfileActivity } from "@/components/profile-activity";
 import { compactNumber } from "@/lib/format";
 import { getProfileByHandle, getPublicPlatforms, getVideos } from "@/lib/profile/data";
-import { getVisitSummary, logProfileVisit } from "@/lib/profile/visits";
+import { NO_VIEWS, PROFILE_VIEWS_VISIBLE, getVisitSummary, logProfileVisit } from "@/lib/profile/visits";
+import { isAdminEmail } from "@/lib/admin/access";
 import type { PlatformAccount } from "@/lib/profile/types";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
@@ -82,13 +83,14 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
           getContactFor(supabase, profile.user_id),
           involvesOfficial(supabase, user.id, profile.user_id),
           // "Who viewed your profile": saved once a day per visitor (the database skips private browsers and blocked pairs).
-          logProfileVisit(supabase, profile.user_id),
+          // Admin visits (ADMIN_EMAILS) aren't counted: checking members' profiles isn't a real view.
+          isAdminEmail(user.email) ? Promise.resolve() : logProfileVisit(supabase, profile.user_id),
         ])
       : [null, { total: 0, people: [] }, null, false];
   // Your own profile also shows what's happening around you, so you never have to go looking.
   const activity =
     isMe && user
-      ? await Promise.all([getWaitingRequests(supabase, user.id), getInbox(supabase), getMyCollabs(supabase, user.id), getStarterSteps(supabase, profile), getVisitSummary(supabase)])
+      ? await Promise.all([getWaitingRequests(supabase, user.id), getInbox(supabase), getMyCollabs(supabase, user.id), getStarterSteps(supabase, profile), PROFILE_VIEWS_VISIBLE ? getVisitSummary(supabase) : Promise.resolve(NO_VIEWS)])
       : null;
 
   // Private profiles hide their work from people who aren't connected, unless they applied to your collab.
@@ -124,7 +126,7 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
           <Pencil size={16} /> Edit profile
         </Link>
       )}
-      {activity && (
+      {activity && PROFILE_VIEWS_VISIBLE && (
         <Link href="/profile-views" className="btn-secondary">
           <Eye size={16} /> {activity[4].total} profile {activity[4].total === 1 ? "view" : "views"}
           {activity[4].fresh > 0 && <span className="rounded-full bg-ink px-1.5 py-0.5 text-xs leading-none font-semibold text-brand">{activity[4].fresh} new</span>}

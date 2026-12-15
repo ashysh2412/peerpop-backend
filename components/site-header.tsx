@@ -22,6 +22,7 @@ import { countReceived } from "@/lib/connections/data";
 import { countUnreadMessages } from "@/lib/messages/data";
 import { getOwnOrganisation } from "@/lib/org/data";
 import { ensureProfile } from "@/lib/profile/ensure";
+import { PROFILE_VIEWS_VISIBLE } from "@/lib/profile/visits";
 import { createClient } from "@/lib/supabase/server";
 import { Avatar } from "./avatar";
 import { CountBadge } from "./count-badge";
@@ -261,12 +262,14 @@ function SignedIn({
               >
                 <Pencil size={16} className="text-muted" /> Edit profile
               </Link>
-              <Link
-                href="/profile-views"
-                className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm hover:bg-sunken"
-              >
-                <Eye size={16} className="text-muted" /> Who viewed my profile
-              </Link>
+              {PROFILE_VIEWS_VISIBLE && (
+                <Link
+                  href="/profile-views"
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm hover:bg-sunken"
+                >
+                  <Eye size={16} className="text-muted" /> Who viewed my profile
+                </Link>
+              )}
             </>
           )}
           <Link

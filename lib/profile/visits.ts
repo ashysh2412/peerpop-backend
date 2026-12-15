@@ -31,6 +31,15 @@ export type VisitSummary = {
   private: boolean;
 };
 
+/**
+ * Members see nothing yet: visits are only recorded (from 15 Dec 2026) so we can check after a week
+ * whether real views reach complete AND blank profiles. Turning this on shows the Home line, the daily
+ * bell, the profile button, the menu link and the /profile-views page (admins can open the page already).
+ */
+export const PROFILE_VIEWS_VISIBLE = false;
+
+export const NO_VIEWS: VisitSummary = { total: 0, fresh: 0, unlocked: false, private: false };
+
 const NONE: VisitSummary = { total: 0, fresh: 0, unlocked: false, private: false };
 
 /** Saves that the signed-in member opened this creator's profile. The database skips self, blocked, private and the Peerpop account. */

@@ -33,7 +33,7 @@ import {
 } from "@/lib/feed/data";
 import { getOwnPlatforms, requireUser } from "@/lib/profile/data";
 import { ensureProfile } from "@/lib/profile/ensure";
-import { getVisitSummary, ringVisitBell } from "@/lib/profile/visits";
+import { NO_VIEWS, PROFILE_VIEWS_VISIBLE, getVisitSummary, ringVisitBell } from "@/lib/profile/visits";
 import { welcomeNewMember } from "@/lib/jodi/auto";
 import { after } from "next/server";
 import { HomeSkeleton } from "@/components/skeleton";
@@ -126,7 +126,7 @@ async function Home({
     cursor
       ? Promise.resolve({ total: 0, interests: [] })
       : getWaitingInterests(supabase, user.id),
-    getVisitSummary(supabase),
+    PROFILE_VIEWS_VISIBLE ? getVisitSummary(supabase) : Promise.resolve(NO_VIEWS),
   ]);
   // "Who viewed your profile": at most one bell a day, only when someone new viewed you (no emails).
   if (!cursor && views.fresh > 0) await ringVisitBell(supabase).catch((err) => console.error("profile view bell", err));
@@ -272,7 +272,7 @@ async function Home({
         connections={steps.connections}
         posts={steps.posts}
         platforms={platforms}
-        views={views}
+        views={PROFILE_VIEWS_VISIBLE ? views : undefined}
       />
       <div className="flex min-w-0 flex-col gap-5">
         {(basicsPreview || basicsMissing.length > 0) && (
