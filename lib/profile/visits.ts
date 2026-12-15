@@ -37,7 +37,7 @@ export type VisitSummary = {
  * whether real views reach complete AND blank profiles. Turning this on shows the Home line, the daily
  * bell, the profile button, the menu link and the /profile-views page (admins can open the page already).
  */
-export const PROFILE_VIEWS_VISIBLE = false;
+export const PROFILE_VIEWS_VISIBLE = true;
 
 export const NO_VIEWS: VisitSummary = { total: 0, fresh: 0, unlocked: false, private: false };
 
