@@ -33,6 +33,7 @@ import {
 } from "@/lib/feed/data";
 import { getOwnPlatforms, requireUser } from "@/lib/profile/data";
 import { ensureProfile } from "@/lib/profile/ensure";
+import { getVisitSummary, ringVisitBell } from "@/lib/profile/visits";
 import { welcomeNewMember } from "@/lib/jodi/auto";
 import { after } from "next/server";
 import { HomeSkeleton } from "@/components/skeleton";
@@ -98,6 +99,7 @@ async function Home({
     waiting,
     official,
     waitingInterests,
+    views,
   ] = await Promise.all([
     getFeed(supabase, cursor),
     cursor ? Promise.resolve([]) : getRecentJoins(supabase, user.id),
@@ -124,7 +126,10 @@ async function Home({
     cursor
       ? Promise.resolve({ total: 0, interests: [] })
       : getWaitingInterests(supabase, user.id),
+    getVisitSummary(supabase),
   ]);
+  // "Who viewed your profile": at most one bell a day, only when someone new viewed you (no emails).
+  if (!cursor && views.fresh > 0) await ringVisitBell(supabase).catch((err) => console.error("profile view bell", err));
   // "Let's find your next collaboration!": only for creators missing their Instagram/YouTube, category or city.
   // Admins can look at it with ?popup=preview (all three fields, saves nothing).
   const basicsMissing = cursor || official.data ? [] : missingBasics(profile, platforms);
@@ -267,6 +272,7 @@ async function Home({
         connections={steps.connections}
         posts={steps.posts}
         platforms={platforms}
+        views={views}
       />
       <div className="flex min-w-0 flex-col gap-5">
         {(basicsPreview || basicsMissing.length > 0) && (
@@ -274,7 +280,7 @@ async function Home({
         )}
         {!cursor && (
           <>
-            <HomeHeader firstName={firstName} people={people} />
+            <HomeHeader firstName={firstName} people={people} newViews={views.fresh} />
             <WaitingRequests requests={waiting} interests={waitingInterests} />
             {(note === "blocked" || note === "reported-blocked") && (
               <p className="rounded-2xl bg-sunken px-4 py-3 text-sm">

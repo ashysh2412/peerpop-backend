@@ -9,7 +9,7 @@ import { trackBasics } from "@/lib/profile/basics-track";
 export type BasicsState = { errors?: Partial<Record<Basic | "form", string>> };
 
 /** Where the popup sends creators after saving: open collabs, the ones that fit them first. */
-const AFTER_BASICS = "/collabs?from=profile";
+const AFTER_COLLABS = "/collabs?from=profile";
 
 /** The popup was on screen (counted once per member; the first time is kept). */
 export async function basicsShown() {
@@ -30,8 +30,10 @@ export async function basicsSkipped() {
  */
 export async function saveBasics(_prev: BasicsState, form: FormData): Promise<BasicsState> {
   const { supabase, user } = await requireUser("/home");
+  // "Who viewed your profile" uses the same form and goes back there to show the names.
+  const afterSave = form.get("after") === "/profile-views" ? "/profile-views" : AFTER_COLLABS;
   // The admin's look-only preview (?popup=preview) saves nothing.
-  if (form.get("preview") === "1") redirect(AFTER_BASICS);
+  if (form.get("preview") === "1") redirect(afterSave);
 
   const [{ data: profile }, { data: accounts }] = await Promise.all([
     supabase.from("creator_profiles").select("city_slug, niches").eq("user_id", user.id).maybeSingle(),
@@ -39,7 +41,7 @@ export async function saveBasics(_prev: BasicsState, form: FormData): Promise<Ba
   ]);
   if (!profile) return { errors: { form: "Couldn't save. Please try again." } };
   const missing = missingBasics(profile as { city_slug: string | null; niches: string[] | null }, accounts ?? []);
-  if (missing.length === 0) redirect(AFTER_BASICS);
+  if (missing.length === 0) redirect(afterSave);
 
   const read = readBasics(form, missing);
   if (!read.ok) return { errors: read.errors };
@@ -75,5 +77,5 @@ export async function saveBasics(_prev: BasicsState, form: FormData): Promise<Ba
   const stillMissing = missing.filter((m) => !(m === "link" ? link : m === "category" ? category : city));
   if (stillMissing.length === 0) await trackBasics(user.id, "completed");
   refresh();
-  redirect(AFTER_BASICS);
+  redirect(afterSave);
 }

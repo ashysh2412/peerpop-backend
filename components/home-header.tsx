@@ -1,4 +1,4 @@
-import { LayoutGrid, MessageCircle, Users } from "lucide-react";
+import { ChevronRight, Eye, LayoutGrid, MessageCircle, Users } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CollabIcon } from "./brand-icons";
@@ -10,12 +10,41 @@ import { Avatar } from "./avatar";
  * round photos (swipe sideways for more), so the page opens with people. `children` (who's waiting for
  * your reply) goes at the bottom of the same card, so Home opens with one box instead of two.
  */
-export function HomeHeader({ firstName, people, children }: { firstName: string; people: Suggestion[]; children?: ReactNode }) {
+export function HomeHeader({
+  firstName,
+  people,
+  newViews = 0,
+  children,
+}: {
+  firstName: string;
+  people: Suggestion[];
+  /** People who viewed my profile since I last looked: a yellow line under the greeting. */
+  newViews?: number;
+  children?: ReactNode;
+}) {
   return (
     <section className="card overflow-hidden">
       <div className="px-5 pt-5">
         <h1 className="truncate text-2xl font-semibold tracking-tight">Hey {firstName} 👋</h1>
       </div>
+      {newViews > 0 && (
+        <div className="px-5 pt-3">
+          <Link
+            href="/profile-views"
+            className="flex items-center gap-3 rounded-2xl bg-brand px-4 py-3 text-sm font-semibold text-ink transition hover:brightness-95"
+          >
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink text-brand">
+              <Eye size={16} />
+            </span>
+            <span className="min-w-0 flex-1">
+              {newViews === 1 ? "1 new person viewed your profile" : `${newViews} new people viewed your profile`}
+            </span>
+            <span className="flex shrink-0 items-center gap-0.5">
+              See who <ChevronRight size={16} />
+            </span>
+          </Link>
+        </div>
+      )}
       {people.length > 0 && (
         <div className="py-4">
           <div className="flex items-center justify-between px-5">

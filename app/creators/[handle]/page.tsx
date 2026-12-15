@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BadgeCheck, ChevronRight, CircleCheck, Flag, Lock, MapPin, MessageCircle, MoreHorizontal, Pencil, Plus, UserMinus, Users } from "lucide-react";
+import { BadgeCheck, ChevronRight, Eye, CircleCheck, Flag, Lock, MapPin, MessageCircle, MoreHorizontal, Pencil, Plus, UserMinus, Users } from "lucide-react";
 import Link from "next/link";
 import { ProfileLink } from "@/components/profile-link";
 import { CollabIcon, InstagramIcon, YouTubeIcon } from "@/components/brand-icons";
@@ -27,6 +27,7 @@ import { ConfirmForm } from "@/components/confirm-form";
 import { ProfileActivity } from "@/components/profile-activity";
 import { compactNumber } from "@/lib/format";
 import { getProfileByHandle, getPublicPlatforms, getVideos } from "@/lib/profile/data";
+import { getVisitSummary, logProfileVisit } from "@/lib/profile/visits";
 import type { PlatformAccount } from "@/lib/profile/types";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
@@ -80,12 +81,14 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
           getMutuals(supabase, profile.user_id),
           getContactFor(supabase, profile.user_id),
           involvesOfficial(supabase, user.id, profile.user_id),
+          // "Who viewed your profile": saved once a day per visitor (the database skips private browsers and blocked pairs).
+          logProfileVisit(supabase, profile.user_id),
         ])
       : [null, { total: 0, people: [] }, null, false];
   // Your own profile also shows what's happening around you, so you never have to go looking.
   const activity =
     isMe && user
-      ? await Promise.all([getWaitingRequests(supabase, user.id), getInbox(supabase), getMyCollabs(supabase, user.id), getStarterSteps(supabase, profile)])
+      ? await Promise.all([getWaitingRequests(supabase, user.id), getInbox(supabase), getMyCollabs(supabase, user.id), getStarterSteps(supabase, profile), getVisitSummary(supabase)])
       : null;
 
   // Private profiles hide their work from people who aren't connected, unless they applied to your collab.
@@ -119,6 +122,12 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
       {isMe && (
         <Link href="/settings/profile" className="btn-dark">
           <Pencil size={16} /> Edit profile
+        </Link>
+      )}
+      {activity && (
+        <Link href="/profile-views" className="btn-secondary">
+          <Eye size={16} /> {activity[4].total} profile {activity[4].total === 1 ? "view" : "views"}
+          {activity[4].fresh > 0 && <span className="rounded-full bg-ink px-1.5 py-0.5 text-xs leading-none font-semibold text-brand">{activity[4].fresh} new</span>}
         </Link>
       )}
       {state && (

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import {
   Bell,
   Check,
+  Eye,
   Heart,
   LayoutGrid,
   Megaphone,
@@ -40,7 +41,8 @@ type Notification = {
     | "group_accepted"
     | "new_member"
     | "spotlight_award"
-    | "spotlight_live";
+    | "spotlight_live"
+    | "profile_view";
   actor_id: string | null;
   entity_id: string | null;
   read_at: string | null;
@@ -77,6 +79,7 @@ const KIND_ICON: Record<
   new_member: { icon: Sparkles, tone: "bg-new" },
   spotlight_award: { icon: Star, tone: "bg-ink" },
   spotlight_live: { icon: Star, tone: "bg-ink" },
+  profile_view: { icon: Eye, tone: "bg-ink" },
 };
 
 const TEXT: Record<Notification["kind"], string> = {
@@ -93,7 +96,11 @@ const TEXT: Record<Notification["kind"], string> = {
   // Spotlight bells come from the Peerpop account and read as whole sentences (no name in front).
   spotlight_award: "Congratulations! You've been featured in the Peerpop Spotlight. Your recognition badge is now live on your profile.",
   spotlight_live: "This week's Peerpop Spotlight is live! Discover and connect with our featured creators.",
+  profile_view: "New people viewed your profile. Tap to see who.",
 };
+
+/** Bells from the Peerpop account that read as whole sentences, with no name in front. */
+const SENTENCE = (kind: Notification["kind"]) => kind.startsWith("spotlight_") || kind === "profile_view";
 
 function currentTime() {
   return Date.now();
@@ -204,7 +211,9 @@ async function Notifications() {
           const actor = byId.get(n.actor_id!)!;
           const { icon: Icon, tone } = KIND_ICON[n.kind];
           const href =
-            n.kind === "connection_request" && requestStatus.get(actor.user_id) === "pending"
+            n.kind === "profile_view"
+              ? "/profile-views"
+              : n.kind === "connection_request" && requestStatus.get(actor.user_id) === "pending"
               ? "/network"
               : (n.kind.startsWith("post_") || n.kind.startsWith("spotlight_")) && n.entity_id
                 ? `/posts/${n.entity_id}`
@@ -236,7 +245,7 @@ async function Notifications() {
                   </span>
                 </div>
                 <p className="flex-1 text-sm leading-snug">
-                  {!n.kind.startsWith("spotlight_") && (
+                  {!SENTENCE(n.kind) && (
                     <>
                       <b>{actor.display_name}</b>{" "}
                     </>

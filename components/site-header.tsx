@@ -1,5 +1,6 @@
 import {
   Bell,
+  Eye,
   BriefcaseBusiness,
   House,
   KeyRound,
@@ -259,6 +260,12 @@ function SignedIn({
                 className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm hover:bg-sunken"
               >
                 <Pencil size={16} className="text-muted" /> Edit profile
+              </Link>
+              <Link
+                href="/profile-views"
+                className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm hover:bg-sunken"
+              >
+                <Eye size={16} className="text-muted" /> Who viewed my profile
               </Link>
             </>
           )}

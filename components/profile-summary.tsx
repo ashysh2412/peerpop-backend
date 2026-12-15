@@ -1,4 +1,4 @@
-import { MapPin, Pencil } from "lucide-react";
+import { Eye, MapPin, Pencil } from "lucide-react";
 import { CITIES, labelFor } from "@/lib/catalog";
 import Link from "next/link";
 import type { PlatformAccount, Profile } from "@/lib/profile/types";
@@ -12,8 +12,11 @@ export function ProfileSummary({
   connections,
   posts,
   platforms,
+  views,
   children,
 }: {
+  /** "Who viewed your profile" numbers; the row is left out where a page doesn't pass them. */
+  views?: { total: number; fresh: number };
   profile: Profile;
   connections: number;
   posts: number;
@@ -50,6 +53,14 @@ export function ProfileSummary({
               <dd className="text-lg font-semibold tabular-nums">{posts}</dd>
             </Link>
           </dl>
+          {views && (
+            <Link href="/profile-views" className="flex items-center gap-2 border-t border-line px-4 py-2.5 text-left text-sm transition-colors hover:bg-sunken">
+              <Eye size={15} className="shrink-0 text-muted" />
+              <span className="flex-1 text-muted">Profile views</span>
+              {views.fresh > 0 && <span className="rounded-full bg-ink px-1.5 py-0.5 text-xs leading-none font-semibold text-brand">{views.fresh} new</span>}
+              <span className="font-semibold tabular-nums">{views.total}</span>
+            </Link>
+          )}
           <div className="border-t border-line p-3">
             <Link href="/settings/profile" className="btn-secondary btn-sm w-full">
               <Pencil size={14} /> Edit profile
