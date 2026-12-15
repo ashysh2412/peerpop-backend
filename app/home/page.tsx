@@ -11,6 +11,7 @@ import {
 import { HomeHeader } from "@/components/home-header";
 import { GetStarted, HomeRail } from "@/components/home-rail";
 import { HomeTabs } from "@/components/home-tabs";
+import { BrandCollabsSoon } from "@/components/brand-collabs-soon";
 import { HomeCollabs } from "@/components/home-collabs";
 import { collabGaps, hasProvenPage } from "@/lib/collabs/ready";
 import { PixelSignedUp } from "@/components/meta-pixel";
@@ -316,10 +317,11 @@ async function Home({
           feed
         ) : (
           <HomeTabs
-            initial={showCollabs ? "collabs" : "feed"}
+            initial={showCollabs ? "collabs" : tab === "brands" ? "brands" : "feed"}
             collabCount={openTotal}
             feed={feed}
             collabs={<HomeCollabs collabs={open} me={user.id} city={profile.city_slug} missing={collabMissing} fits={fitIds} />}
+            brands={<BrandCollabsSoon />}
           />
         )}
       </div>

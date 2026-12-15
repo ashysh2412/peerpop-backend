@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { safeNextPath } from "@/lib/auth/safe-next";
 import { SiteFooter } from "@/components/site-footer";
-import { LoginForm } from "./login-form";
+import { AccountSwitch } from "./account-switch";
 
 export const metadata: Metadata = { title: "Sign in · Peerpop" };
 
@@ -37,7 +37,7 @@ async function LoginBody({ searchParams }: Pick<PageProps<"/login">, "searchPara
           That sign-in link has expired or was already used. Try again.
         </p>
       )}
-      <LoginForm next={next} />
+      <AccountSwitch initial={params.as === "brand" || next === "/brand" ? "brand" : "creator"} next={next} />
     </>
   );
 }

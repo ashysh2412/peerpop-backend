@@ -1,6 +1,8 @@
 // Top-level pages. A profile link like /riyasharma must never collide with one of these.
 export const RESERVED_HANDLES = new Set([
   "api",
+  "brand",
+  "brands",
   "auth",
   "collabs",
   "groups",

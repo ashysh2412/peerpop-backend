@@ -144,7 +144,7 @@ function ShellSkeleton({ children, right = <RailCardSkeleton /> }: { children: R
 
 /* ---------- one per page ---------- */
 
-/** Home: greeting with "Just joined" faces, Feed / Collabs tabs, the post box, then posts. */
+/** Home: greeting with "Just joined" faces, Feed / Collabs / Brand Collabs tabs, the post box, then posts. */
 export function HomeSkeleton() {
   return (
     <ShellSkeleton
@@ -169,6 +169,7 @@ export function HomeSkeleton() {
       </div>
       <div className="flex gap-1 rounded-full border border-line bg-card p-1">
         <span className="h-8 flex-1 rounded-full bg-sunken" />
+        <span className="h-8 flex-1 rounded-full" />
         <span className="h-8 flex-1 rounded-full" />
       </div>
       <ComposerSkeleton />

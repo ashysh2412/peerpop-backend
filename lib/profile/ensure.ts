@@ -1,5 +1,7 @@
 import "server-only";
 import { io } from "next/cache";
+import { redirect } from "next/navigation";
+import { getOwnOrganisation } from "@/lib/org/data";
 import { welcomeNewMember } from "@/lib/jodi/auto";
 import type { createClient } from "@/lib/supabase/server";
 import type { SessionUser } from "@/lib/supabase/session";
@@ -28,6 +30,8 @@ export function startingName(user: Pick<SessionUser, "email" | "user_metadata">)
 export async function ensureProfile(supabase: Client, user: SessionUser) {
   const existing = await getProfileById(supabase, user.id);
   if (existing) return { profile: existing, created: false };
+  // Brand and agency logins never get a creator profile: they go to their own welcome page.
+  if (await getOwnOrganisation(supabase, user.id)) redirect("/brand");
 
   // Picking a free handle and naming the photo file use random numbers and the clock.
   await io();

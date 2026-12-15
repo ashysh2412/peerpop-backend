@@ -19,8 +19,12 @@ grant usage on schema auth to anon, authenticated, service_role;
 
 create table if not exists auth.users (
   id uuid primary key default gen_random_uuid(),
-  email text
+  email text,
+  created_at timestamptz not null default now(),
+  last_sign_in_at timestamptz
 );
+create table if not exists auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid, created_at timestamptz, updated_at timestamptz);
+create table if not exists auth.refresh_tokens (id bigserial primary key, user_id text, created_at timestamptz, updated_at timestamptz);
 
 create or replace function auth.uid() returns uuid
 language sql stable as $$

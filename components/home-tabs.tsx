@@ -2,38 +2,58 @@
 
 import { type ReactNode, useState } from "react";
 
-// The chosen tab is brand yellow here: these two tabs are the main switch on Home.
+// The chosen tab is brand yellow here: these tabs are the main switch on Home.
 const ACTIVE = "tab bg-brand font-semibold text-ink shadow-[0_1px_2px_rgba(16,15,25,0.12)] hover:text-ink";
 
-/** Feed and Collabs on Home. Both are already loaded, so switching is instant. */
-export function HomeTabs({ initial, collabCount, feed, collabs }: { initial: "feed" | "collabs"; collabCount: number; feed: ReactNode; collabs: ReactNode }) {
-  const [tab, setTab] = useState(initial);
+type Tab = "feed" | "collabs" | "brands";
+const ADDRESS: Record<Tab, string> = { feed: "/home", collabs: "/home?tab=collabs", brands: "/home?tab=brands" };
 
-  function show(next: "feed" | "collabs") {
+/** Feed, Collabs and Brand Collabs on Home. All are already loaded, so switching is instant. */
+export function HomeTabs({
+  initial,
+  collabCount,
+  feed,
+  collabs,
+  brands,
+}: {
+  initial: Tab;
+  collabCount: number;
+  feed: ReactNode;
+  collabs: ReactNode;
+  brands: ReactNode;
+}) {
+  const [tab, setTab] = useState<Tab>(initial);
+
+  function show(next: Tab) {
     setTab(next);
     // Keep the address in step, so refresh and Back land on the same tab.
-    window.history.replaceState(null, "", next === "collabs" ? "/home?tab=collabs" : "/home");
+    window.history.replaceState(null, "", ADDRESS[next]);
   }
 
-  const onCollabs = tab === "collabs";
+  // Three tabs share one row on a 360px phone, so they shrink their padding and text a touch there.
+  const cls = (t: Tab, extra = "") => `${tab === t ? ACTIVE : "tab"} flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap px-1 text-[13px] sm:px-4 sm:text-sm ${extra}`;
   return (
     <>
       {/* Pinned under the 64px header on a page-coloured strip; posts slide under it. */}
       <div className="sticky top-16 z-20 -mx-1 -my-2 bg-surface px-1 py-2">
       <nav className="tabs w-full border border-line bg-card!">
-        <button type="button" onClick={() => show("feed")} className={`flex-1 text-center ${onCollabs ? "tab" : ACTIVE}`}>
+        <button type="button" onClick={() => show("feed")} className={cls("feed")}>
           Feed
         </button>
-        <button type="button" onClick={() => show("collabs")} className={`flex flex-1 items-center justify-center gap-1.5 ${onCollabs ? ACTIVE : "tab"}`}>
+        <button type="button" onClick={() => show("collabs")} className={cls("collabs")}>
           Collabs
           {collabCount > 0 && (
             <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1.5 text-xs font-bold text-brand tabular-nums">{collabCount}</span>
           )}
         </button>
+        <button type="button" onClick={() => show("brands")} className={cls("brands")}>
+          Brand Collabs
+        </button>
       </nav>
       </div>
-      <div className={onCollabs ? "hidden" : "contents"}>{feed}</div>
-      <div className={onCollabs ? "contents" : "hidden"}>{collabs}</div>
+      <div className={tab === "feed" ? "contents" : "hidden"}>{feed}</div>
+      <div className={tab === "collabs" ? "contents" : "hidden"}>{collabs}</div>
+      <div className={tab === "brands" ? "contents" : "hidden"}>{brands}</div>
     </>
   );
 }

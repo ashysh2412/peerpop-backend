@@ -1,6 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { allAuthUsers } from "./data";
+import { allCreatorAuthUsers } from "./data";
 import { BASICS_MARKER } from "./basics-reminder-plan";
 import { computeInsights, type MemberFacts, type Question } from "./insights";
 
@@ -27,7 +27,7 @@ const t = (s: string | null | undefined) => (s ? Date.parse(s) : 0);
 export async function getInsights(now: number) {
   const db: Db = createAdminClient();
   const [authUsers, official, profiles, search, jodis, connections, messages, posts, interests] = await Promise.all([
-    allAuthUsers(db),
+    allCreatorAuthUsers(db),
     all((a, b) => db.from("official_accounts").select("user_id").range(a, b)),
     all((a, b) => db.from("creator_profiles").select("user_id, photo_path, city_slug, bio, niches, skills").order("user_id").range(a, b)),
     all((a, b) => db.from("creator_search_rows").select("user_id, max_followers").order("user_id").range(a, b)),

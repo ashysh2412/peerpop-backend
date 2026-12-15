@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { organisationIds } from "@/lib/profile/backfill";
 import { profileGaps } from "./completeness";
 
 export type AdminUser = {
@@ -38,6 +39,13 @@ export async function allAuthUsers(admin: ReturnType<typeof createAdminClient>) 
   return users;
 }
 
+/** Every login except brand and agency accounts, which are counted on their own (Admin → Brands & agencies). */
+export async function allCreatorAuthUsers(admin: ReturnType<typeof createAdminClient>) {
+  const [users, orgs] = await Promise.all([allAuthUsers(admin), organisationIds(admin)]);
+  const skip = new Set(orgs);
+  return users.filter((u) => !skip.has(u.id));
+}
+
 /** Reads every row, 1,000 at a time, since Supabase caps each request at 1,000 rows. */
 async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>) {
   const rows: T[] = [];
@@ -61,7 +69,7 @@ export async function getAdminOverview(now: number): Promise<AdminOverview> {
   const admin = createAdminClient();
   const head = { count: "exact" as const, head: true };
   const [authUsers, profiles, posts, links, collabs, groups, messages, channels, videos] = await Promise.all([
-    allAuthUsers(admin),
+    allCreatorAuthUsers(admin),
     allRows((a, b) =>
       admin.from("creator_profiles").select("user_id, handle, display_name, city_slug, is_listed, is_private, photo_path, bio, niches, skills").order("user_id").range(a, b),
     ),

@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/client";
 type Step = { name: "password" } | { name: "email"; reason: "join" | "forgot" } | { name: "code"; email: string; reason: "join" | "forgot" } | { name: "new-password"; reason: "join" | "forgot" };
 
 /** Supabase's messages, in plainer words. */
-function friendly(message: string) {
+export function friendly(message: string) {
   if (/invalid login credentials/i.test(message)) return 'Wrong email or password. Tap "Forgot password?" to get a code instead.';
   if (/rate limit|too many|seconds/i.test(message)) return "Too many tries. Please wait a minute and try again.";
   if (/expired|invalid|token/i.test(message)) return "That code didn't work. Check it, or send a new one.";
@@ -147,7 +147,7 @@ function GoogleRedirectButton({ next, onError }: { next: string; onError: (m: st
   );
 }
 
-function PasswordInput({ value, onChange, isNew }: { value: string; onChange: (v: string) => void; isNew?: boolean }) {
+export function PasswordInput({ value, onChange, isNew }: { value: string; onChange: (v: string) => void; isNew?: boolean }) {
   const [show, setShow] = useState(false);
   return (
     <div className="relative">

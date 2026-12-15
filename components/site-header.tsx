@@ -1,5 +1,6 @@
 import {
   Bell,
+  BriefcaseBusiness,
   House,
   KeyRound,
   LayoutGrid,
@@ -18,6 +19,7 @@ import { isAdminEmail } from "@/lib/admin/access";
 import { countWaitingInterests } from "@/lib/collabs/data";
 import { countReceived } from "@/lib/connections/data";
 import { countUnreadMessages } from "@/lib/messages/data";
+import { getOwnOrganisation } from "@/lib/org/data";
 import { ensureProfile } from "@/lib/profile/ensure";
 import { createClient } from "@/lib/supabase/server";
 import { Avatar } from "./avatar";
@@ -104,6 +106,11 @@ async function AccountNav() {
 
   // Password and code logins skip the OAuth callback, so the first page they see makes the profile.
   let profile = found;
+  // Brand and agency logins see only their own small menu, never the creator one.
+  if (!profile) {
+    const org = await getOwnOrganisation(supabase, user.id);
+    if (org) return <OrganisationNav name={org.org_name} />;
+  }
   if (!profile) {
     try {
       const { profile: made } = await ensureProfile(supabase, user);
@@ -127,6 +134,25 @@ async function AccountNav() {
       profile={profile}
       isAdmin={isAdminEmail(user.email)}
     />
+  );
+}
+
+/** The header for brand and agency logins: their name and Log out. Nothing from the creator app. */
+function OrganisationNav({ name }: { name: string }) {
+  return (
+    <div className="flex items-center gap-2">
+      <Link href="/brand" className="flex items-center gap-2 rounded-full py-1 pr-1 pl-3 text-sm font-semibold text-ink hover:bg-black/10">
+        <span className="hidden max-w-[200px] truncate sm:inline">{name}</span>
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-sm font-bold text-brand" aria-hidden>
+          {name.trim().charAt(0).toUpperCase() || "B"}
+        </span>
+      </Link>
+      <form action="/auth/signout" method="post">
+        <button type="submit" className="btn-sm btn text-ink hover:bg-black/10">
+          <LogOut size={16} /> <span className="hidden sm:inline">Log out</span>
+        </button>
+      </form>
+    </div>
   );
 }
 
@@ -166,6 +192,12 @@ function SignedIn({
           <CollabIcon size={17} /> Collabs
           <Badge count={imIn} />
         </NavLink>
+        {/* From laptop width only: on smaller tablets the menu would run out of room (Brand Collabs is on Home). */}
+        <span className="hidden lg:contents">
+          <NavLink href="/brands">
+            <BriefcaseBusiness size={17} /> Brands
+          </NavLink>
+        </span>
         <NavLink href="/groups">
           <LayoutGrid size={17} /> Groups
         </NavLink>

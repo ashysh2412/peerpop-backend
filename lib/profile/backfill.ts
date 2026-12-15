@@ -3,6 +3,18 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { startingName } from "./ensure";
 import { handleFromName, withSuffix } from "./handle";
 
+/** Every brand/agency login. Empty before SQL 30 is run. */
+export async function organisationIds(db: ReturnType<typeof createAdminClient>): Promise<string[]> {
+  const ids: string[] = [];
+  for (let from = 0; from < 100_000; from += 1000) {
+    const { data, error } = await db.from("organisation_profiles").select("user_id").order("user_id").range(from, from + 999);
+    if (error || !data) break;
+    ids.push(...data.map((r) => r.user_id as string));
+    if (data.length < 1000) break;
+  }
+  return ids;
+}
+
 /** Give people an hour to land on the app themselves (that makes their profile and sends the welcome instantly). */
 const SETTLE = 60 * 60 * 1000;
 
@@ -22,6 +34,8 @@ export async function createMissingProfiles(now: number): Promise<number> {
   const { data: profiles, error } = await db.from("creator_profiles").select("user_id").limit(50000);
   if (error) throw error;
   const have = new Set((profiles ?? []).map((p) => p.user_id as string));
+  // Brand and agency logins never get a creator profile (or the welcome chat that comes with one).
+  for (const id of await organisationIds(db)) have.add(id);
   const missing = users.filter((u) => !have.has(u.id) && now - Date.parse(u.created_at) > SETTLE);
   let made = 0;
   for (const u of missing) {

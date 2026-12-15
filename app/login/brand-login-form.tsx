@@ -1,0 +1,204 @@
+"use client";
+
+import { Mail } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+import { EmptyIcon } from "@/components/empty-icon";
+import { createClient } from "@/lib/supabase/client";
+import { PasswordInput, friendly } from "./login-form";
+
+// Brands and agencies log in with their work email and password. A forgotten password gets a code
+// by email, then a new password. New brands register on /brands/join, never here.
+type Step = { name: "password" } | { name: "email" } | { name: "code"; email: string } | { name: "new-password" };
+
+const WELCOME = "/brand";
+
+export function BrandLoginForm() {
+  const [step, setStep] = useState<Step>({ name: "password" });
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  function go(s: Step) {
+    setStep(s);
+    setError(null);
+    setBusy(false);
+  }
+
+  async function run(work: () => Promise<string | null | void>) {
+    setBusy(true);
+    setError(null);
+    const message = await work();
+    if (message) {
+      setError(message);
+      setBusy(false);
+    }
+  }
+
+  const signIn = (e: React.FormEvent) => {
+    e.preventDefault();
+    void run(async () => {
+      const { error } = await createClient().auth.signInWithPassword({ email, password });
+      if (error) return friendly(error.message);
+      window.location.assign(WELCOME);
+    });
+  };
+
+  const sendCode = (e: React.FormEvent) => {
+    e.preventDefault();
+    void run(async () => {
+      const { error } = await createClient().auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+      if (error && /signups not allowed|not found/i.test(error.message)) return "No account with this email yet. Register your brand or agency below.";
+      if (error) return friendly(error.message);
+      setCode("");
+      go({ name: "code", email });
+    });
+  };
+
+  const verify = (e: React.FormEvent) => {
+    e.preventDefault();
+    void run(async () => {
+      const { error } = await createClient().auth.verifyOtp({ email, token: code, type: "email" });
+      if (error) return friendly(error.message);
+      setPassword("");
+      go({ name: "new-password" });
+    });
+  };
+
+  const savePassword = (e: React.FormEvent) => {
+    e.preventDefault();
+    void run(async () => {
+      const { error } = await createClient().auth.updateUser({ password });
+      if (error) return friendly(error.message);
+      window.location.assign(WELCOME);
+    });
+  };
+
+  const emailInput = (
+    <input
+      id="email"
+      type="email"
+      required
+      autoComplete="email"
+      value={email}
+      onChange={(e) => setEmail(e.target.value)}
+      placeholder="you@yourbrand.com"
+      className="input"
+    />
+  );
+  const submit = (label: string, busyLabel: string) => (
+    <button type="submit" disabled={busy} className="btn-dark mt-1 h-12 w-full text-base">
+      {busy ? busyLabel : label}
+    </button>
+  );
+  const errorLine = error && (
+    <p role="alert" className="text-center text-sm text-danger">
+      {error}
+    </p>
+  );
+  const register = (
+    <p className="text-center text-sm text-muted">
+      New here?{" "}
+      <Link href="/brands/join" className="font-semibold text-ink hover:underline">
+        Register your brand or agency →
+      </Link>
+    </p>
+  );
+
+  if (step.name === "new-password") {
+    return (
+      <form onSubmit={savePassword} className="flex flex-col gap-3">
+        <div className="text-center">
+          <p className="text-lg font-semibold">Pick a new password</p>
+          <p className="mt-1 text-sm text-muted">Next time, log in with your work email and this password.</p>
+        </div>
+        <label htmlFor="password" className="label mt-2">
+          Password
+        </label>
+        <PasswordInput value={password} onChange={setPassword} isNew />
+        {submit("Save and continue", "Saving…")}
+        {errorLine}
+        <button type="button" onClick={() => window.location.assign(WELCOME)} className="text-sm font-medium text-muted hover:text-ink">
+          Skip for now
+        </button>
+      </form>
+    );
+  }
+
+  if (step.name === "code") {
+    return (
+      <form onSubmit={verify} className="flex flex-col gap-4 text-center">
+        <EmptyIcon icon={Mail} />
+        <div>
+          <p className="font-semibold">Check your email</p>
+          <p className="mt-1 text-muted">
+            We sent a code to <strong className="text-ink">{step.email}</strong>.
+          </p>
+        </div>
+        <input
+          aria-label="Code from the email"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          autoFocus
+          required
+          pattern="[0-9]{6,10}"
+          maxLength={10}
+          value={code}
+          onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+          placeholder="123456"
+          className="input h-14 text-center text-2xl font-semibold tracking-[0.4em]"
+        />
+        {submit("Continue", "Checking…")}
+        {errorLine}
+        <button type="button" onClick={() => go({ name: "email" })} className="text-sm font-semibold text-muted hover:text-ink">
+          Use a different email or send a new code
+        </button>
+      </form>
+    );
+  }
+
+  if (step.name === "email") {
+    return (
+      <form onSubmit={sendCode} className="flex flex-col gap-3">
+        <div className="text-center">
+          <p className="text-lg font-semibold">Forgot your password?</p>
+          <p className="mt-1 text-sm text-muted">We&apos;ll email you a code, then you can pick a new password.</p>
+        </div>
+        <label htmlFor="email" className="label mt-2">
+          Work email
+        </label>
+        {emailInput}
+        {submit("Email me a code", "Sending…")}
+        {errorLine}
+        <button type="button" onClick={() => go({ name: "password" })} className="text-sm font-medium text-muted hover:text-ink">
+          Back to log in
+        </button>
+      </form>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <form onSubmit={signIn} className="flex flex-col gap-3">
+        <label htmlFor="email" className="label">
+          Work email
+        </label>
+        {emailInput}
+        <div className="flex items-center justify-between">
+          <label htmlFor="password" className="label">
+            Password
+          </label>
+          <button type="button" onClick={() => go({ name: "email" })} className="text-sm font-semibold text-ink hover:underline">
+            Forgot password?
+          </button>
+        </div>
+        <PasswordInput value={password} onChange={setPassword} />
+        {submit("Log in as Brand / Agency", "Logging in…")}
+        {errorLine}
+      </form>
+      {register}
+    </div>
+  );
+}
