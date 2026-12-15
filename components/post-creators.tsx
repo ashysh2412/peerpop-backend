@@ -150,11 +150,11 @@ export async function PostCreators({
       data-no-post-click
       className="overflow-hidden rounded-2xl border-2 border-ink bg-brand group-data-[editing]:hidden"
     >
-      <p className="px-4 pt-3 text-base font-extrabold text-ink">
-        Tap Connect to collab{" "}
-        <span className="text-sm font-semibold">
-          · {creators.length} creators
-        </span>
+      {shown.length === 1 && shown[0].label && (
+        <p className="px-4 pt-3.5 text-2xl leading-tight font-black text-ink">{shown[0].label}</p>
+      )}
+      <p className={`px-4 text-base font-extrabold text-ink ${shown.length === 1 && shown[0].label ? "pt-0.5" : "pt-3"}`}>
+        Tap Connect to collab <span className="text-sm font-semibold">· {creators.length} creators</span>
       </p>
       {shown.length > 1 ? (
         <CreatorGroupTabs labels={shown.map((g) => g.label || "More")}>
