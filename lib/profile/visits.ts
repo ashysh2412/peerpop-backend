@@ -1,6 +1,7 @@
 import type { createClient } from "@/lib/supabase/server";
 import { CITIES, NICHES, SKILLS, labelFor } from "@/lib/catalog";
 import { INDUSTRIES } from "@/lib/org/catalog";
+import { avatarUrl } from "@/lib/profile/avatar";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -81,4 +82,42 @@ export function orgVisitorLabel(v: Pick<ProfileVisitor, "viewer_type" | "industr
 export function creatorVisitorLine(v: Pick<ProfileVisitor, "skills" | "niches" | "city_slug">) {
   const what = v.niches[0] ? labelFor(NICHES, v.niches[0]) : v.skills[0] ? labelFor(SKILLS, v.skills[0]) : null;
   return [what, v.city_slug && labelFor(CITIES, v.city_slug)].filter(Boolean).join(" · ");
+}
+
+/** A viewer shown blurred to a creator whose profile isn't complete: only a tiny blurred picture leaves the server. */
+export type BlurredVisitor = {
+  viewer_type: "creator" | "brand" | "agency";
+  /** A ~10px blurred copy of their photo as a data: URL, or null (no photo, or a brand). */
+  blur: string | null;
+  /** Length of their name, so the blurred bar looks the right size. The name itself is never sent. */
+  name_length: number;
+  viewed_at: string;
+};
+
+/**
+ * Up to 5 latest viewers, for the blurred list. Read with the secret key (the database function can't be
+ * called from a browser), and each photo is shrunk and blurred here, so nobody can un-blur it from the page.
+ */
+export async function getBlurredVisitors(userId: string): Promise<BlurredVisitor[]> {
+  const { createAdminClient } = await import("@/lib/supabase/admin");
+  const { data } = await createAdminClient().rpc("profile_visit_teasers", { target: userId });
+  const rows = (data ?? []) as { viewer_type: BlurredVisitor["viewer_type"]; photo_path: string | null; name_length: number | null; viewed_at: string }[];
+  return Promise.all(
+    rows.map(async (r) => ({
+      viewer_type: r.viewer_type,
+      blur: r.viewer_type === "creator" && r.photo_path ? await blurredPhoto(r.photo_path).catch(() => null) : null,
+      name_length: r.name_length ?? 12,
+      viewed_at: r.viewed_at,
+    })),
+  );
+}
+
+async function blurredPhoto(path: string) {
+  const url = avatarUrl(path);
+  if (!url) return null;
+  const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
+  if (!res.ok) return null;
+  const { default: sharp } = await import("sharp");
+  const tiny = await sharp(Buffer.from(await res.arrayBuffer())).resize(10, 10, { fit: "cover" }).blur(1).jpeg({ quality: 40 }).toBuffer();
+  return `data:image/jpeg;base64,${tiny.toString("base64")}`;
 }

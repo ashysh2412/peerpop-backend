@@ -13,7 +13,7 @@ import { CITIES, NICHES, labelFor } from "@/lib/catalog";
 import { listCollabs } from "@/lib/collabs/data";
 import { type Basic, missingBasics } from "@/lib/profile/basics";
 import { requireUser } from "@/lib/profile/data";
-import { PROFILE_VIEWS_VISIBLE, creatorVisitorLine, getProfileVisitors, getVisitSummary, markVisitsSeen, orgVisitorLabel } from "@/lib/profile/visits";
+import { type BlurredVisitor, PROFILE_VIEWS_VISIBLE, creatorVisitorLine, getBlurredVisitors, getProfileVisitors, getVisitSummary, markVisitsSeen, orgVisitorLabel } from "@/lib/profile/visits";
 import { setBrowsePrivately } from "./actions";
 import { notFound } from "next/navigation";
 import { isAdminEmail } from "@/lib/admin/access";
@@ -49,6 +49,7 @@ async function Views() {
   const missing = missingBasics(profile, platforms);
   // The database also hides names until the basics are done; this decides what the page asks for.
   const unlocked = summary.unlocked && missing.length === 0;
+  const blurred = !unlocked && summary.total > 0 ? await getBlurredVisitors(user.id) : [];
   // Everyone shown now counts as seen, so the Home line and the bell only speak about newer viewers.
   if (unlocked && !summary.private && summary.fresh > 0) await markVisitsSeen(supabase);
 
@@ -86,7 +87,7 @@ async function Views() {
 
       {!unlocked ? (
         <>
-          {summary.total > 0 && <LockedRows count={Math.min(summary.total, 3)} />}
+          {blurred.length > 0 && <BlurredRows people={blurred} now={now} more={summary.total - blurred.length} />}
           <ViewsGate total={summary.total} missing={missing} done={done} />
         </>
       ) : summary.private ? (
@@ -159,20 +160,41 @@ async function Views() {
   );
 }
 
-/** Grey, blurred rows in place of the names (no made-up people), so it's clear what completing the profile shows. */
-function LockedRows({ count }: { count: number }) {
+/**
+ * Real viewers, blurred: a tiny blurred copy of their photo and a blurred bar the size of their name.
+ * Only those reach the page (no names, photos or links), so it can't be un-blurred.
+ */
+function BlurredRows({ people, now, more }: { people: BlurredVisitor[]; now: number; more: number }) {
   return (
-    <ul className="card divide-y divide-line overflow-hidden" aria-label="Hidden viewers">
-      {Array.from({ length: count }, (_, i) => (
-        <li key={i} className="flex items-center gap-3 px-4 py-3">
-          <span className="h-12 w-12 shrink-0 rounded-full bg-sunken blur-[2px]" />
-          <span className="flex min-w-0 flex-1 flex-col gap-2">
-            <span className="h-3.5 w-36 max-w-full rounded-full bg-line blur-[2px]" />
-            <span className="h-3 w-24 rounded-full bg-sunken blur-[2px]" />
+    <ul className="card divide-y divide-line overflow-hidden" aria-label="Viewers, hidden until your profile is complete">
+      {people.map((p, i) => (
+        <li key={i} className="flex items-center gap-3 px-4 py-3 select-none">
+          <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-sunken">
+            {p.blur ? (
+              // eslint-disable-next-line @next/next/no-img-element -- a 10px data: picture, nothing to optimise
+              <img src={p.blur} alt="" className="h-full w-full scale-125 object-cover blur-[3px]" />
+            ) : p.viewer_type === "creator" ? (
+              <span className="block h-full w-full bg-gradient-to-br from-brand/60 to-line blur-[2px]" />
+            ) : (
+              <span className="flex h-full w-full items-center justify-center bg-ink text-brand blur-[2px]">
+                <BriefcaseBusiness size={20} />
+              </span>
+            )}
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col gap-1" aria-hidden>
+            <span
+              className="block truncate font-semibold text-ink/80 blur-[5px]"
+              style={{ width: `${Math.min(Math.max(p.name_length, 6), 22)}ch` }}
+            >
+              {p.viewer_type === "creator" ? "Peerpop creator name here" : "Brand or agency name"}
+            </span>
+            <span className="block w-28 truncate text-sm text-muted blur-[4px]">Category · City</span>
+            <span className="block text-xs text-muted">Viewed {updatedLabel(p.viewed_at, now)}</span>
           </span>
           <Lock size={16} className="shrink-0 text-muted" />
         </li>
       ))}
+      {more > 0 && <li className="px-4 py-3 text-center text-sm font-semibold text-muted">+ {more} more</li>}
     </ul>
   );
 }
