@@ -25,7 +25,7 @@ export function AccountSwitch({ initial, next }: { initial: Kind; next: string }
       role="tab"
       aria-selected={kind === k}
       onClick={() => pick(k)}
-      className={`flex-1 rounded-full px-2 py-2 text-sm font-semibold transition-colors ${
+      className={`flex-1 rounded-full px-1 py-2 leading-tight text-[13px] font-semibold transition-colors sm:px-2 sm:text-sm ${
         kind === k ? "bg-card text-ink shadow-[0_1px_2px_rgba(16,15,25,0.12)]" : "text-muted hover:text-ink"
       }`}
     >
