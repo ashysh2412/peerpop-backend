@@ -92,6 +92,8 @@ export function PostCard({
       />
       )}
 
+      {!post.spotlight && <PostCreators text={post.body} authorId={post.author_id} me={me} />}
+
       {/* Hidden while the author edits, since the editor shows the photos and link itself. */}
       {post.video_path && (
         <div className="overflow-hidden rounded-2xl bg-ink group-data-[editing]:hidden">
@@ -139,8 +141,6 @@ export function PostCard({
           )}
         </div>
       )}
-
-      {!post.spotlight && <PostCreators text={post.body} authorId={post.author_id} me={me} />}
 
       {linkToPost ? (
         <PostFooter
