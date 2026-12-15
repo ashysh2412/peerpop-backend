@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { getStates } from "@/lib/connections/data";
+import { BadgeCheck, ChevronRight } from "lucide-react";
 import { CITIES, NICHES, SKILLS, labelFor } from "@/lib/catalog";
 import { creatorGroups } from "@/lib/feed/creator-links";
 import { createClient } from "@/lib/supabase/server";
 import { Avatar } from "./avatar";
-import { ConnectPanel } from "./connect-panel";
 import { CreatorGroupTabs } from "./creator-group-tabs";
 
 type Creator = {
@@ -36,8 +35,8 @@ function oneLine(c: Creator, heading: string) {
 }
 
 /**
- * Under a Peerpop-account post that links to creator profiles: a row of those creators,
- * each with a Connect button, so members connect in one tap without leaving the feed.
+ * Under a Peerpop-account post that links to creator profiles: the list of those creators
+ * (featured for having complete profiles), ending with a button to complete your own.
  * Only for official accounts, so members can't turn their own posts into Connect lists.
  */
 export async function PostCreators({
@@ -77,16 +76,10 @@ export async function PostCreators({
     .filter((g) => g.creators.length > 0);
   const creators = shown.flatMap((g) => g.creators);
   if (creators.length === 0) return null;
-  const states = me
-    ? await getStates(
-        supabase,
-        me,
-        creators.map((c) => c.user_id),
-      )
-    : new Map();
-
+  // Inside the post: a yellow Peerpop card. The point is "these profiles are complete, finish yours":
+  // each creator opens their profile, and the card ends with a button to complete your own.
   const row = (list: Creator[], heading: string) => (
-    <ul className="mx-3 mb-3 divide-y divide-line overflow-hidden rounded-2xl border-2 border-ink bg-white sm:mx-4">
+    <ul className="mx-3 divide-y divide-line overflow-hidden rounded-2xl border-2 border-ink bg-white sm:mx-4">
       {list.map((c) => {
         const line = [
           oneLine(c, heading),
@@ -95,74 +88,70 @@ export async function PostCreators({
           .filter(Boolean)
           .join(" · ");
         return (
-          <li
-            key={c.user_id}
-            className="flex items-center gap-2.5 px-2.5 py-2.5"
-          >
+          <li key={c.user_id}>
             <Link
               href={`/creators/${c.handle}`}
-              className="shrink-0 rounded-full"
+              className="flex items-center gap-3 px-3 py-2.5 hover:bg-surface"
             >
               <Avatar path={c.photo_path} name={c.display_name} size={42} />
-            </Link>
-            <div className="min-w-0 flex-1">
-              <Link
-                href={`/creators/${c.handle}`}
-                className="line-clamp-1 text-[15px] font-bold hover:underline"
-              >
-                {c.display_name}
-              </Link>
-              {line && (
-                <p className="line-clamp-1 text-xs text-muted">{line}</p>
-              )}
-            </div>
-            <div className="w-[104px] shrink-0">
-              {!me ? (
-                <Link
-                  href={`/creators/${c.handle}`}
-                  className="btn-secondary btn-sm w-full"
-                >
-                  View
-                </Link>
-              ) : me === c.user_id ? (
-                <span className="inline-flex h-8 items-center text-xs text-muted">
-                  That&apos;s you
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1 text-[15px] font-bold">
+                  <span className="line-clamp-1">{c.display_name}</span>
+                  <BadgeCheck
+                    size={16}
+                    className="shrink-0 fill-brand text-ink"
+                    aria-label="Profile complete"
+                  />
                 </span>
-              ) : (
-                <ConnectPanel
-                  otherId={c.user_id}
-                  name={c.display_name}
-                  state={states.get(c.user_id) ?? { kind: "none" }}
-                  compact
-                  primary
-                />
-              )}
-            </div>
+                {line && (
+                  <span className="line-clamp-1 text-xs text-muted">
+                    {line}
+                  </span>
+                )}
+              </span>
+
+              <ChevronRight size={16} className="shrink-0 text-muted" />
+            </Link>
           </li>
         );
       })}
     </ul>
   );
+  const single = shown.length === 1 ? shown[0] : null;
 
-  // Inside the post: a yellow Peerpop card with category chips and a tappable list, like the slides.
   return (
     <section
       data-no-post-click
       className="overflow-hidden rounded-2xl border-2 border-ink bg-brand group-data-[editing]:hidden"
     >
-      {shown.length === 1 && shown[0].label && (
-        <p className="px-4 pt-3.5 text-2xl leading-tight font-black text-ink">{shown[0].label}</p>
+      {single?.label && (
+        <p className="px-4 pt-3.5 text-2xl leading-tight font-black text-ink">
+          {single.label}
+        </p>
       )}
-      <p className={`px-4 text-base font-extrabold text-ink ${shown.length === 1 && shown[0].label ? "pt-0.5" : "pt-3"}`}>
-        Tap Connect to collab <span className="text-sm font-semibold">· {creators.length} creators</span>
+      <p
+        className={`px-4 text-sm font-bold text-ink ${single?.label ? "pt-0.5" : "pt-3"}`}
+      >
+        ✅ Profile poori, isliye list mein
       </p>
-      {shown.length > 1 ? (
+      {single ? (
+        <div className="pt-2.5">{row(single.creators, single.label)}</div>
+      ) : (
         <CreatorGroupTabs labels={shown.map((g) => g.label || "More")}>
           {shown.map((g) => row(g.creators, g.label))}
         </CreatorGroupTabs>
-      ) : (
-        <div className="pt-2.5">{row(creators, shown[0]?.label ?? "")}</div>
       )}
+      <div className="px-3 pt-3 pb-3.5 sm:px-4">
+        <p className="mb-2 text-center text-sm font-bold text-ink">
+          Agli list mein aap? Photo, city, niche aur followers add karo.
+        </p>
+        <Link
+          href={me ? "/settings/profile" : "/login"}
+          className="btn-dark btn-sm w-full text-brand"
+        >
+          Apni profile poori karo <ChevronRight size={16} />
+        </Link>
+      </div>
     </section>
   );
 }
