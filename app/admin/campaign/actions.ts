@@ -23,7 +23,7 @@ export async function sendTestToMe(): Promise<FormState> {
 /** "Refresh numbers": delivery/open status from Resend, returns and completions. Sends nothing. */
 export async function refreshNumbers(): Promise<FormState> {
   if (!(await isConfirmedAdmin(await createClient()))) notFound();
-  const { checked } = await refreshWinback(Date.now(), 150);
+  const { checked } = await refreshWinback(Date.now(), 500);
   refresh();
   return { ok: true, message: `Numbers updated (${checked} email statuses checked).` };
 }

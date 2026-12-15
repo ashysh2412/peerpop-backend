@@ -180,8 +180,9 @@ export async function refreshWinback(now: number, limit = 150) {
   const rows = (data ?? []) as { id: string; user_id: string; resend_id: string | null; sent_at: string; last_event: string | null; clicked_at: string | null; returned_at: string | null; completed_at: string | null }[];
   if (rows.length === 0) return { checked: 0 };
 
-  // 1. Resend status, 5 at a time (Resend allows 10 requests a second).
-  const key = resendKey();
+  // 1. Resend status, 5 at a time (Resend allows 10 requests a second). Reading needs a "Full access" key;
+  //    the everyday sending key is "Sending access" only, so a separate RESEND_STATUS_KEY is used when set.
+  const key = process.env.RESEND_STATUS_KEY?.replace(/\s+/g, "") || resendKey();
   const due = rows
     .filter((r) => r.resend_id && !FINAL.includes(r.last_event ?? "") && now - Date.parse(r.sent_at) < 14 * 86400_000)
     .slice(0, limit);

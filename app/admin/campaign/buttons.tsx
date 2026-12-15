@@ -19,7 +19,7 @@ export function RefreshButton() {
   const [state, action] = useActionState<FormState>(refreshNumbers, {});
   return (
     <form action={action} className="flex flex-col gap-2">
-      <SubmitButton pendingText="Updating…" variant="secondary">Refresh numbers</SubmitButton>
+      <SubmitButton pendingText="Updating… (up to 2 minutes)" variant="secondary">Refresh numbers</SubmitButton>
       <FormMessage state={state} />
     </form>
   );
