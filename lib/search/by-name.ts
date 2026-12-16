@@ -51,6 +51,8 @@ function filtered(supabase: SupabaseClient, f: SearchFilters) {
   if (f.collab) query = query.eq("open_to_collab", true);
   if (f.verified) query = query.eq("has_verified", true);
   if (f.sort === "views") query = query.order("avg_views", { ascending: false, nullsFirst: false });
+  // Newest first: who just joined (brands and agencies like to see new creators).
+  if (f.sort === "newest") query = query.order("created_at", { ascending: false });
   return { query, from: (f.page - 1) * PAGE_SIZE };
 }
 

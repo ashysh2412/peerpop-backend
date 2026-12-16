@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ChevronRight, MessageCircle, Plus, Users } from "lucide-react";
+import { ChevronRight, MessageCircle, Plus, Search, Users } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
@@ -92,6 +92,17 @@ async function BrandHome() {
           })}
         </section>
       )}
+
+      <Link href="/creators?sort=newest" className="card-link flex items-center gap-4 p-5">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand text-ink" aria-hidden>
+          <Search size={20} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">Find creators</span>
+          <span className="block text-sm text-muted">See who&apos;s on Peerpop. Search by niche, city and followers, newest first.</span>
+        </span>
+        <ChevronRight size={18} className="shrink-0 text-muted" />
+      </Link>
 
       {chats.length > 0 && (
         <section className="card p-2">

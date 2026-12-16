@@ -19,7 +19,7 @@ export type SearchFilters = {
   followers: (typeof FOLLOWER_BUCKETS)[number][0] | null;
   collab: boolean;
   verified: boolean;
-  sort: "audience" | "views";
+  sort: "audience" | "views" | "newest";
   page: number;
 };
 
@@ -57,7 +57,7 @@ export function parseFilters(query: Query): SearchFilters {
     followers: FOLLOWER_BUCKETS.find(([b]) => b === followers)?.[0] ?? null,
     collab: one(query.collab) === "1",
     verified: one(query.verified) === "1",
-    sort: one(query.sort) === "views" ? "views" : "audience",
+    sort: one(query.sort) === "views" ? "views" : one(query.sort) === "newest" ? "newest" : "audience",
     page: Number.isInteger(page) && page > 1 ? Math.min(page, 1000) : 1,
   };
 }
@@ -74,7 +74,8 @@ export function toRpcArgs(f: SearchFilters) {
     p_max: bucket?.[3] ?? null,
     p_collab: f.collab,
     p_verified_only: f.verified,
-    p_sort: f.sort,
+    // The database function knows only audience and views; newest is sorted in the page query.
+    p_sort: f.sort === "views" ? "views" : "audience",
     p_limit: PAGE_SIZE,
     p_offset: (f.page - 1) * PAGE_SIZE,
   };

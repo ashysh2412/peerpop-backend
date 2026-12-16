@@ -236,6 +236,7 @@ function MoreFilters({ filters, close }: { filters: SearchFilters; close: () => 
               [
                 ["audience", "Biggest audience"],
                 ["views", "Most views"],
+                ["newest", "Newest first"],
               ] as const
             ).map(([v, l]) => (
               <label key={v} className="cursor-pointer">

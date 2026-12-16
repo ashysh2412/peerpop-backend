@@ -152,6 +152,9 @@ function OrganisationNav({ name, unread }: { name: string; unread: number }) {
         <BriefcaseBusiness size={17} /> <span className="hidden sm:inline">Brand collabs</span>
         <Badge count={unread} />
       </Link>
+      <Link href="/creators" className="btn-sm btn gap-1.5 px-2 text-ink hover:bg-black/10 sm:px-3" aria-label="Find creators">
+        <Search size={17} /> <span className="hidden sm:inline">Find creators</span>
+      </Link>
       <Link href="/brand/new" className="btn-dark btn-sm" aria-label="Post a brand collab">
         <Plus size={16} /> <span className="hidden sm:inline">Post a brand collab</span>
         <span className="sm:hidden">Post</span>

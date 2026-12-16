@@ -29,7 +29,7 @@ export type CreatorRow = {
  * camera), with name, city and audience over the bottom of the photo, then niches and one action.
  * `viewer` is null when signed out, "me" on your own card, or how you're connected.
  */
-export function CreatorCard({ row, viewer }: { row: CreatorRow; viewer: ConnectionState | "me" | null }) {
+export function CreatorCard({ row, viewer }: { row: CreatorRow; viewer: ConnectionState | "me" | "brand" | null }) {
   const url = avatarUrl(row.photo_path);
   const audience =
     row.max_followers === null ? null : `${compactNumber(row.max_followers)} ${row.max_followers_verified ? "subs" : "followers"}`;
@@ -76,6 +76,10 @@ export function CreatorCard({ row, viewer }: { row: CreatorRow; viewer: Connecti
           {viewer === "me" ? (
             <Link href="/settings/profile" className="btn-secondary btn-sm w-full">
               Edit profile
+            </Link>
+          ) : viewer === "brand" ? (
+            <Link href={`/creators/${row.handle}`} className="btn-dark btn-sm w-full">
+              View profile
             </Link>
           ) : viewer ? (
             <ConnectPanel otherId={row.user_id} name={row.display_name} state={viewer} compact primary />

@@ -10,11 +10,13 @@ import { getStates, type ConnectionState } from "@/lib/connections/data";
 import { PAGE_SIZE, parseFilters, toQueryString, type SearchFilters } from "@/lib/search/params";
 import { searchByName, searchForGuests, websitePicks } from "@/lib/search/by-name";
 import { createClient } from "@/lib/supabase/server";
+import { getOwnOrganisation } from "@/lib/org/data";
 import { getSessionUser } from "@/lib/supabase/session";
 import { CreatorsSkeleton } from "@/components/skeleton";
 
 /** Signed-out visitors see the best first look: up to 48 creators with a photo, biggest audience first. */
 const GUEST_LIMIT = 48;
+const ACTIVE_TAB = "tab bg-brand font-semibold text-ink hover:text-ink";
 
 export const metadata: Metadata = { title: "Find creators · Peerpop" };
 
@@ -49,7 +51,9 @@ async function Search({ searchParams }: Pick<PageProps<"/creators">, "searchPara
   const rows = (data ?? []) as Row[];
   const official = user ? [] : ((await supabase.from("official_accounts").select("user_id")).data ?? []).map((o) => o.user_id as string);
   const others = rows.map((r) => r.user_id).filter((id) => id !== user?.id);
-  const states = user ? await getStates(supabase, user.id, others) : new Map<string, ConnectionState>();
+  // Brand and agency logins don't connect: their cards open the profile instead.
+  const isBrand = user ? !!(await getOwnOrganisation(supabase, user.id)) : false;
+  const states = user && !isBrand ? await getStates(supabase, user.id, others) : new Map<string, ConnectionState>();
   // With picks, visitors always get the "Join Peerpop to see all creators" card under them.
   const total = picks.length ? Number.MAX_SAFE_INTEGER : (rows[0]?.total_count ?? 0);
   // Signed out: a first look only. The full list, more pages and profiles' work need a free account.
@@ -59,6 +63,16 @@ async function Search({ searchParams }: Pick<PageProps<"/creators">, "searchPara
   return (
     <div className="flex flex-col gap-5">
       <CreatorNameSearch q={filters.q} />
+      {isBrand && !filters.q && (
+        <nav className="tabs self-start border border-line bg-card!" aria-label="Sort creators">
+          <Link href={`/creators${toQueryString(filters, { sort: "audience", page: 1 })}`} className={filters.sort === "newest" ? "tab" : ACTIVE_TAB}>
+            Biggest audience
+          </Link>
+          <Link href={`/creators${toQueryString(filters, { sort: "newest", page: 1 })}`} className={filters.sort === "newest" ? ACTIVE_TAB : "tab"}>
+            New on Peerpop
+          </Link>
+        </nav>
+      )}
       <div className="flex flex-col gap-2">
         <CreatorFilters filters={filters} />
         {/* Visitors who aren't signed in don't see how many creators there are (owner, 8 Dec). */}
@@ -90,7 +104,7 @@ async function Search({ searchParams }: Pick<PageProps<"/creators">, "searchPara
                 <CreatorCard
                   key={r.user_id}
                   row={r}
-                  viewer={user ? (r.user_id === user.id ? "me" : (states.get(r.user_id) ?? { kind: "none" })) : null}
+                  viewer={user ? (isBrand ? "brand" : r.user_id === user.id ? "me" : (states.get(r.user_id) ?? { kind: "none" })) : null}
                 />
               ))}
             </div>
