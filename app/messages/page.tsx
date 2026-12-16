@@ -9,6 +9,8 @@ import { RequestsRail } from "@/components/rail";
 import { InboxSkeleton } from "@/components/skeleton";
 import { getNetwork, getWaitingRequests } from "@/lib/connections/data";
 import { getInbox } from "@/lib/messages/data";
+import { BrandChatsCard } from "@/components/brand-chats-card";
+import { getBrandChats } from "@/lib/brand-collabs/data";
 import { requireUser } from "@/lib/profile/data";
 
 export const metadata: Metadata = { title: "Messages · Peerpop" };
@@ -29,14 +31,26 @@ export default function MessagesPage() {
 
 async function Inbox() {
   const { supabase, user } = await requireUser("/messages");
-  const [chats, waiting, network] = await Promise.all([getInbox(supabase), getWaitingRequests(supabase, user.id), getNetwork(supabase, user.id)]);
+  const [chats, waiting, network, brandChats] = await Promise.all([
+    getInbox(supabase),
+    getWaitingRequests(supabase, user.id),
+    getNetwork(supabase, user.id),
+    getBrandChats(supabase),
+  ]);
   // Connections you haven't chatted with yet: the quickest way to start something.
   const chatted = new Set(chats.map((c) => c.other_id));
   const fresh = network.connections.filter((r) => !chatted.has(r.profile.user_id)).slice(0, 6);
 
   return (
     <div className="mx-auto grid w-full max-w-[1240px] grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[360px_minmax(0,1fr)]">
-      <InboxPane chats={chats} now={currentTime()} />
+      {brandChats.length > 0 ? (
+        <div className="flex min-w-0 flex-col gap-4">
+          <BrandChatsCard chats={brandChats} />
+          <InboxPane chats={chats} now={currentTime()} />
+        </div>
+      ) : (
+        <InboxPane chats={chats} now={currentTime()} />
+      )}
       {/* Wide screens: the right pane shows what you can do next instead of an empty "pick a chat" box. */}
       <section className="card hidden flex-col items-center justify-center gap-6 p-10 text-center lg:flex lg:h-[calc(100dvh-150px)]">
         <EmptyIcon icon={MessageCircle} />

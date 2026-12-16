@@ -11,7 +11,8 @@ import {
 import { HomeHeader } from "@/components/home-header";
 import { GetStarted, HomeRail } from "@/components/home-rail";
 import { HomeTabs } from "@/components/home-tabs";
-import { BrandCollabsSoon } from "@/components/brand-collabs-soon";
+import { BrandCollabsList } from "@/components/brand-collabs-list";
+import { getOpenBrandCollabs } from "@/lib/brand-collabs/data";
 import { HomeCollabs } from "@/components/home-collabs";
 import { collabGaps, hasProvenPage } from "@/lib/collabs/ready";
 import { PixelSignedUp } from "@/components/meta-pixel";
@@ -100,6 +101,7 @@ async function Home({
     official,
     waitingInterests,
     views,
+    brandCollabs,
   ] = await Promise.all([
     getFeed(supabase, cursor),
     cursor ? Promise.resolve([]) : getRecentJoins(supabase, user.id),
@@ -127,6 +129,7 @@ async function Home({
       ? Promise.resolve({ total: 0, interests: [] })
       : getWaitingInterests(supabase, user.id),
     PROFILE_VIEWS_VISIBLE ? getVisitSummary(supabase) : Promise.resolve(NO_VIEWS),
+    cursor ? Promise.resolve([]) : getOpenBrandCollabs(supabase),
   ]);
   // "Who viewed your profile": at most one bell a day, only when someone new viewed you (no emails).
   if (!cursor && views.fresh > 0) await ringVisitBell(supabase).catch((err) => console.error("profile view bell", err));
@@ -325,9 +328,10 @@ async function Home({
           <HomeTabs
             initial={showCollabs ? "collabs" : tab === "brands" ? "brands" : "feed"}
             collabCount={openTotal}
+            brandCount={brandCollabs.filter((c) => !c.i_am_in).length}
             feed={feed}
             collabs={<HomeCollabs collabs={open} me={user.id} city={profile.city_slug} missing={collabMissing} fits={fitIds} />}
-            brands={<BrandCollabsSoon />}
+            brands={<BrandCollabsList collabs={brandCollabs} now={now} />}
           />
         )}
       </div>

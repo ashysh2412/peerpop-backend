@@ -8,6 +8,7 @@ import {
   LogOut,
   MessageCircle,
   Pencil,
+  Plus,
   Search,
   ShieldCheck,
   User,
@@ -20,6 +21,7 @@ import { isAdminEmail } from "@/lib/admin/access";
 import { countWaitingInterests } from "@/lib/collabs/data";
 import { countReceived } from "@/lib/connections/data";
 import { countUnreadMessages } from "@/lib/messages/data";
+import { countUnreadBrandMessages } from "@/lib/brand-collabs/data";
 import { getOwnOrganisation } from "@/lib/org/data";
 import { ensureProfile } from "@/lib/profile/ensure";
 import { PROFILE_VIEWS_VISIBLE } from "@/lib/profile/visits";
@@ -84,7 +86,7 @@ async function AccountNav() {
     );
   }
 
-  const [requests, messages, { count: unread }, { data: found }, imIn, { count: openCollabs }] =
+  const [requests, creatorMessages, { count: unread }, { data: found }, imIn, { count: openCollabs }, brandMessages] =
     await Promise.all([
       countReceived(supabase, user.id),
       countUnreadMessages(supabase, user.id),
@@ -104,14 +106,17 @@ async function AccountNav() {
         .select("id", { count: "exact", head: true })
         .eq("status", "open")
         .gt("closes_at", new Date().toISOString()),
+      // Chats with brands count too (creators), and are the only chats brands have.
+      countUnreadBrandMessages(supabase, user.id),
     ]);
+  const messages = creatorMessages + brandMessages;
 
   // Password and code logins skip the OAuth callback, so the first page they see makes the profile.
   let profile = found;
   // Brand and agency logins see only their own small menu, never the creator one.
   if (!profile) {
     const org = await getOwnOrganisation(supabase, user.id);
-    if (org) return <OrganisationNav name={org.org_name} />;
+    if (org) return <OrganisationNav name={org.org_name} unread={brandMessages} />;
   }
   if (!profile) {
     try {
@@ -139,19 +144,27 @@ async function AccountNav() {
   );
 }
 
-/** The header for brand and agency logins: their name and Log out. Nothing from the creator app. */
-function OrganisationNav({ name }: { name: string }) {
+/** The header for brand and agency logins: their brand collabs, a Post button, their name and Log out. Nothing from the creator app. */
+function OrganisationNav({ name, unread }: { name: string; unread: number }) {
   return (
-    <div className="flex items-center gap-2">
-      <Link href="/brand" className="flex items-center gap-2 rounded-full py-1 pr-1 pl-3 text-sm font-semibold text-ink hover:bg-black/10">
-        <span className="hidden max-w-[200px] truncate sm:inline">{name}</span>
+    <div className="flex items-center gap-1 sm:gap-2">
+      <Link href="/brand" className="btn-sm btn relative gap-1.5 px-2 text-ink hover:bg-black/10 sm:px-3">
+        <BriefcaseBusiness size={17} /> <span className="hidden sm:inline">Brand collabs</span>
+        <Badge count={unread} />
+      </Link>
+      <Link href="/brand/new" className="btn-dark btn-sm" aria-label="Post a brand collab">
+        <Plus size={16} /> <span className="hidden sm:inline">Post a brand collab</span>
+        <span className="sm:hidden">Post</span>
+      </Link>
+      <Link href="/brand" className="hidden items-center gap-2 rounded-full py-1 pr-1 pl-2 text-sm font-semibold text-ink hover:bg-black/10 md:flex">
+        <span className="max-w-[160px] truncate">{name}</span>
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-sm font-bold text-brand" aria-hidden>
           {name.trim().charAt(0).toUpperCase() || "B"}
         </span>
       </Link>
       <form action="/auth/signout" method="post">
-        <button type="submit" className="btn-sm btn text-ink hover:bg-black/10">
-          <LogOut size={16} /> <span className="hidden sm:inline">Log out</span>
+        <button type="submit" className="btn-sm btn px-2 text-ink hover:bg-black/10" aria-label="Log out">
+          <LogOut size={16} /> <span className="hidden lg:inline">Log out</span>
         </button>
       </form>
     </div>

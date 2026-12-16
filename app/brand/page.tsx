@@ -1,84 +1,131 @@
 import type { Metadata } from "next";
-import { Check } from "lucide-react";
-import { redirect } from "next/navigation";
+import { ChevronRight, MessageCircle, Plus, Users } from "lucide-react";
+import Link from "next/link";
 import { Suspense } from "react";
+import { Avatar } from "@/components/avatar";
 import { RowsSkeleton } from "@/components/skeleton";
-import { CITIES, labelFor } from "@/lib/catalog";
-import { getOwnOrganisation } from "@/lib/org/data";
-import { INDUSTRIES, orgTypeLabel } from "@/lib/org/catalog";
-import { getProfileById, requireUser } from "@/lib/profile/data";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { brandCollabFacts } from "@/lib/brand-collabs/catalog";
+import { getBrandChats, getOwnBrandCollabs } from "@/lib/brand-collabs/data";
+import { requireOrg } from "@/lib/brand-collabs/require";
+import { closesLabel } from "@/lib/collabs/open-days";
+import { orgTypeLabel } from "@/lib/org/catalog";
 
-export const metadata: Metadata = { title: "Welcome · Peerpop for brands", robots: { index: false } };
+export const metadata: Metadata = { title: "Brand collabs · Peerpop", robots: { index: false } };
 
-function today() {
-  // The day in India, for counting returning brands and agencies.
-  return new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
+function currentTime() {
+  return Date.now();
 }
 
-/** Where brand and agency logins land, for now: a short welcome. */
-export default function BrandWelcomePage() {
+/** Home for brand and agency logins: their brand collabs, who's interested, and their chats with creators. */
+export default function BrandHomePage() {
   return (
-    <main className="relative flex flex-1 items-start justify-center px-4 py-8 sm:py-14">
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(50%_40%_at_50%_0%,var(--glow-1),transparent)]" />
+    <main className="page-narrow flex flex-col gap-6">
       <Suspense fallback={<RowsSkeleton count={3} />}>
-        <Welcome />
+        <BrandHome />
       </Suspense>
     </main>
   );
 }
 
-async function Welcome() {
-  const { supabase, user } = await requireUser("/brand");
-  const org = await getOwnOrganisation(supabase, user.id);
-  if (!org) {
-    // Creators go to their Home; a login with neither finishes registering.
-    redirect((await getProfileById(supabase, user.id)) ? "/home" : "/brands/join");
-  }
-  // One row per day they open Peerpop, so Admin can count returning brands and agencies.
-  await createAdminClient()
-    .from("organisation_visits")
-    .upsert({ user_id: user.id, day: today() }, { onConflict: "user_id,day", ignoreDuplicates: true })
-    .then(({ error }) => error && console.error("brand visit", error));
-
+async function BrandHome() {
+  const { supabase, user, org } = await requireOrg("/brand");
+  const [collabs, chats] = await Promise.all([getOwnBrandCollabs(supabase, user.id), getBrandChats(supabase)]);
+  const now = currentTime();
   const kind = orgTypeLabel(org.org_type);
-  const first = org.contact_name.split(" ")[0];
-  const details = [user.email, labelFor(INDUSTRIES, org.industry), labelFor(CITIES, org.city_slug)].filter(Boolean).join(" · ");
-  const steps = [
-    { icon: <Check size={15} strokeWidth={3} />, title: "Account created", text: details },
-    { icon: "2", title: `${kind} tools are coming soon`, text: `Soon you'll be able to post collabs and find the right creators for your ${kind.toLowerCase()}.` },
-    { icon: "3", title: "We'll let you know", text: "Log in any time to see what's new." },
-  ];
 
   return (
-    <section className="card flex w-full max-w-lg flex-col gap-6 p-6 text-center shadow-xl sm:p-8">
-      <span className="mx-auto inline-flex rounded-full bg-ink px-3 py-1 text-xs font-bold tracking-wide text-brand">{kind.toUpperCase()} ACCOUNT</span>
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Welcome to Peerpop, {org.org_name}! 🎉</h1>
-        <p className="mt-2 text-muted">Your account is ready, {first}.</p>
+    <>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-sm font-medium text-muted">{org.org_name}</p>
+          <h1 className="page-title">Brand collabs</h1>
+        </div>
+        <Link href="/brand/new" className="btn-dark">
+          <Plus size={16} /> Post a brand collab
+        </Link>
       </div>
-      <ol className="flex flex-col gap-4 text-left">
-        {steps.map((s) => (
-          <li key={s.title} className="flex items-start gap-3">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-bold text-ink">{s.icon}</span>
-            <span>
-              <span className="block font-semibold">{s.title}</span>
-              <span className="block text-sm text-muted">{s.text}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
-      <p className="text-sm text-muted">
+
+      {collabs.length === 0 ? (
+        <section className="card flex flex-col gap-5 p-6 sm:p-8">
+          <div>
+            <h2 className="text-xl font-semibold tracking-tight">Find creators for your {kind.toLowerCase()} in 3 steps</h2>
+            <p className="mt-1 text-sm text-muted">Stop chasing creators. Start discovering them.</p>
+          </div>
+          <ol className="flex flex-col gap-4">
+            {[
+              ["Post what you need", "Requirement, city, niche and follower range. Takes a minute."],
+              ["Creators tap \"I'm in\"", "Creators who fit see it on Peerpop and show interest."],
+              ["Open profiles and chat", "See their work and numbers in one tap, then chat right here on Peerpop."],
+            ].map(([title, text], i) => (
+              <li key={title} className="flex items-start gap-3">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-bold text-ink">{i + 1}</span>
+                <span>
+                  <span className="block font-semibold">{title}</span>
+                  <span className="block text-sm text-muted">{text}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+          <Link href="/brand/new" className="btn-dark btn-lg self-start">
+            <Plus size={18} /> Post a brand collab
+          </Link>
+        </section>
+      ) : (
+        <section className="flex flex-col gap-3">
+          {collabs.map((c) => {
+            const closes = c.status === "open" ? closesLabel(c.closes_at, now) : null;
+            return (
+              <Link key={c.id} href={`/brand/collabs/${c.id}`} className="card-link flex items-center gap-4 p-5">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-base font-semibold">{c.requirement}</p>
+                  <p className="mt-1 truncate text-sm text-muted">{brandCollabFacts(c).map(([, v]) => v).join(" · ")}</p>
+                  <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold ${c.interested > 0 ? "bg-ink text-brand" : "bg-sunken text-muted"}`}>
+                      <Users size={12} /> {c.interested} interested
+                    </span>
+                    <span className="text-muted">{closes ?? "Closed"}</span>
+                  </p>
+                </div>
+                <ChevronRight size={18} className="shrink-0 text-muted" />
+              </Link>
+            );
+          })}
+        </section>
+      )}
+
+      {chats.length > 0 && (
+        <section className="card p-2">
+          <h2 className="flex items-center gap-2 px-3 pt-3 pb-2 font-semibold">
+            <MessageCircle size={18} /> Chats with creators
+          </h2>
+          <ul>
+            {chats.map((c) => (
+              <li key={c.creator_id}>
+                <Link href={`/brand/chat/${c.creator_handle}`} className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-sunken">
+                  <Avatar path={c.creator_photo} name={c.creator_name} size={44} />
+                  <span className="min-w-0 flex-1">
+                    <span className={`block truncate ${c.unread ? "font-semibold" : "font-medium"}`}>{c.creator_name}</span>
+                    <span className="block truncate text-sm text-muted">
+                      {c.last_from_me ? "You: " : ""}
+                      {c.last_body}
+                    </span>
+                  </span>
+                  {c.unread > 0 && (
+                    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-xs font-bold text-ink">{c.unread}</span>
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <p className="text-center text-sm text-muted">
         Questions? Write to{" "}
         <a href="mailto:hello@peerpop.in" className="font-semibold text-ink hover:underline">
           hello@peerpop.in
         </a>
       </p>
-      <form action="/auth/signout" method="post">
-        <button type="submit" className="text-sm font-medium text-muted hover:text-ink">
-          Log out
-        </button>
-      </form>
-    </section>
+    </>
   );
 }

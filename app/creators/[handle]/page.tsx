@@ -31,6 +31,8 @@ import { NO_VIEWS, PROFILE_VIEWS_VISIBLE, getVisitSummary, logProfileVisit } fro
 import { isAdminEmail } from "@/lib/admin/access";
 import type { PlatformAccount } from "@/lib/profile/types";
 import { createClient } from "@/lib/supabase/server";
+import { canBrandChat } from "@/lib/brand-collabs/data";
+import { getOwnOrganisation } from "@/lib/org/data";
 import { getSessionUser } from "@/lib/supabase/session";
 import { ProfileSkeleton } from "@/components/skeleton";
 
@@ -48,6 +50,12 @@ export default function CreatorPage({ params, searchParams }: PageProps<"/creato
       </Suspense>
     </main>
   );
+}
+
+/** For a brand/agency viewer: whether they can chat with this creator. Null for everyone else. */
+async function brandViewer(supabase: Awaited<ReturnType<typeof createClient>>, viewer: string, creator: string) {
+  if (!(await getOwnOrganisation(supabase, viewer))) return null;
+  return { canChat: await canBrandChat(supabase, viewer, creator) };
 }
 
 async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">) {
@@ -75,7 +83,7 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
     getAchievements(supabase, profile.user_id),
   ]);
   const isMe = user?.id === profile.user_id;
-  const [connection, mutuals, contact, official] =
+  const [connection, mutuals, contact, official, brandChat] =
     user && !isMe
       ? await Promise.all([
           getConnection(supabase, user.id, profile.user_id),
@@ -85,8 +93,10 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
           // "Who viewed your profile": saved once a day per visitor (the database skips private browsers and blocked pairs).
           // Admin visits (ADMIN_EMAILS) aren't counted: checking members' profiles isn't a real view.
           isAdminEmail(user.email) ? Promise.resolve() : logProfileVisit(supabase, profile.user_id),
-        ])
-      : [null, { total: 0, people: [] }, null, false];
+          // Brand/agency viewers: null for creators, else whether this creator said "I'm in" to them.
+          brandViewer(supabase, user.id, profile.user_id),
+        ]).then(([a, b, c, d, , e]) => [a, b, c, d, e] as const)
+      : ([null, { total: 0, people: [] }, null, false, null] as const);
   // Your own profile also shows what's happening around you, so you never have to go looking.
   const activity =
     isMe && user
@@ -115,7 +125,8 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
   const stats = headlineStats(platforms, third);
   const role = profile.skills.map((s) => labelFor(SKILLS, s)).join(", ");
   const firstName = profile.display_name.split(" ")[0];
-  const state = user && !isMe ? stateFor(user.id, connection) : null;
+  // Brands and agencies can't connect; they chat with creators who said "I'm in" to them.
+  const state = user && !isMe && !brandChat ? stateFor(user.id, connection) : null;
   // Fill the last row of the Work grid with "Add video" slots, so the empty space is the shape of what goes there.
   const slots = isMe && videos.length < 6 ? (videos.length === 0 ? 3 : (3 - (videos.length % 3)) % 3) : 0;
 
@@ -165,6 +176,11 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
             </div>
           </Dropdown>
         </>
+      )}
+      {brandChat?.canChat && (
+        <Link href={`/brand/chat/${profile.handle}`} className="btn-primary">
+          <MessageCircle size={16} /> Message
+        </Link>
       )}
       {!user && (
         <Link href={`/login?next=${encodeURIComponent(`/creators/${profile.handle}`)}`} className="btn-primary">

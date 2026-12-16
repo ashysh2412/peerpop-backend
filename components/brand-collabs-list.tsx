@@ -1,0 +1,121 @@
+"use client";
+
+import { BriefcaseBusiness, Check, Globe, MessageCircle } from "lucide-react";
+import Link from "next/link";
+import { useState, useTransition } from "react";
+import { brandImIn, brandWithdraw } from "@/app/brand/actions";
+import { brandCollabFacts } from "@/lib/brand-collabs/catalog";
+import type { OpenBrandCollab } from "@/lib/brand-collabs/data";
+import { closesLabel } from "@/lib/collabs/open-days";
+import { labelFor } from "@/lib/catalog";
+import { INDUSTRIES, orgTypeLabel } from "@/lib/org/catalog";
+import { InstagramIcon } from "./brand-icons";
+
+/** Brand Collabs for creators: what brands and agencies need, with "I'm in" on each. */
+export function BrandCollabsList({ collabs, now, heading = "h2" }: { collabs: OpenBrandCollab[]; now: number; heading?: "h1" | "h2" }) {
+  const Title = heading;
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="card p-5 sm:p-6">
+        <Title className={heading === "h1" ? "page-title" : "text-lg font-semibold"}>Brand Collaborations</Title>
+        <p className="mt-1 text-sm text-muted">Brands and agencies post what they need. Tap &quot;I&apos;m in&quot; and they can chat with you here on Peerpop.</p>
+      </div>
+      {collabs.length === 0 ? (
+        <div className="card flex flex-col items-center gap-2 bg-ink! px-5 py-8 text-center text-white">
+          <span className="mb-1 flex h-12 w-12 items-center justify-center rounded-full bg-brand text-ink" aria-hidden>
+            <BriefcaseBusiness size={22} />
+          </span>
+          <p className="text-base font-semibold">No brand collabs open right now</p>
+          <p className="text-sm text-white/75">New ones from brands will show up here.</p>
+        </div>
+      ) : (
+        collabs.map((c) => <BrandCollabCard key={c.id} collab={c} now={now} />)
+      )}
+    </section>
+  );
+}
+
+function BrandCollabCard({ collab: c, now }: { collab: OpenBrandCollab; now: number }) {
+  const [inn, setIn] = useState(c.i_am_in);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const closes = closesLabel(c.closes_at, now);
+  const others = c.interested - (c.i_am_in ? 1 : 0) + (inn ? 1 : 0);
+
+  function imIn() {
+    setError(null);
+    start(async () => {
+      const r = await brandImIn(c.id);
+      if (r.error) setError(r.error);
+      else setIn(true);
+    });
+  }
+  function withdraw() {
+    start(async () => {
+      await brandWithdraw(c.id);
+      setIn(false);
+    });
+  }
+
+  return (
+    <article className="card flex flex-col gap-3 p-5">
+      <div className="flex items-start gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink text-base font-bold text-brand" aria-hidden>
+          {c.org_name.trim().charAt(0).toUpperCase()}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-semibold">{c.org_name}</p>
+          <p className="truncate text-xs text-muted">
+            {orgTypeLabel(c.org_type)} · {labelFor(INDUSTRIES, c.industry)}
+          </p>
+        </div>
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ink px-2.5 py-1 text-xs font-semibold text-brand">
+          <BriefcaseBusiness size={12} /> Brand collab
+        </span>
+      </div>
+      <h3 className="text-lg leading-snug font-semibold tracking-tight">{c.requirement}</h3>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+        {brandCollabFacts(c).map(([k, v]) => (
+          <div key={k} className="contents">
+            <dt className="text-muted">{k}</dt>
+            <dd className="min-w-0 truncate font-semibold">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+        {closes && <span>{closes}</span>}
+        {others > 0 && <span>{others} interested</span>}
+        {c.website_url && (
+          <a href={c.website_url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 hover:text-ink">
+            <Globe size={12} /> Website
+          </a>
+        )}
+        {c.instagram_handle && (
+          <a href={`https://www.instagram.com/${c.instagram_handle}/`} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 hover:text-ink">
+            <InstagramIcon size={12} /> @{c.instagram_handle}
+          </a>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+        {inn ? (
+          <>
+            <span className="inline-flex h-10 items-center gap-1.5 rounded-full bg-brand-soft px-4 text-sm font-semibold text-brand-ink">
+              <Check size={16} strokeWidth={3} /> You&apos;re in
+            </span>
+            <Link href={`/messages/brand/${c.org_id}`} className="btn-secondary">
+              <MessageCircle size={16} /> Message {c.org_type === "agency" ? "agency" : "brand"}
+            </Link>
+            <button type="button" onClick={withdraw} disabled={pending} className="ml-auto text-sm font-medium text-muted hover:text-ink">
+              Take back
+            </button>
+          </>
+        ) : (
+          <button type="button" onClick={imIn} disabled={pending} className="btn-primary">
+            {pending ? "Sending…" : "I'm in"}
+          </button>
+        )}
+        {error && <p className="w-full text-sm text-danger">{error}</p>}
+      </div>
+    </article>
+  );
+}

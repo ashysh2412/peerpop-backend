@@ -12,12 +12,15 @@ const ADDRESS: Record<Tab, string> = { feed: "/home", collabs: "/home?tab=collab
 export function HomeTabs({
   initial,
   collabCount,
+  brandCount = 0,
   feed,
   collabs,
   brands,
 }: {
   initial: Tab;
   collabCount: number;
+  /** Open brand collabs this creator hasn't said "I'm in" to yet. */
+  brandCount?: number;
   feed: ReactNode;
   collabs: ReactNode;
   brands: ReactNode;
@@ -48,6 +51,9 @@ export function HomeTabs({
         </button>
         <button type="button" onClick={() => show("brands")} className={cls("brands")}>
           Brand Collabs
+          {brandCount > 0 && (
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1.5 text-xs font-bold text-brand tabular-nums">{brandCount}</span>
+          )}
         </button>
       </nav>
       </div>
