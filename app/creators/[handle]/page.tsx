@@ -233,8 +233,7 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
                 <Users size={14} /> {mutuals.total} mutual
               </span>
             )}
-            {/* Brands and agencies reach creators only through Peerpop: no outside links for them (owner, 16 Dec). */}
-            {(platforms.length > 0 || isMe) && !brandChat && (
+            {(platforms.length > 0 || isMe) && (
               <SocialIcons platforms={platforms} addHref={isMe ? "/settings/profile#platforms" : undefined} />
             )}
           </div>
@@ -312,6 +311,7 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
         />
       )}
       {about}
+      {/* Brands see channels to judge the work, but talk to creators only in Peerpop chat: no contact details (owner, 16 Dec). */}
       {contact && !brandChat && (
         <Panel title="Contact">
           <ContactBox name={profile.display_name} contact={contact} plain />
@@ -326,7 +326,7 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
         <Panel title="Channels" action={isMe && <EditLink href="/settings/profile#youtube" />}>
           <div className="flex flex-col gap-3">
             {platforms.map((p) => (
-              <PlatformCard key={p.id} account={p} noLink={!!brandChat} />
+              <PlatformCard key={p.id} account={p} />
             ))}
           </div>
         </Panel>
@@ -539,22 +539,19 @@ const PLATFORM_STYLE = {
   instagram: { name: "Instagram", icon: "bg-gradient-to-br from-amber-400 via-pink-500 to-violet-600", Glyph: InstagramIcon },
 } as const;
 
-/** One channel with its numbers. `noLink` (brand/agency viewers): numbers only, no handle or link to leave Peerpop. */
-function PlatformCard({ account, noLink = false }: { account: PlatformAccount; noLink?: boolean }) {
+function PlatformCard({ account }: { account: PlatformAccount }) {
   const style = PLATFORM_STYLE[account.platform];
   const verified = account.source === "verified";
   const followers = compactNumber(account.self_followers);
-  const Box = noLink ? "div" : "a";
-  const boxProps = noLink ? {} : { href: account.url ?? "#", target: "_blank", rel: "noreferrer" };
   return (
-    <Box {...boxProps} className={`flex flex-col gap-3 rounded-xl border border-line p-4 ${noLink ? "" : "transition-colors hover:bg-surface"}`}>
+    <a href={account.url ?? "#"} target="_blank" rel="noreferrer" className="flex flex-col gap-3 rounded-xl border border-line p-4 transition-colors hover:bg-surface">
       <span className="flex items-center gap-3">
         <span className={`flex h-10 w-10 items-center justify-center rounded-xl text-white ${style.icon}`}>
           <style.Glyph size={20} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block font-bold">{style.name}</span>
-          {!noLink && <span className="block truncate text-xs text-muted">{account.handle ?? account.url?.replace(/^https:\/\/(www\.)?/, "")}</span>}
+          <span className="block truncate text-xs text-muted">{account.handle ?? account.url?.replace(/^https:\/\/(www\.)?/, "")}</span>
         </span>
         {verified ? (
           <span className="chip-brand">
@@ -579,6 +576,6 @@ function PlatformCard({ account, noLink = false }: { account: PlatformAccount; n
           )}
         </div>
       )}
-    </Box>
+    </a>
   );
 }

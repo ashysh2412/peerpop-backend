@@ -9,6 +9,7 @@ import type { OpenBrandCollab } from "@/lib/brand-collabs/data";
 import { closesLabel } from "@/lib/collabs/open-days";
 import { labelFor } from "@/lib/catalog";
 import { INDUSTRIES, orgTypeLabel } from "@/lib/org/catalog";
+import { InstagramIcon } from "./brand-icons";
 
 /** Brand Collabs for creators: what brands and agencies need, with "I'm in" on each. */
 export function BrandCollabsList({ collabs, now, heading = "h2" }: { collabs: OpenBrandCollab[]; now: number; heading?: "h1" | "h2" }) {
@@ -87,6 +88,11 @@ function BrandCollabCard({ collab: c, now }: { collab: OpenBrandCollab; now: num
         {c.website_url && (
           <a href={c.website_url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 hover:text-ink">
             <Globe size={12} /> Website
+          </a>
+        )}
+        {c.instagram_handle && (
+          <a href={`https://www.instagram.com/${c.instagram_handle}/`} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 hover:text-ink">
+            <InstagramIcon size={12} /> @{c.instagram_handle}
           </a>
         )}
       </div>
