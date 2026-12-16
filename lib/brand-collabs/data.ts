@@ -35,7 +35,6 @@ export type Applicant = {
   niches: string[];
   is_listed: boolean;
   max_followers: number | null;
-  instagram_handle: string | null;
   created_at: string;
 };
 

@@ -93,16 +93,15 @@ grant execute on function open_brand_collabs() to authenticated;
 
 -- 5. Interested creators on one of the caller's brand collabs. They said "I'm in" to this brand,
 --    so the brand sees their name, photo, city, niches and biggest follower count (as on search).
+--    No Instagram/YouTube handles: brands talk to creators only on Peerpop.
 create or replace function brand_collab_applicants(p_collab uuid)
 returns table (
   creator_id uuid, handle text, display_name text, photo_path text, city_slug text, niches text[],
-  is_listed boolean, max_followers bigint, instagram_handle text, created_at timestamptz
+  is_listed boolean, max_followers bigint, created_at timestamptz
 )
 language sql stable security definer set search_path = public as $$
   select cp.user_id, cp.handle, cp.display_name, cp.photo_path, cp.city_slug, cp.niches::text[],
-         cp.is_listed, audience.followers,
-         (select pa.handle from platform_accounts pa where pa.user_id = cp.user_id and pa.platform = 'instagram' limit 1),
-         i.created_at
+         cp.is_listed, audience.followers, i.created_at
   from brand_collab_interests i
   join brand_collabs b on b.id = i.collab_id and b.org_id = (select auth.uid())
   join creator_profiles cp on cp.user_id = i.creator_id

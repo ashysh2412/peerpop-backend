@@ -5,7 +5,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { closeBrandCollab } from "@/app/brand/actions";
 import { Avatar } from "@/components/avatar";
-import { InstagramIcon } from "@/components/brand-icons";
 import { RowsSkeleton } from "@/components/skeleton";
 import { CITIES, NICHES, labelFor } from "@/lib/catalog";
 import { brandCollabFacts } from "@/lib/brand-collabs/catalog";
@@ -114,11 +113,9 @@ async function BrandCollab({ params, searchParams }: PageProps<"/brand/collabs/[
                         <Link href={`/creators/${a.handle}`} className="btn-dark btn-sm">
                           View profile
                         </Link>
-                      ) : a.instagram_handle ? (
-                        <a href={`https://www.instagram.com/${a.instagram_handle}/`} target="_blank" rel="noopener noreferrer" className="btn-dark btn-sm">
-                          <InstagramIcon size={14} /> Instagram
-                        </a>
-                      ) : null}
+                      ) : (
+                        <span className="text-xs text-muted">Private profile</span>
+                      )}
                     </div>
                   </li>
                 );
