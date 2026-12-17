@@ -17,7 +17,7 @@ import {
 import { CollabIcon } from "./brand-icons";
 import Link from "next/link";
 import { Suspense } from "react";
-import { isAdminEmail } from "@/lib/admin/access";
+import { looksLikeAdmin } from "@/lib/admin/access";
 import { countWaitingInterests } from "@/lib/collabs/data";
 import { countReceived } from "@/lib/connections/data";
 import { countUnreadMessages } from "@/lib/messages/data";
@@ -86,7 +86,7 @@ async function AccountNav() {
     );
   }
 
-  const [requests, creatorMessages, { count: unread }, { data: found }, imIn, { count: openCollabs }, brandMessages] =
+  const [requests, creatorMessages, { count: unread }, { data: found }, imIn, { count: openCollabs }, brandMessages, isAdmin] =
     await Promise.all([
       countReceived(supabase, user.id),
       countUnreadMessages(supabase, user.id),
@@ -108,6 +108,8 @@ async function AccountNav() {
         .gt("closes_at", new Date().toISOString()),
       // Chats with brands count too (creators), and are the only chats brands have.
       countUnreadBrandMessages(supabase, user.id),
+      // Admin emails, plus the official Peerpop account.
+      looksLikeAdmin(supabase, user),
     ]);
   const messages = creatorMessages + brandMessages;
 
@@ -139,7 +141,7 @@ async function AccountNav() {
       messages={messages}
       unread={unread ?? 0}
       profile={profile}
-      isAdmin={isAdminEmail(user.email)}
+      isAdmin={isAdmin}
     />
   );
 }

@@ -12,6 +12,8 @@ import { CITIES, LANGUAGES, NICHES, SKILLS, labelFor } from "@/lib/catalog";
 import { requireUser } from "@/lib/profile/data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { BasicsForm } from "./basics-form";
+import { isShortlisted } from "@/lib/admin/shortlist";
+import { ShortlistStar } from "@/components/shortlist-star";
 
 export const metadata: Metadata = { title: "Member · Admin · Peerpop", robots: { index: false } };
 
@@ -50,7 +52,7 @@ async function Member({ params }: Pick<PageProps<"/admin/users/[id]">, "params">
   if (!(await isConfirmedAdmin(supabase)) || !UUID.test(id)) notFound();
   const db = createAdminClient();
   const head = { count: "exact" as const, head: true };
-  const [{ data: auth }, { data: profile }, { data: channels }, { data: videos }, posts, connections, collabs] = await Promise.all([
+  const [{ data: auth }, { data: profile }, { data: channels }, { data: videos }, posts, connections, collabs, shortlisted] = await Promise.all([
     db.auth.admin.getUserById(id),
     db.from("creator_profiles").select("handle, display_name, photo_path, bio, city_slug, niches, skills, languages, open_to_collab, is_listed, is_private").eq("user_id", id).maybeSingle(),
     db.from("platform_accounts").select("platform, handle, url, source, self_followers").eq("user_id", id),
@@ -58,6 +60,7 @@ async function Member({ params }: Pick<PageProps<"/admin/users/[id]">, "params">
     db.from("posts").select("id", head).eq("author_id", id),
     db.from("connections").select("id", head).eq("status", "accepted").or(`from_user.eq.${id},to_user.eq.${id}`),
     db.from("collab_posts").select("id", head).eq("author_id", id),
+    isShortlisted(db, id),
   ]);
   if (!auth?.user) notFound();
   const p = profile as Profile | null;
@@ -89,9 +92,10 @@ async function Member({ params }: Pick<PageProps<"/admin/users/[id]">, "params">
             {p?.open_to_collab && <span className="chip">Open to collab</span>}
           </div>
         </div>
+        {p && shortlisted !== null && <ShortlistStar userId={id} on={shortlisted} />}
         {p && (
           <Link href={`/creators/${p.handle}`} className="btn-secondary">
-            <ExternalLink size={16} /> Public profile
+            <ExternalLink size={16} /> Full profile
           </Link>
         )}
       </section>

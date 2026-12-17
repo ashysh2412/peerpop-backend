@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BadgeCheck, ChevronRight, Eye, CircleCheck, Flag, Lock, MapPin, MessageCircle, MoreHorizontal, Pencil, Plus, UserMinus, Users } from "lucide-react";
+import { BadgeCheck, ChevronRight, Eye, CircleCheck, Flag, Lock, MapPin, MessageCircle, MoreHorizontal, Pencil, Plus, ShieldCheck, UserMinus, Users } from "lucide-react";
 import Link from "next/link";
 import { ProfileLink } from "@/components/profile-link";
 import { CollabIcon, InstagramIcon, YouTubeIcon } from "@/components/brand-icons";
@@ -26,9 +26,12 @@ import { removeConnection } from "@/app/network/actions";
 import { ConfirmForm } from "@/components/confirm-form";
 import { ProfileActivity } from "@/components/profile-activity";
 import { compactNumber } from "@/lib/format";
-import { getProfileByHandle, getPublicPlatforms, getVideos } from "@/lib/profile/data";
+import { getAllPlatforms, getProfileByHandle, getPublicPlatforms, getVideos } from "@/lib/profile/data";
 import { NO_VIEWS, PROFILE_VIEWS_VISIBLE, getVisitSummary, logProfileVisit } from "@/lib/profile/visits";
-import { isAdminEmail } from "@/lib/admin/access";
+import { isAdminEmail, isConfirmedAdmin, looksLikeAdmin } from "@/lib/admin/access";
+import { isShortlisted } from "@/lib/admin/shortlist";
+import { ShortlistStar } from "@/components/shortlist-star";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { PlatformAccount } from "@/lib/profile/types";
 import { createClient } from "@/lib/supabase/server";
 import { canBrandChat } from "@/lib/brand-collabs/data";
@@ -62,25 +65,31 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
   const { handle } = await params;
   const { note } = await searchParams;
   const supabase = await createClient();
-  const profile = await getProfileByHandle(supabase, decodeURIComponent(handle));
-  if (!profile) notFound();
-
-  const now = currentTime();
   const {
     data: { user },
   } = await getSessionUser(supabase);
+  // Admins (and the official Peerpop account) see every profile in full: hidden, private and half-filled ones too.
+  // Checked with Supabase Auth, then read with the secret key; members never get this.
+  const admin = (await looksLikeAdmin(supabase, user)) && (await isConfirmedAdmin(supabase));
+  const db = admin ? createAdminClient() : supabase;
+  const profile = await getProfileByHandle(db, decodeURIComponent(handle));
+  if (!profile) notFound();
+
+  const now = currentTime();
   const [
     allPlatforms,
     allVideos,
     allPosts,
     collabs,
     achievements,
+    shortlisted,
   ] = await Promise.all([
-    getPublicPlatforms(supabase, profile.user_id),
-    getVideos(supabase, profile.user_id),
+    admin ? getAllPlatforms(db, profile.user_id) : getPublicPlatforms(supabase, profile.user_id),
+    getVideos(db, profile.user_id),
     getFeedPostsBy(supabase, user?.id ?? null, profile, 5),
     getOpenCollabsBy(supabase, profile.user_id, new Date(now).toISOString()),
     getAchievements(supabase, profile.user_id),
+    admin ? isShortlisted(createAdminClient(), profile.user_id) : Promise.resolve(null),
   ]);
   const isMe = user?.id === profile.user_id;
   const [connection, mutuals, contact, official, brandChat] =
@@ -92,7 +101,7 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
           involvesOfficial(supabase, user.id, profile.user_id),
           // "Who viewed your profile": saved once a day per visitor (the database skips private browsers and blocked pairs).
           // Admin visits (ADMIN_EMAILS) aren't counted: checking members' profiles isn't a real view.
-          isAdminEmail(user.email) ? Promise.resolve() : logProfileVisit(supabase, profile.user_id),
+          admin || isAdminEmail(user.email) ? Promise.resolve() : logProfileVisit(supabase, profile.user_id),
           // Brand/agency viewers: null for creators, else whether this creator said "I'm in" to them.
           brandViewer(supabase, user.id, profile.user_id),
         ]).then(([a, b, c, d, , e]) => [a, b, c, d, e] as const)
@@ -106,6 +115,7 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
   // Private profiles hide their work from people who aren't connected, unless they applied to your collab.
   // The database decides (can_see_work), so this matches what it lets through.
   const locked =
+    !admin &&
     !!profile.is_private &&
     !isMe &&
     connection?.status !== "accepted" &&
@@ -180,6 +190,12 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
       {brandChat?.canChat && (
         <Link href={`/brand/chat/${profile.handle}`} className="btn-primary">
           <MessageCircle size={16} /> Message
+        </Link>
+      )}
+      {admin && shortlisted !== null && !isMe && <ShortlistStar userId={profile.user_id} on={shortlisted} />}
+      {admin && !isMe && (
+        <Link href={`/admin/users/${profile.user_id}`} className="btn-secondary btn-sm">
+          <ShieldCheck size={15} /> Admin details
         </Link>
       )}
       {!user && (
