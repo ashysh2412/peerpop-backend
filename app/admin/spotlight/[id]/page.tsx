@@ -154,8 +154,8 @@ async function SpotlightEvent({ params, searchParams }: PageProps<"/admin/spotli
                 <input name="edition" type="number" min={1} max={9999} defaultValue={e.edition ?? ""} className="input w-28" />
               </label>
               <label className="flex flex-1 flex-col gap-1 text-sm">
-                Category
-                <input name="category" required maxLength={80} defaultValue={e.category} className="input" />
+                Theme (optional)
+                <input name="category" maxLength={80} defaultValue={e.category === "Creators" ? "" : e.category} placeholder="Leave empty for mixed creators" className="input" />
               </label>
             </div>
             <label className="flex flex-col gap-1 text-sm">
@@ -263,7 +263,7 @@ async function SpotlightEvent({ params, searchParams }: PageProps<"/admin/spotli
                     <input type="hidden" name="intro" value={a.intro ?? ""} />
                     <input type="hidden" name="video_id" value={a.video_id ?? ""} />
                     <label className="flex flex-col gap-1">
-                      Line under their name (empty = their niche)
+                      Their category (under their name; empty = their niche)
                       <input name="specialisation" maxLength={60} defaultValue={a.specialisation ?? ""} placeholder="Video Editor" className="input h-9" />
                     </label>
                     <button className="btn-secondary btn-sm self-start">Save</button>

@@ -5,7 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { isConfirmedAdmin } from "@/lib/admin/access";
 import { canPublishHere, getAwards, getEvent, nextEdition, publishEvent } from "@/lib/spotlight/admin";
 import { SPOTLIGHT_TAG } from "@/lib/spotlight/editions";
-import { EDITION_BELL_FEATURED, editionBellEveryone, postBody, recentSpotlightDays, slotTime, type Slot } from "@/lib/spotlight/rules";
+import { EDITION_BELL_FEATURED, NO_THEME, editionBellEveryone, postBody, recentSpotlightDays, slotTime, type Slot } from "@/lib/spotlight/rules";
 import { spotlightEmail } from "@/lib/email/spotlight";
 import { sendEmail } from "@/lib/email/send";
 import { SITE_URL } from "@/lib/email/prefs";
@@ -39,8 +39,8 @@ function parseCount(raw: FormDataEntryValue | null) {
 /** A new weekly edition (draft): numbered automatically, no counts, any craft. */
 export async function createEdition(form: FormData) {
   await guard();
-  const category = text(form, "category", 80);
-  if (!category) redirect(`/admin/spotlight?msg=${encodeURIComponent("Add a category, like Video Editors.")}`);
+  // No theme is fine: the post then reads "Celebrating our Creators", and each card shows its own category.
+  const category = text(form, "category", 80) || NO_THEME;
   const target = Math.min(20, Math.max(1, Number(form.get("target_count")) || 3));
   const db = createAdminClient();
   const edition = Math.min(9999, Math.max(1, Number(form.get("edition")) || (await nextEdition(db))));
@@ -91,7 +91,7 @@ export async function updateSpotlight(form: FormData) {
   const e = await getEvent(id, db);
   if (!e) notFound();
   const title = text(form, "title", 120);
-  const category = text(form, "category", 80);
+  const category = text(form, "category", 80) || (e.kind === "edition" ? NO_THEME : "");
   if (!title || !category) back(id, "Add a title and a category.");
   const description = text(form, "description", 600);
   const patch: Record<string, unknown> = { title, category, description, updated_at: new Date().toISOString() };

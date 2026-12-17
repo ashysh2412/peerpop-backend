@@ -102,3 +102,6 @@ export function editionIntro(intro: string | null | undefined, bio: string | nul
   const cut = text.slice(0, max);
   return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max - 20)).replace(/[,.;:–-]+$/, "")}…`;
 }
+
+/** An edition with no single theme: the post reads "Celebrating our Creators". */
+export const NO_THEME = "Creators";

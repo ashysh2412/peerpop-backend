@@ -61,8 +61,8 @@ async function SpotlightAdmin({ searchParams }: Pick<PageProps<"/admin/spotlight
                   <input name="edition" type="number" min={1} max={9999} defaultValue={next} className="input w-28" />
                 </label>
                 <label className="flex flex-1 flex-col gap-1 text-sm">
-                  Category
-                  <input name="category" required maxLength={80} list="spotlight-categories" placeholder="Video Editors" className="input" />
+                  Theme (optional)
+                  <input name="category" maxLength={80} list="spotlight-categories" placeholder="Leave empty for mixed creators" className="input" />
                   <datalist id="spotlight-categories">
                     {EDITION_CATEGORIES.map((c) => (
                       <option key={c} value={c} />
