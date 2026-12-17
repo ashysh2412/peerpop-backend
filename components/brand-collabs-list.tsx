@@ -12,6 +12,7 @@ import type { OpenBrandCollab } from "@/lib/brand-collabs/data";
 import { closesLabel } from "@/lib/collabs/open-days";
 import { CITIES, NICHES, labelFor } from "@/lib/catalog";
 import { INDUSTRIES, orgTypeLabel } from "@/lib/org/catalog";
+import { Avatar } from "./avatar";
 import { InstagramIcon } from "./brand-icons";
 
 /** Brand Collabs for creators: what brands and agencies need, with "I'm in" on each. */
@@ -102,11 +103,23 @@ function BrandCollabCard({ collab: c, now, missing }: { collab: OpenBrandCollab;
   return (
     <article className="card flex flex-col gap-3 p-5">
       <div className="flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink text-base font-bold text-brand" aria-hidden>
-          {c.org_name.trim().charAt(0).toUpperCase()}
-        </span>
+        {c.org_handle ? (
+          <Link href={`/b/${c.org_handle}`} className="shrink-0" aria-label={`${c.org_name}'s page`}>
+            <Avatar path={c.org_logo ?? null} name={c.org_name} size={44} />
+          </Link>
+        ) : (
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink text-base font-bold text-brand" aria-hidden>
+            {c.org_name.trim().charAt(0).toUpperCase()}
+          </span>
+        )}
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold">{c.org_name}</p>
+          {c.org_handle ? (
+            <Link href={`/b/${c.org_handle}`} className="block truncate font-semibold hover:underline">
+              {c.org_name}
+            </Link>
+          ) : (
+            <p className="truncate font-semibold">{c.org_name}</p>
+          )}
           <p className="truncate text-xs text-muted">
             {orgTypeLabel(c.org_type)} · {labelFor(INDUSTRIES, c.industry)}
           </p>

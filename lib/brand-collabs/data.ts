@@ -1,4 +1,5 @@
 import "server-only";
+import { getBrandFaces } from "@/lib/org/data";
 import type { createClient } from "@/lib/supabase/server";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
@@ -24,6 +25,9 @@ export type OpenBrandCollab = Omit<BrandCollab, "status"> & {
   instagram_handle: string | null;
   interested: number;
   i_am_in: boolean;
+  /** The brand's web name (/b/<handle>) and logo, after SQL 36. */
+  org_handle?: string | null;
+  org_logo?: string | null;
 };
 
 export type Applicant = {
@@ -61,7 +65,14 @@ export const BRAND_MESSAGE_COLUMNS = "id, sender_id, body, created_at";
 export async function getOpenBrandCollabs(supabase: Client): Promise<OpenBrandCollab[]> {
   const { data, error } = await supabase.rpc("open_brand_collabs");
   if (error) return [];
-  return ((data ?? []) as OpenBrandCollab[]).map((c) => ({ ...c, interested: Number(c.interested) }));
+  const rows = (data ?? []) as OpenBrandCollab[];
+  const faces = await getBrandFaces(supabase, rows.map((c) => c.org_id));
+  return rows.map((c) => ({
+    ...c,
+    interested: Number(c.interested),
+    org_handle: faces.get(c.org_id)?.handle ?? null,
+    org_logo: faces.get(c.org_id)?.logo_path ?? null,
+  }));
 }
 
 /** The signed-in brand's own collabs, newest first, with how many creators said "I'm in". */

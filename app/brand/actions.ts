@@ -11,6 +11,8 @@ import { readProfileBits } from "@/lib/collabs/profile-bits";
 import { getCollabGaps } from "@/lib/collabs/ready";
 import { saveProfileBits } from "@/lib/collabs/save-profile-bits";
 import { getOwnOrganisation } from "@/lib/org/data";
+import { validateBrandProfile } from "@/lib/org/validate";
+import { isOwnAvatarPath } from "@/lib/profile/avatar";
 import { requireUser } from "@/lib/profile/data";
 import type { FormState } from "@/lib/profile/types";
 
@@ -128,4 +130,41 @@ export async function fetchBrandMessages(orgId: string, creatorId: string, since
   const rows = (data ?? []) as BrandMessage[];
   if (rows.some((m) => m.sender_id !== user.id)) await supabase.rpc("mark_brand_messages_read", { p_org: orgId, p_creator: creatorId });
   return rows;
+}
+
+/** Brand/agency: save Edit profile (name, industry, city, about, website, Instagram, YouTube, LinkedIn). */
+export async function saveBrandProfile(_prev: FormState, form: FormData): Promise<FormState> {
+  const { supabase, user } = await requireUser("/brand/profile");
+  if (!(await getOwnOrganisation(supabase, user.id))) return { message: "Only brand and agency accounts have a brand profile." };
+  const checked = validateBrandProfile({
+    org_name: str(form, "org_name"),
+    industry: str(form, "industry"),
+    city_slug: str(form, "city_slug"),
+    website: str(form, "website"),
+    instagram: str(form, "instagram"),
+    youtube: str(form, "youtube"),
+    linkedin: str(form, "linkedin"),
+    about: typeof form.get("about") === "string" ? (form.get("about") as string) : "",
+  });
+  if (!checked.ok) return { errors: { [checked.field]: checked.error }, message: checked.error };
+  const { error } = await supabase.from("organisation_profiles").update(checked.value).eq("user_id", user.id);
+  if (error) {
+    console.error("brand profile", error);
+    return { message: TRY_AGAIN };
+  }
+  refresh();
+  return { ok: true, message: "Profile saved." };
+}
+
+/** Brand/agency: set or remove the logo (uploaded to their own folder first). */
+export async function setBrandLogo(path: string | null): Promise<FormState> {
+  const { supabase, user } = await requireUser("/brand/profile");
+  if (path !== null && !isOwnAvatarPath(path, user.id)) return { message: "That upload isn't yours." };
+  const org = await getOwnOrganisation(supabase, user.id);
+  if (!org) return { message: "Only brand and agency accounts have a logo." };
+  const { error } = await supabase.from("organisation_profiles").update({ logo_path: path }).eq("user_id", user.id);
+  if (error) return { message: "Couldn't save your logo. Please try again." };
+  if (org.logo_path && org.logo_path !== path) await supabase.storage.from("avatars").remove([org.logo_path]);
+  refresh();
+  return { ok: true, message: path ? "Logo updated." : "Logo removed." };
 }

@@ -144,6 +144,7 @@ export function PostCard({
           postId={post.id}
           postAuthorId={post.author_id}
           count={post.comment_count}
+          canComment={!!me}
           like={
             me ? (
               <LikeButton postId={post.id} liked={post.liked_by_me} count={post.like_count} />

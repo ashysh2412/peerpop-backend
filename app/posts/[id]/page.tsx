@@ -12,7 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 import { deleteComment } from "../actions";
 import { getSessionUser } from "@/lib/supabase/session";
 import { PostPageSkeleton } from "@/components/skeleton";
-import { AppShell, loadShell } from "@/components/app-shell";
+import { AppShell, loadViewer } from "@/components/app-shell";
 import { CollabsRail, RailSection } from "@/components/rail";
 import { CITIES, labelFor } from "@/lib/catalog";
 import { listCollabs } from "@/lib/collabs/data";
@@ -44,9 +44,11 @@ async function Post({ params }: { params: PageProps<"/posts/[id]">["params"] }) 
   const [post, comments] = await Promise.all([getPost(supabase, me, id), getComments(supabase, id)]);
   if (!post) notFound();
   const now = currentTime();
-  const [shell, { collabs }] = user
-    ? await Promise.all([loadShell(supabase, user), listCollabs(supabase, { city: null, niche: null, role: null }, 0, new Date(now).toISOString())])
-    : [null, { collabs: [] }];
+  const [{ shell, brand }, { collabs }] = user
+    ? await Promise.all([loadViewer(supabase, user), listCollabs(supabase, { city: null, niche: null, role: null }, 0, new Date(now).toISOString())])
+    : [{ shell: null, brand: null }, { collabs: [] }];
+  // Brands and agencies can read posts but not like or comment (yet).
+  const canAct = !!me && !brand;
 
   // Right column: who wrote it (one tap to their profile or a message), then open collabs.
   const right = (
@@ -68,13 +70,13 @@ async function Post({ params }: { params: PageProps<"/posts/[id]">["params"] }) 
   );
 
   return (
-    <AppShell shell={shell} right={right}>
-      <BackLink href="/home">Back to feed</BackLink>
-      <PostCard post={post} me={me} now={now} linkToPost={false} />
+    <AppShell shell={shell} brand={brand} right={right}>
+      <BackLink href={brand ? "/brand" : "/home"}>Back to feed</BackLink>
+      <PostCard post={post} me={canAct ? me : null} now={now} linkToPost={false} />
       <section className="card flex flex-col gap-5 p-4 sm:p-5">
-        {me ? (
+        {canAct ? (
           <CommentForm postId={post.id} />
-        ) : (
+        ) : brand ? null : (
           <Link href={`/login?next=/posts/${post.id}`} className="btn-secondary self-start">
             Sign in to comment
           </Link>

@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Clapperboard, Handshake } from "lucide-react
 import { CollabFilters as FilterPills } from "@/components/collab-filters";
 import { PostCollabButton } from "@/components/post-collab-button";
 import { getProfileById } from "@/lib/profile/data";
+import { getOwnOrganisation } from "@/lib/org/data";
 import { EmptyIcon } from "@/components/empty-icon";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -48,7 +49,9 @@ async function Collabs({ searchParams }: Pick<PageProps<"/collabs">, "searchPara
     data: { user },
   } = await getSessionUser(supabase);
   const now = currentTime();
-  const mine = one(params.mine) === "1" && user;
+  // Brands and agencies can browse creator collabs, but posting and joining them is for creators.
+  const brand = user ? await getOwnOrganisation(supabase, user.id) : null;
+  const mine = one(params.mine) === "1" && user && !brand;
   const myPosts = user ? await getMyCollabs(supabase, user.id) : [];
   const myCity = user ? ((await getProfileById(supabase, user.id))?.city_slug ?? null) : null;
   const missing = user ? await getCollabGaps(supabase, user.id) : [];
@@ -62,16 +65,24 @@ async function Collabs({ searchParams }: Pick<PageProps<"/collabs">, "searchPara
         <div className="flex flex-wrap items-end gap-4">
           <div className="mr-auto">
             <h1 className="page-title">Collabs</h1>
-            <p className="mt-1 text-muted">Find a shoot to join, or post an idea and pick who joins you.</p>
+            <p className="mt-1 text-muted">
+              {brand ? "What creators are making together right now. Tap one to see who's in it." : "Find a shoot to join, or post an idea and pick who joins you."}
+            </p>
           </div>
-          <PostCollabButton city={myCity} missing={missing} signedIn={!!user} />
+          {brand ? (
+            <Link href="/brand/new" className="btn-dark">
+              Post a brand collab
+            </Link>
+          ) : (
+            <PostCollabButton city={myCity} missing={missing} signedIn={!!user} />
+          )}
         </div>
         {children}
       </div>
     </div>
   );
 
-  const tabs = user && (
+  const tabs = user && !brand && (
     <nav className="tabs self-start border border-line bg-card!">
       <Link href="/collabs" className={!mine ? TAB_ON : "tab"}>
         Browse

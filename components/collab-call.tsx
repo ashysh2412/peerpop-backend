@@ -12,7 +12,7 @@ import { FitsYou } from "./fits-you";
  * An open collab on Home (in the Collabs tab and between posts). Built like a post card, so it sits
  * calmly in the feed: who's asking, what it is, who they need, and one white button.
  */
-export function CollabCall({ collab, mine = false, fits = false }: { collab: Collab; mine?: boolean; fits?: boolean }) {
+export function CollabCall({ collab, mine = false, fits = false, viewOnly = false }: { collab: Collab; mine?: boolean; fits?: boolean; viewOnly?: boolean }) {
   const author = collab.author!;
   const shoot = shootLabel(collab.shoot_date);
   return (
@@ -51,8 +51,8 @@ export function CollabCall({ collab, mine = false, fits = false }: { collab: Col
             Needs {labelFor(SKILLS, r).toLowerCase()}
           </span>
         ))}
-        <span className={`${mine ? "btn-secondary" : "btn-primary"} btn-sm ml-auto`}>
-          {mine ? "View" : <>I&apos;m in</>} <ArrowRight size={14} />
+        <span className={`${mine || viewOnly ? "btn-secondary" : "btn-primary"} btn-sm ml-auto`}>
+          {mine || viewOnly ? "View" : <>I&apos;m in</>} <ArrowRight size={14} />
         </span>
       </div>
     </Link>

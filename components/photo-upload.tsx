@@ -17,7 +17,10 @@ export function PhotoUpload({
   initialPath,
   name,
   onUploaded,
+  noun = "photo",
 }: {
+  /** What the picture is called on the button: "photo" for creators, "logo" for brands. */
+  noun?: string;
   userId: string;
   initialPath: string | null;
   name: string;
@@ -55,7 +58,7 @@ export function PhotoUpload({
   return (
     <div className="flex items-center gap-4">
       <div className="relative h-20 w-20 overflow-hidden rounded-full bg-sunken">
-        {url && <Image src={url} alt="Profile photo" fill sizes="80px" className="object-cover" />}
+        {url && <Image src={url} alt={noun === "photo" ? "Profile photo" : "Logo"} fill sizes="80px" className="object-cover" />}
       </div>
       <div className="flex flex-col gap-2">
         <input type="hidden" name={name} value={path ?? ""} />
@@ -71,7 +74,7 @@ export function PhotoUpload({
           }}
         />
         <button type="button" disabled={busy} onClick={() => input.current?.click()} className={secondaryButton}>
-          {busy ? "Uploading…" : url ? "Change photo" : "Add a photo"}
+          {busy ? "Uploading…" : url ? `Change ${noun}` : `Add a ${noun}`}
         </button>
         {error && <p className="text-sm text-danger">{error}</p>}
       </div>

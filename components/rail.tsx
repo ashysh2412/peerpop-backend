@@ -27,10 +27,21 @@ export function RailSection({ title, href, linkText = "See all", children }: { t
 }
 
 /** Creators near you or in your niche, each with a Connect button. */
-export function PeopleRail({ people, title = "People you may know" }: { people: Suggestion[]; title?: string }) {
+export function PeopleRail({
+  people,
+  title = "People you may know",
+  viewOnly = false,
+  href = "/creators",
+}: {
+  people: Suggestion[];
+  title?: string;
+  /** Brand logins: a View button instead of Connect. */
+  viewOnly?: boolean;
+  href?: string;
+}) {
   if (people.length === 0) return null;
   return (
-    <RailSection title={title} href="/creators">
+    <RailSection title={title} href={href}>
       <ul className="flex flex-col gap-3">
         {people.map((p) => (
           <li key={p.user_id} className="flex items-center gap-3">
@@ -42,7 +53,13 @@ export function PeopleRail({ people, title = "People you may know" }: { people: 
               </span>
             </Link>
             <div className="shrink-0">
-              <ConnectPanel otherId={p.user_id} name={p.display_name} state={{ kind: "none" }} compact />
+              {viewOnly ? (
+                <Link href={`/creators/${p.handle}`} className="btn-secondary btn-sm">
+                  View
+                </Link>
+              ) : (
+                <ConnectPanel otherId={p.user_id} name={p.display_name} state={{ kind: "none" }} compact />
+              )}
             </div>
           </li>
         ))}

@@ -19,7 +19,10 @@ export function PostFooter({
   postAuthorId,
   count,
   like,
+  canComment = true,
 }: {
+  /** False for brand logins: they can read comments but not write one. */
+  canComment?: boolean;
   postId: string;
   postAuthorId: string;
   count: number;
@@ -57,7 +60,7 @@ export function PostFooter({
             <p className="text-sm text-muted">{loading ? "Loading comments…" : ""}</p>
           ) : (
             <>
-              {data.comments.length === 0 && <p className="text-sm text-muted">No comments yet. Be the first.</p>}
+              {data.comments.length === 0 && <p className="text-sm text-muted">{canComment ? "No comments yet. Be the first." : "No comments yet."}</p>}
               {data.comments.length > 0 && (
                 <ul className="flex flex-col gap-3">
                   {data.comments.map((c) => (
@@ -67,7 +70,7 @@ export function PostFooter({
               )}
             </>
           )}
-          <InlineCommentForm postId={postId} onPosted={reload} />
+          {canComment && <InlineCommentForm postId={postId} onPosted={reload} />}
         </section>
       )}
     </>

@@ -25,7 +25,22 @@ function present(values: (string | null)[]) {
  * Home's Collabs tab. Every open collab is already on the page, so the filters work instantly:
  * pick who they need, where, or what kind of content. Only choices that match something are shown.
  */
-export function HomeCollabs({ collabs, me, city, missing, fits = [] }: { collabs: Collab[]; me: string; city: string | null; missing?: readonly string[]; fits?: string[] }) {
+export function HomeCollabs({
+  collabs,
+  me,
+  city,
+  missing,
+  fits = [],
+  canPost = true,
+}: {
+  collabs: Collab[];
+  me: string;
+  city: string | null;
+  missing?: readonly string[];
+  fits?: string[];
+  /** False for brand logins: they look at creator collabs but don't post one. */
+  canPost?: boolean;
+}) {
   const dialog = useModalDialog();
   const [q, setQ] = useState("");
   const [f, setF] = useState<Filters>(NONE);
@@ -69,9 +84,11 @@ export function HomeCollabs({ collabs, me, city, missing, fits = [] }: { collabs
             )}
           </button>
         )}
-        <PostCollabButton city={city} missing={missing} signedIn className="btn-secondary w-10 px-0 sm:w-auto sm:px-4" ariaLabel="Post a collab">
-          <Plus size={16} /> <span className="hidden sm:inline">Post a collab</span>
-        </PostCollabButton>
+        {canPost && (
+          <PostCollabButton city={city} missing={missing} signedIn className="btn-secondary w-10 px-0 sm:w-auto sm:px-4" ariaLabel="Post a collab">
+            <Plus size={16} /> <span className="hidden sm:inline">Post a collab</span>
+          </PostCollabButton>
+        )}
       </div>
       {active.length > 0 && (
         <div className="-mt-2 flex flex-wrap items-center gap-2">
@@ -156,7 +173,7 @@ export function HomeCollabs({ collabs, me, city, missing, fits = [] }: { collabs
           </button>
         </div>
       ) : (
-        shown.map((c) => <CollabCall key={c.id} collab={c} mine={c.author_id === me} fits={fits.includes(c.id)} />)
+        shown.map((c) => <CollabCall key={c.id} collab={c} mine={c.author_id === me} fits={fits.includes(c.id)} viewOnly={!canPost} />)
       )}
       <Link href="/collabs" className="btn-secondary self-center">
         Search all collabs

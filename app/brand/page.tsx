@@ -2,49 +2,82 @@ import type { Metadata } from "next";
 import { ChevronRight, MessageCircle, Plus, Search, Users } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
+import { BrandSummary } from "@/components/brand-profile";
 import { Avatar } from "@/components/avatar";
+import { HomeCollabs } from "@/components/home-collabs";
+import { HomeTabs } from "@/components/home-tabs";
+import { PostCard } from "@/components/post-card";
+import { PeopleRail } from "@/components/rail";
 import { RowsSkeleton } from "@/components/skeleton";
+import { StickyRail } from "@/components/sticky-rail";
 import { brandCollabFacts } from "@/lib/brand-collabs/catalog";
 import { getBrandChats, getOwnBrandCollabs } from "@/lib/brand-collabs/data";
 import { requireOrg } from "@/lib/brand-collabs/require";
+import { listCollabs } from "@/lib/collabs/data";
 import { closesLabel } from "@/lib/collabs/open-days";
+import { FEED_PAGE, getFeed, getRecentJoins } from "@/lib/feed/data";
 import { orgTypeLabel } from "@/lib/org/catalog";
 
-export const metadata: Metadata = { title: "Brand collabs · Peerpop", robots: { index: false } };
+export const metadata: Metadata = { title: "Home · Peerpop", robots: { index: false } };
 
 function currentTime() {
   return Date.now();
 }
 
-/** Home for brand and agency logins: their brand collabs, who's interested, and their chats with creators. */
-export default function BrandHomePage() {
+/**
+ * Home for brand and agency logins, laid out like the creator Home: their brand card on the left,
+ * Feed / Collabs / Your brand collabs in the middle, and new creators plus chats on the right.
+ * Brands can look at everything; posting, liking and commenting stay with creators for now.
+ */
+export default function BrandHomePage({ searchParams }: PageProps<"/brand">) {
   return (
-    <main className="page-narrow flex flex-col gap-6">
+    <main className="page">
       <Suspense fallback={<RowsSkeleton count={3} />}>
-        <BrandHome />
+        <BrandHome searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function BrandHome() {
+async function BrandHome({ searchParams }: Pick<PageProps<"/brand">, "searchParams">) {
   const { supabase, user, org } = await requireOrg("/brand");
-  const [collabs, chats] = await Promise.all([getOwnBrandCollabs(supabase, user.id), getBrandChats(supabase)]);
+  const { before, tab } = await searchParams;
+  const cursor = typeof before === "string" && !Number.isNaN(Date.parse(before)) ? before : null;
   const now = currentTime();
+  const [collabs, chats, posts, { collabs: open, total: openTotal }, people] = await Promise.all([
+    getOwnBrandCollabs(supabase, user.id),
+    getBrandChats(supabase),
+    getFeed(supabase, cursor),
+    listCollabs(supabase, { city: null, niche: null, role: null }, 0, new Date(now).toISOString(), 200),
+    cursor ? Promise.resolve([]) : getRecentJoins(supabase, user.id, 5),
+  ]);
   const kind = orgTypeLabel(org.org_type);
+  const interested = collabs.filter((c) => c.status === "open").reduce((n, c) => n + c.interested, 0);
+  // With no brand collab yet, the first thing they see is how to post one.
+  const initial = tab === "collabs" ? "collabs" : tab === "brands" || (collabs.length === 0 && !cursor && tab !== "feed") ? "brands" : "feed";
 
-  return (
+  const feed = (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium text-muted">{org.org_name}</p>
-          <h1 className="page-title">Brand collabs</h1>
-        </div>
-        <Link href="/brand/new" className="btn-dark">
-          <Plus size={16} /> Post a brand collab
+      {posts.length === 0 && <div className="empty">{cursor ? "You're all caught up." : "No posts yet."}</div>}
+      {posts.map((post) => (
+        <PostCard key={post.id} post={post} me={null} now={now} />
+      ))}
+      {posts.length === FEED_PAGE && (
+        <Link href={`/brand?tab=feed&before=${encodeURIComponent(posts[posts.length - 1].created_at)}`} className="btn-secondary self-center">
+          Show older posts
+        </Link>
+      )}
+    </>
+  );
+
+  const own = (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted">Creators who tap &quot;I&apos;m in&quot; show up here. Open one to see them and chat.</p>
+        <Link href="/brand/new" className="btn-dark btn-sm">
+          <Plus size={15} /> Post a brand collab
         </Link>
       </div>
-
       {collabs.length === 0 ? (
         <section className="card flex flex-col gap-5 p-6 sm:p-8">
           <div>
@@ -93,19 +126,13 @@ async function BrandHome() {
         </section>
       )}
 
-      <Link href="/creators?sort=newest" className="card-link flex items-center gap-4 p-5">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand text-ink" aria-hidden>
-          <Search size={20} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-semibold">Find creators</span>
-          <span className="block text-sm text-muted">See who&apos;s on Peerpop. Search by niche, city and followers, newest first.</span>
-        </span>
-        <ChevronRight size={18} className="shrink-0 text-muted" />
-      </Link>
+    </>
+  );
 
+  const chatList = (
+    <>
       {chats.length > 0 && (
-        <section className="card p-2">
+        <section id="chats" className="card scroll-mt-20 p-2">
           <h2 className="flex items-center gap-2 px-3 pt-3 pb-2 font-semibold">
             <MessageCircle size={18} /> Chats with creators
           </h2>
@@ -131,12 +158,65 @@ async function BrandHome() {
         </section>
       )}
 
-      <p className="text-center text-sm text-muted">
-        Questions? Write to{" "}
-        <a href="mailto:hello@peerpop.in" className="font-semibold text-ink hover:underline">
-          hello@peerpop.in
-        </a>
-      </p>
     </>
+  );
+
+  return (
+    <div className="mx-auto grid w-full max-w-[1240px] items-start gap-6 lg:grid-cols-[220px_minmax(0,1fr)_280px] lg:gap-5 xl:grid-cols-[260px_minmax(0,1fr)_320px] xl:gap-6">
+      <BrandSummary brand={org} collabs={collabs.filter((c) => c.status === "open").length} chats={chats.length} />
+      <div className="flex min-w-0 flex-col gap-5">
+        {!cursor && (
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-muted">{kind}</p>
+              <h1 className="page-title truncate">Hi, {org.org_name}</h1>
+            </div>
+          </div>
+        )}
+        {cursor ? (
+          feed
+        ) : (
+          <HomeTabs
+            base="/brand"
+            initial={initial}
+            collabCount={openTotal}
+            brandCount={interested}
+            brandsLabel="My brand collabs"
+            feed={feed}
+            collabs={<HomeCollabs collabs={open} me={user.id} city={org.city_slug} canPost={false} />}
+            brands={own}
+          />
+        )}
+        {chatList}
+      </div>
+      <StickyRail>
+        <aside className="flex min-w-0 flex-col gap-4">
+          <section className="card flex flex-col gap-3 bg-ink! p-5 text-white">
+            <p className="text-base font-semibold">Need creators for a campaign?</p>
+            <p className="text-sm text-white/75">Post what you need. Creators who fit tap &quot;I&apos;m in&quot; and you chat here on Peerpop.</p>
+            <Link href="/brand/new" className="btn-primary btn-sm self-start">
+              <Plus size={15} /> Post a brand collab
+            </Link>
+          </section>
+          <PeopleRail people={people} title="New on Peerpop" viewOnly href="/creators?sort=newest" />
+          <Link href="/creators?sort=newest" className="card-link flex items-center gap-3 p-4">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-ink" aria-hidden>
+              <Search size={18} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">Find creators</span>
+              <span className="block text-xs text-muted">By niche, city and followers</span>
+            </span>
+            <ChevronRight size={16} className="shrink-0 text-muted" />
+          </Link>
+          <p className="text-center text-xs text-muted">
+            Questions?{" "}
+            <a href="mailto:hello@peerpop.in" className="font-semibold text-ink hover:underline">
+              hello@peerpop.in
+            </a>
+          </p>
+        </aside>
+      </StickyRail>
+    </div>
   );
 }

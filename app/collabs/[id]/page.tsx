@@ -15,7 +15,7 @@ import { secondaryButton } from "@/components/ui";
 import { updatedLabel } from "@/components/youtube-stats";
 import { CITIES, LANGUAGES, NICHES, SKILLS, labelFor } from "@/lib/catalog";
 import { getCollab, getInterests, getMyInterest, getOpenCollabsBy, isOpen, listCollabs } from "@/lib/collabs/data";
-import { AppShell, loadShell } from "@/components/app-shell";
+import { AppShell, loadViewer } from "@/components/app-shell";
 import { CollabsRail } from "@/components/rail";
 import { getContactFor } from "@/lib/connections/data";
 import { createClient } from "@/lib/supabase/server";
@@ -66,13 +66,13 @@ async function CollabDetail({ params }: Pick<PageProps<"/collabs/[id]">, "params
       ];
 
   const nowIso = new Date(now).toISOString();
-  const [shell, more, { collabs: latest }] = user
+  const [{ shell, brand }, more, { collabs: latest }] = user
     ? await Promise.all([
-        loadShell(supabase, user),
+        loadViewer(supabase, user),
         getOpenCollabsBy(supabase, collab.author_id, nowIso),
         listCollabs(supabase, { city: null, niche: null, role: null }, 0, nowIso),
       ])
-    : [null, [], { collabs: [] }];
+    : [{ shell: null, brand: null }, [], { collabs: [] }];
   const fromAuthor = more.filter((c) => c.id !== collab.id).slice(0, 3);
   const others = latest.filter((c) => c.id !== collab.id && c.author_id !== collab.author_id).slice(0, 4);
   const right = (
@@ -83,7 +83,7 @@ async function CollabDetail({ params }: Pick<PageProps<"/collabs/[id]">, "params
   );
 
   return (
-    <AppShell shell={shell} right={right}>
+    <AppShell shell={shell} brand={brand} right={right}>
       <BackLink href="/collabs">All collabs</BackLink>
       <article className="card flex flex-col gap-6 p-5 sm:p-7">
         <div className="flex flex-col gap-3">
@@ -161,6 +161,14 @@ async function CollabDetail({ params }: Pick<PageProps<"/collabs/[id]">, "params
         <Link href={`/login?next=/collabs/${collab.id}`} className="btn-primary btn-lg self-start">
           Sign in to show interest
         </Link>
+      ) : brand ? (
+        <p className="rounded-2xl bg-sunken px-4 py-3 text-sm text-muted">
+          This is a collab between creators. To find creators for your {brand.org.org_type === "agency" ? "agency" : "brand"},{" "}
+          <Link href="/brand/new" className="font-semibold text-ink underline">
+            post a brand collab
+          </Link>
+          .
+        </p>
       ) : (
         <VisitorPanel postId={collab.id} me={user.id} authorId={author.user_id} authorName={author.display_name} authorHandle={author.handle} open={open} />
       )}

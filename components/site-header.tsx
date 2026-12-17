@@ -2,6 +2,7 @@ import {
   Bell,
   Eye,
   BriefcaseBusiness,
+  Handshake,
   House,
   KeyRound,
   LayoutGrid,
@@ -118,7 +119,7 @@ async function AccountNav() {
   // Brand and agency logins see only their own small menu, never the creator one.
   if (!profile) {
     const org = await getOwnOrganisation(supabase, user.id);
-    if (org) return <OrganisationNav name={org.org_name} unread={brandMessages} />;
+    if (org) return <OrganisationNav name={org.org_name} logo={org.logo_path} handle={org.handle} unread={brandMessages} />;
   }
   if (!profile) {
     try {
@@ -146,30 +147,33 @@ async function AccountNav() {
   );
 }
 
-/** The header for brand and agency logins: their brand collabs, a Post button, their name and Log out. Nothing from the creator app. */
-function OrganisationNav({ name, unread }: { name: string; unread: number }) {
+/** The header for brand and agency logins: Home, Find creators, Collabs, a Post button, their page and Log out. */
+function OrganisationNav({ name, logo, handle, unread }: { name: string; logo: string | null; handle: string | null; unread: number }) {
+  const item = "btn-sm btn relative gap-1.5 px-2 text-ink hover:bg-black/10 sm:px-3";
   return (
-    <div className="flex items-center gap-1 sm:gap-2">
-      <Link href="/brand" className="btn-sm btn relative gap-1.5 px-2 text-ink hover:bg-black/10 sm:px-3">
-        <BriefcaseBusiness size={17} /> <span className="hidden sm:inline">Brand collabs</span>
+    <div className="flex items-center gap-0.5 sm:gap-2">
+      <Link href="/brand" className={item} aria-label="Home">
+        <House size={17} /> <span className="hidden md:inline">Home</span>
         <Badge count={unread} />
       </Link>
-      <Link href="/creators" className="btn-sm btn gap-1.5 px-2 text-ink hover:bg-black/10 sm:px-3" aria-label="Find creators">
-        <Search size={17} /> <span className="hidden sm:inline">Find creators</span>
+      <Link href="/creators?sort=newest" className={item} aria-label="Find creators">
+        <Search size={17} /> <span className="hidden md:inline">Find creators</span>
+      </Link>
+      <Link href="/collabs" className={item} aria-label="Collabs">
+        <Handshake size={17} /> <span className="hidden md:inline">Collabs</span>
       </Link>
       <Link href="/brand/new" className="btn-dark btn-sm" aria-label="Post a brand collab">
-        <Plus size={16} /> <span className="hidden sm:inline">Post a brand collab</span>
-        <span className="sm:hidden">Post</span>
+        <Plus size={16} /> <span className="hidden lg:inline">Post a brand collab</span>
+        <span className="lg:hidden">Post</span>
       </Link>
-      <Link href="/brand" className="hidden items-center gap-2 rounded-full py-1 pr-1 pl-2 text-sm font-semibold text-ink hover:bg-black/10 md:flex">
-        <span className="max-w-[160px] truncate">{name}</span>
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-sm font-bold text-brand" aria-hidden>
-          {name.trim().charAt(0).toUpperCase() || "B"}
-        </span>
+      <Link href={handle ? `/b/${handle}` : "/brand/profile"} className="flex items-center gap-2 rounded-full p-1 text-sm font-semibold text-ink hover:bg-black/10 xl:pl-2" aria-label="Your page">
+        <span className="hidden max-w-[140px] truncate xl:inline">{name}</span>
+        <Avatar path={logo} name={name} size={32} />
       </Link>
-      <form action="/auth/signout" method="post">
+      {/* Phones have no room for it here: Log out is on Edit profile (tap your logo). */}
+      <form action="/auth/signout" method="post" className="hidden sm:block">
         <button type="submit" className="btn-sm btn px-2 text-ink hover:bg-black/10" aria-label="Log out">
-          <LogOut size={16} /> <span className="hidden lg:inline">Log out</span>
+          <LogOut size={16} /> <span className="hidden xl:inline">Log out</span>
         </button>
       </form>
     </div>

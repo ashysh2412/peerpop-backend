@@ -6,7 +6,7 @@ import { type ReactNode, useState } from "react";
 const ACTIVE = "tab bg-brand font-semibold text-ink shadow-[0_1px_2px_rgba(16,15,25,0.12)] hover:text-ink";
 
 type Tab = "feed" | "collabs" | "brands";
-const ADDRESS: Record<Tab, string> = { feed: "/home", collabs: "/home?tab=collabs", brands: "/home?tab=brands" };
+const address = (base: string, t: Tab) => (t === "feed" ? base : `${base}?tab=${t}`);
 
 /** Feed, Collabs and Brand Collabs on Home. All are already loaded, so switching is instant. */
 export function HomeTabs({
@@ -16,7 +16,12 @@ export function HomeTabs({
   feed,
   collabs,
   brands,
+  base = "/home",
+  brandsLabel = "Brand Collabs",
 }: {
+  /** Where the tabs live: /home for creators, /brand for brands and agencies. */
+  base?: string;
+  brandsLabel?: string;
   initial: Tab;
   collabCount: number;
   /** Open brand collabs this creator hasn't said "I'm in" to yet. */
@@ -30,7 +35,7 @@ export function HomeTabs({
   function show(next: Tab) {
     setTab(next);
     // Keep the address in step, so refresh and Back land on the same tab.
-    window.history.replaceState(null, "", ADDRESS[next]);
+    window.history.replaceState(null, "", address(base, next));
   }
 
   // Three tabs share one row on a 360px phone, so they shrink their padding and text a touch there.
@@ -50,7 +55,7 @@ export function HomeTabs({
           )}
         </button>
         <button type="button" onClick={() => show("brands")} className={cls("brands")}>
-          Brand Collabs
+          {brandsLabel}
           {brandCount > 0 && (
             <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1.5 text-xs font-bold text-brand tabular-nums">{brandCount}</span>
           )}
