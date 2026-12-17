@@ -7,6 +7,9 @@ import { after } from "next/server";
 import { BRAND_MESSAGE_MAX, validateBrandCollab } from "@/lib/brand-collabs/catalog";
 import { BRAND_MESSAGE_COLUMNS, type BrandMessage } from "@/lib/brand-collabs/data";
 import { emailBrandInterest, emailBrandMessage } from "@/lib/email/brand";
+import { readProfileBits } from "@/lib/collabs/profile-bits";
+import { getCollabGaps } from "@/lib/collabs/ready";
+import { saveProfileBits } from "@/lib/collabs/save-profile-bits";
 import { getOwnOrganisation } from "@/lib/org/data";
 import { requireUser } from "@/lib/profile/data";
 import type { FormState } from "@/lib/profile/types";
@@ -55,15 +58,26 @@ export async function closeBrandCollab(form: FormData) {
   refresh();
 }
 
-/** Creator: "I'm in" on a brand collab. */
-export async function brandImIn(collabId: string): Promise<{ ok?: true; error?: string }> {
+/**
+ * Creator: "I'm in" on a brand collab. Only with a complete profile (city, niche, Insta page with
+ * followers; owner, 17 Dec): the popup sends whatever is missing along with the tap, and it's saved first.
+ */
+export async function brandImIn(_prev: FormState, form: FormData): Promise<FormState> {
   const { supabase, user } = await requireUser("/home?tab=brands");
-  if (!UUID.test(collabId)) return { error: TRY_AGAIN };
-  if (await getOwnOrganisation(supabase, user.id)) return { error: "Brand accounts can't apply to brand collabs." };
+  const collabId = str(form, "collab_id");
+  if (!UUID.test(collabId)) return { message: TRY_AGAIN };
+  if (await getOwnOrganisation(supabase, user.id)) return { message: "Brand accounts can't apply to brand collabs." };
+  const gaps = await getCollabGaps(supabase, user.id);
+  if (gaps.length) {
+    const bits = readProfileBits(form, gaps);
+    if (!bits.ok) return { errors: { ...bits.errors, p_needed: "1" }, message: "Please complete your profile first." };
+    const saveError = await saveProfileBits(user.id, bits.data);
+    if (saveError) return { errors: { p_form: saveError, p_needed: "1" }, message: saveError };
+  }
   const { error } = await supabase.from("brand_collab_interests").insert({ collab_id: collabId, creator_id: user.id });
   if (error && error.code !== "23505") {
     console.error("brand im in", error);
-    return { error: "This brand collab may have closed. Please refresh." };
+    return { message: "This brand collab may have closed. Please refresh." };
   }
   if (!error) {
     const url = await siteUrl();

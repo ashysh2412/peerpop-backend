@@ -59,6 +59,12 @@ export async function getPublicPlatforms(supabase: Client, userId: string) {
   return withStats(supabase, (data ?? []) as PlatformAccount[]);
 }
 
+/** Admin only (secret-key client): every channel, also of private and hidden profiles. */
+export async function getAllPlatforms(db: Client, userId: string) {
+  const { data } = await db.from("platform_accounts").select(PLATFORM_COLUMNS).eq("user_id", userId);
+  return withStats(db, (data ?? []) as PlatformAccount[]);
+}
+
 export async function getVideos(supabase: Client, userId: string) {
   const { data } = await supabase
     .from("profile_videos")

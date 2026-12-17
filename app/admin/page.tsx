@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Camera, Download, Lightbulb, Flag, Globe, HeartHandshake, Mail, MessageCircle, Search, Star, BriefcaseBusiness } from "lucide-react";
+import { Camera, Download, Lightbulb, Flag, Globe, HeartHandshake, Mail, MessageCircle, Search, Star, BriefcaseBusiness, Users } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Fragment, Suspense } from "react";
@@ -77,6 +77,12 @@ async function Admin({ searchParams }: Pick<PageProps<"/admin">, "searchParams">
           <h1 className="page-title">Admin</h1>
           <p className="mt-1 text-muted">Who has joined Peerpop and what they&apos;re doing. Click a name to see their whole profile. Only you can see this page.</p>
         </div>
+        <Link href="/admin/creators" className="btn-primary">
+          <Users size={16} /> All creators
+        </Link>
+        <Link href="/admin/creators?list=shortlist" className="btn-secondary">
+          <Star size={16} /> Shortlist
+        </Link>
         <Link href="/admin/insights" className="btn-primary">
           <Lightbulb size={16} /> Insights
         </Link>
