@@ -15,7 +15,7 @@ import { spotlightEmail } from "@/lib/email/spotlight";
 import { requireUser } from "@/lib/profile/data";
 import { canPublishHere, getAwards, getCandidates, getEvent, getEventStats, searchCreators } from "@/lib/spotlight/admin";
 import { AUDIENCE_WORD, PLATFORM_LABEL, editionLabel, firstName, shortCount, spotlightDate } from "@/lib/spotlight/rules";
-import { addCreator, emailMeTest, publishSpotlight, removeCreator, retryEmails, saveCount, saveFeature, setRevoked, unpublishSpotlight, unschedule, updateSpotlight } from "../actions";
+import { addCreator, emailMeTest, fillCounts, publishSpotlight, removeCreator, retryEmails, saveCount, saveFeature, setRevoked, unpublishSpotlight, unschedule, updateSpotlight } from "../actions";
 
 export const metadata: Metadata = { title: "Spotlight · Admin · Peerpop", robots: { index: false } };
 // Publishing sends a few emails one by one.
@@ -208,6 +208,12 @@ async function SpotlightEvent({ params, searchParams }: PageProps<"/admin/spotli
           </span>
         </h2>
         {awards.length === 0 && <p className="text-sm text-muted">Nobody yet. Add creators from the list below.</p>}
+        {isEdition && !published && awards.some((a) => a.follower_count === null) && (
+          <form action={fillCounts}>
+            <input type="hidden" name="id" value={e.id} />
+            <button className="btn-primary btn-sm">Fill follower counts from their profiles</button>
+          </form>
+        )}
         <ul className="flex flex-col divide-y divide-line">
           {awards.map((a) => {
             if (isEdition) {

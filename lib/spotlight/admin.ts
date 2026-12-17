@@ -147,6 +147,29 @@ export async function getVideoChoices(userIds: string[], db: Admin = createAdmin
   return out;
 }
 
+/**
+ * A creator's audience from their profile, for an edition: Instagram first (what they typed),
+ * else YouTube (verified by YouTube when the channel is linked). Null when they added none.
+ */
+export async function profileCount(userId: string, db: Admin = createAdminClient()) {
+  const { data } = await db
+    .from("platform_accounts")
+    .select("platform, source, self_followers, account_stats(followers, followers_hidden)")
+    .eq("user_id", userId);
+  type Stats = { followers: number | null; followers_hidden: boolean } | null;
+  type Row = { platform: SpotlightPlatform; source: string; self_followers: number | null; account_stats: Stats | Stats[] };
+  const rows = (data ?? []) as unknown as Row[];
+  for (const platform of ["instagram", "youtube"] as const) {
+    const r = rows.find((x) => x.platform === platform);
+    if (!r) continue;
+    const stats = Array.isArray(r.account_stats) ? r.account_stats[0] : r.account_stats;
+    const verified = r.source === "verified" && !!stats && !stats.followers_hidden && stats.followers !== null;
+    const followers = Number(verified ? stats!.followers : (r.self_followers ?? 0)) || 0;
+    if (followers > 0) return { platform, followers, verified };
+  }
+  return null;
+}
+
 export type EditionCandidate = {
   user_id: string;
   handle: string;
