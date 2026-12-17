@@ -130,7 +130,7 @@ export async function addCreator(form: FormData) {
     : { data: null };
   const { error } = await db.from("spotlight_awards").insert(
     edition
-      ? { event_id: id, user_id: userId, platform: null, follower_count: null, specialisation: singular(e.category), video_id: (firstVideo?.id as string | undefined) ?? null }
+      ? { event_id: id, user_id: userId, platform: "instagram", follower_count: null, specialisation: null, video_id: (firstVideo?.id as string | undefined) ?? null }
       : {
           event_id: id,
           user_id: userId,
@@ -139,13 +139,8 @@ export async function addCreator(form: FormData) {
           count_source: form.get("verified") === "1" ? "verified" : "admin_checked",
         },
   );
-  if (edition) back(id, error ? (error.code === "23505" ? "Already picked." : "Couldn't add them.") : "Added. Check their craft, intro and video below.");
+  if (edition) back(id, error ? (error.code === "23505" ? "Already picked." : "Couldn't add them.") : "Added. Check their follower count today and save it below.");
   back(id, error ? (error.code === "23505" ? "Already picked." : "Couldn't add them.") : "Added. Check their count below.", form.get("platform") === "youtube" ? "youtube" : "instagram");
-}
-
-/** "Video Editors" → "Video Editor", the default craft line under a creator's name. */
-function singular(category: string) {
-  return category.trim().replace(/ies$/i, "y").replace(/(?<!s)s$/i, "").slice(0, 60);
 }
 
 /** An edition creator's craft line, short intro and featured video. */
@@ -188,7 +183,12 @@ export async function saveCount(form: FormData) {
   const db = createAdminClient();
   const { data: a } = await db.from("spotlight_awards").select("count_source").eq("id", award).eq("event_id", id).maybeSingle();
   if (!a) notFound();
-  await db.from("spotlight_awards").update({ follower_count: n }).eq("id", award);
+  // Editions pick the platform here; older Spotlights keep theirs.
+  const platform = form.get("platform");
+  await db
+    .from("spotlight_awards")
+    .update(platform === "instagram" || platform === "youtube" ? { follower_count: n, platform } : { follower_count: n })
+    .eq("id", award);
   back(id, a.count_source === "verified" ? "Saved. (It's still marked Verified from YouTube.)" : "Count saved.");
 }
 

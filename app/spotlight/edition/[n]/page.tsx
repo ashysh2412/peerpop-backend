@@ -11,8 +11,8 @@ export async function generateMetadata({ params }: PageProps<"/spotlight/edition
 
 export default function EditionPage({ params }: PageProps<"/spotlight/edition/[n]">) {
   return (
-    <main className="flex-1 bg-[#0c0c0c]">
-      <Suspense fallback={<div className="min-h-[80vh] bg-[#0c0c0c]" />}>
+    <main className="page flex-1">
+      <Suspense fallback={<div className="min-h-[60vh]" />}>
         <Edition params={params} />
       </Suspense>
     </main>

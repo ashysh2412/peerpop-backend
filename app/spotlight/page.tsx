@@ -9,8 +9,8 @@ export const metadata: Metadata = {
 
 export default function SpotlightPage() {
   return (
-    <main className="flex-1 bg-[#0c0c0c]">
-      <Suspense fallback={<div className="min-h-[80vh] bg-[#0c0c0c]" />}>
+    <main className="page flex-1">
+      <Suspense fallback={<div className="min-h-[60vh]" />}>
         <EditionView number={null} />
       </Suspense>
     </main>

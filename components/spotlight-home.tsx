@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { avatarUrl } from "@/lib/profile/avatar";
 import { getPublishedEdition, type Edition } from "@/lib/spotlight/editions";
-import { editionLabel } from "@/lib/spotlight/rules";
+import { PLATFORM_LABEL, editionLabel, shortCount } from "@/lib/spotlight/rules";
 import { SpotlightStar } from "./spotlight-star";
 
 /**
@@ -50,7 +50,9 @@ export function SpotlightHomeBox({ e }: { e: Edition }) {
                   )}
                 </Link>
                 <span className="text-sm leading-tight font-semibold">{c.display_name}</span>
-                <span className="-mt-1.5 text-[11px] tracking-[0.12em] text-brand">{c.craft.toUpperCase()}</span>
+                <span className="-mt-1.5 text-xs font-bold text-brand">
+                  {[shortCount(c.follower_count), c.platform ? PLATFORM_LABEL[c.platform] : null].filter(Boolean).join(" ")}
+                </span>
               </li>
             );
           })}
