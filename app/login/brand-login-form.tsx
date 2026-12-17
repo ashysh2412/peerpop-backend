@@ -136,6 +136,9 @@ export function BrandLoginForm() {
           <p className="mt-1 text-muted">
             We sent a code to <strong className="text-ink">{step.email}</strong>.
           </p>
+          <p className="mt-2 text-sm text-muted">
+            Didn&apos;t get it? Check Spam or Quarantine. Company email can take a few minutes.
+          </p>
         </div>
         <input
           aria-label="Code from the email"
