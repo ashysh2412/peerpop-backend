@@ -2,17 +2,31 @@
 
 import { BriefcaseBusiness, Check, Globe, MessageCircle } from "lucide-react";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
+import { useFormStatus } from "react-dom";
+import { useModalDialog } from "./use-modal-dialog";
+import type { FormState } from "@/lib/profile/types";
 import { brandImIn, brandWithdraw } from "@/app/brand/actions";
 import { brandCollabFacts } from "@/lib/brand-collabs/catalog";
 import type { OpenBrandCollab } from "@/lib/brand-collabs/data";
 import { closesLabel } from "@/lib/collabs/open-days";
-import { labelFor } from "@/lib/catalog";
+import { CITIES, NICHES, labelFor } from "@/lib/catalog";
 import { INDUSTRIES, orgTypeLabel } from "@/lib/org/catalog";
 import { InstagramIcon } from "./brand-icons";
 
 /** Brand Collabs for creators: what brands and agencies need, with "I'm in" on each. */
-export function BrandCollabsList({ collabs, now, heading = "h2" }: { collabs: OpenBrandCollab[]; now: number; heading?: "h1" | "h2" }) {
+export function BrandCollabsList({
+  collabs,
+  now,
+  missing = [],
+  heading = "h2",
+}: {
+  collabs: OpenBrandCollab[];
+  now: number;
+  /** Profile details still missing (city, niche, Insta page): asked for in a popup before "I'm in". */
+  missing?: readonly string[];
+  heading?: "h1" | "h2";
+}) {
   const Title = heading;
   return (
     <section className="flex flex-col gap-4">
@@ -29,31 +43,59 @@ export function BrandCollabsList({ collabs, now, heading = "h2" }: { collabs: Op
           <p className="text-sm text-white/75">New ones from brands will show up here.</p>
         </div>
       ) : (
-        collabs.map((c) => <BrandCollabCard key={c.id} collab={c} now={now} />)
+        collabs.map((c) => <BrandCollabCard key={c.id} collab={c} now={now} missing={missing} />)
       )}
     </section>
   );
 }
 
-function BrandCollabCard({ collab: c, now }: { collab: OpenBrandCollab; now: number }) {
-  const [inn, setIn] = useState(c.i_am_in);
-  const [error, setError] = useState<string | null>(null);
+function ImInButton() {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" disabled={pending} className="btn-primary">
+      {pending ? "Sending…" : "I'm in"}
+    </button>
+  );
+}
+
+function SaveButton() {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" data-popup disabled={pending} className="btn-dark h-12 w-full text-base">
+      {pending ? "Saving…" : "Save and say I'm in"}
+    </button>
+  );
+}
+
+function BrandCollabCard({ collab: c, now, missing }: { collab: OpenBrandCollab; now: number; missing: readonly string[] }) {
+  const [state, action] = useActionState<FormState, FormData>(brandImIn, {});
+  // The "I'm in" answer that was taken back (a new tap gives a new answer, so it shows as in again).
+  const [takenFor, setTakenFor] = useState<FormState | null>(null);
   const [pending, start] = useTransition();
+  const popup = useModalDialog();
+  const inn = (c.i_am_in || !!state.ok) && takenFor !== state;
   const closes = closesLabel(c.closes_at, now);
   const others = c.interested - (c.i_am_in ? 1 : 0) + (inn ? 1 : 0);
+  const e = state.errors ?? {};
 
-  function imIn() {
-    setError(null);
-    start(async () => {
-      const r = await brandImIn(c.id);
-      if (r.error) setError(r.error);
-      else setIn(true);
-    });
-  }
+  // The server still needs a profile detail: show the popup again with the message.
+  useEffect(() => {
+    if (e.p_needed && !popup.current?.open) popup.current?.showModal();
+    if (state.ok) popup.current?.close();
+  }, [state, e.p_needed, popup]);
+
+  const onSubmit = (ev: React.FormEvent<HTMLFormElement>) => {
+    const fromPopup = (ev.nativeEvent as SubmitEvent).submitter?.hasAttribute("data-popup");
+    if (missing.length && !fromPopup) {
+      ev.preventDefault();
+      popup.current?.showModal();
+    }
+  };
+
   function withdraw() {
     start(async () => {
       await brandWithdraw(c.id);
-      setIn(false);
+      setTakenFor(state);
     });
   }
 
@@ -110,12 +152,77 @@ function BrandCollabCard({ collab: c, now }: { collab: OpenBrandCollab; now: num
             </button>
           </>
         ) : (
-          <button type="button" onClick={imIn} disabled={pending} className="btn-primary">
-            {pending ? "Sending…" : "I'm in"}
-          </button>
+          <form action={action} onSubmit={onSubmit} className="contents">
+            <input type="hidden" name="collab_id" value={c.id} />
+            <ImInButton />
+            {missing.length > 0 && <ProfileFirst popup={popup} missing={missing} errors={e} />}
+          </form>
         )}
-        {error && <p className="w-full text-sm text-danger">{error}</p>}
+        {state.message && !state.ok && !e.p_needed && <p className="w-full text-sm text-danger">{state.message}</p>}
       </div>
     </article>
+  );
+}
+
+function Pick({ label, name, options, error }: { label: string; name: string; options: readonly (readonly [string, string])[]; error?: string }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={name} className="text-[15px] font-semibold text-ink">
+        {label}
+      </label>
+      <select id={name} name={name} defaultValue="" aria-invalid={!!error} className="input h-12 text-base">
+        <option value="">Select</option>
+        {options.map(([v, t]) => (
+          <option key={v} value={v}>
+            {t}
+          </option>
+        ))}
+      </select>
+      {error && <p className="text-sm text-danger">{error}</p>}
+    </div>
+  );
+}
+
+/** "Complete your profile first": only the missing details, inside the I'm in form so saving also says I'm in. */
+function ProfileFirst({ popup, missing, errors: e }: { popup: React.RefObject<HTMLDialogElement | null>; missing: readonly string[]; errors: Record<string, string> }) {
+  return (
+    <dialog
+      ref={popup}
+      aria-label="Complete your profile first"
+      onClick={(ev) => ev.target === popup.current && popup.current.close()}
+      className="m-auto max-h-[calc(100dvh-32px)] w-[min(440px,calc(100vw-32px))] overflow-y-auto overscroll-contain rounded-2xl bg-card p-0 text-ink shadow-2xl backdrop:bg-black/50"
+    >
+      <div className="flex flex-col gap-4 p-5">
+        <div>
+          <p className="text-lg font-semibold">Complete your profile first</p>
+          <p className="text-sm text-muted">Brands check your profile before they pick you. Add these and your &quot;I&apos;m in&quot; is sent right away.</p>
+        </div>
+        {missing.includes("City") && <Pick label="Your city" name="p_city" options={CITIES} error={e.p_city} />}
+        {missing.includes("Niche") && <Pick label="Your niche" name="p_niche" options={NICHES} error={e.p_niche} />}
+        {missing.includes("Insta page") && (
+          <>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="p_instagram" className="text-[15px] font-semibold text-ink">
+                Instagram page link
+              </label>
+              <input id="p_instagram" name="p_instagram" placeholder="instagram.com/yourname" autoCapitalize="none" autoCorrect="off" className="input h-12 text-base" aria-invalid={!!e.p_instagram} />
+              {e.p_instagram && <p className="text-sm text-danger">{e.p_instagram}</p>}
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="p_followers" className="text-[15px] font-semibold text-ink">
+                Followers
+              </label>
+              <input id="p_followers" name="p_followers" placeholder="e.g. 12,000 or 12K" className="input h-12 text-base" aria-invalid={!!e.p_followers} />
+              {e.p_followers && <p className="text-sm text-danger">{e.p_followers}</p>}
+            </div>
+          </>
+        )}
+        {e.p_form && <p className="text-sm text-danger">{e.p_form}</p>}
+        <SaveButton />
+        <button type="button" onClick={() => popup.current?.close()} className="text-sm font-semibold text-muted underline underline-offset-4 hover:text-ink">
+          Go back
+        </button>
+      </div>
+    </dialog>
   );
 }

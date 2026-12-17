@@ -6,6 +6,7 @@ import { BrandCollabsList } from "@/components/brand-collabs-list";
 import { getOpenBrandCollabs } from "@/lib/brand-collabs/data";
 import { RowsSkeleton } from "@/components/skeleton";
 import { requireUser } from "@/lib/profile/data";
+import { getCollabGaps } from "@/lib/collabs/ready";
 
 export const metadata: Metadata = { title: "Brands · Peerpop" };
 
@@ -26,7 +27,7 @@ export default function BrandsPage() {
 
 async function Brands() {
   const { supabase, user } = await requireUser("/brands");
-  const [shell, collabs] = await Promise.all([loadShell(supabase, user), getOpenBrandCollabs(supabase)]);
+  const [shell, collabs, missing] = await Promise.all([loadShell(supabase, user), getOpenBrandCollabs(supabase), getCollabGaps(supabase, user.id)]);
   return (
     <AppShell shell={shell}>
       {/* Same tabs as the Collabs page, so phones can move between them (laptops use the top menu). */}
@@ -41,7 +42,7 @@ async function Brands() {
           Brand Collabs
         </span>
       </nav>
-      <BrandCollabsList collabs={collabs} now={currentTime()} heading="h1" />
+      <BrandCollabsList collabs={collabs} now={currentTime()} missing={missing} heading="h1" />
     </AppShell>
   );
 }

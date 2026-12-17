@@ -331,7 +331,7 @@ async function Home({
             brandCount={brandCollabs.filter((c) => !c.i_am_in).length}
             feed={feed}
             collabs={<HomeCollabs collabs={open} me={user.id} city={profile.city_slug} missing={collabMissing} fits={fitIds} />}
-            brands={<BrandCollabsList collabs={brandCollabs} now={now} />}
+            brands={<BrandCollabsList collabs={brandCollabs} now={now} missing={collabMissing} />}
           />
         )}
       </div>
