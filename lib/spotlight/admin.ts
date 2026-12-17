@@ -162,9 +162,16 @@ export type EditionCandidate = {
  * Creators for a weekly edition: search by name or profile link, and/or by skill. Listed, public
  * members only, never the Peerpop account. Follower counts play no part here.
  */
-export async function searchCreators(q: string, skill: string | null, now: number, db: Admin = createAdminClient()): Promise<EditionCandidate[]> {
+export async function searchCreators(
+  q: string,
+  skill: string | null,
+  now: number,
+  db: Admin = createAdminClient(),
+  /** The admin's Shortlist instead of a search. */
+  only?: string[],
+): Promise<EditionCandidate[]> {
   const term = q.replace(/[%_,()]/g, " ").trim().slice(0, 60);
-  if (!term && !skill) return [];
+  if (!term && !skill && !only?.length) return [];
   let query = db
     .from("creator_profiles")
     .select("user_id, handle, display_name, photo_path, skills, city_slug, is_listed, is_private, profile_videos(count)")
@@ -172,6 +179,7 @@ export async function searchCreators(q: string, skill: string | null, now: numbe
     .limit(60);
   if (term) query = query.or(`display_name.ilike.%${term}%,handle.ilike.%${term.replace(/^@/, "").replace(/\s+/g, "")}%`);
   if (skill) query = query.contains("skills", [skill]);
+  if (only?.length) query = query.in("user_id", only.slice(0, 60));
   const [{ data }, { data: officials }, { data: past }] = await Promise.all([
     query,
     db.from("official_accounts").select("user_id"),

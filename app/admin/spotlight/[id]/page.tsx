@@ -8,6 +8,8 @@ import { BackLink } from "@/components/back-link";
 import { CardsSkeleton } from "@/components/skeleton";
 import { SpotlightPost } from "@/components/spotlight-post";
 import { isConfirmedAdmin } from "@/lib/admin/access";
+import { getShortlist } from "@/lib/admin/shortlist";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { CITIES, NICHES, SKILLS, labelFor } from "@/lib/catalog";
 import { spotlightEmail } from "@/lib/email/spotlight";
 import { requireUser } from "@/lib/profile/data";
@@ -64,6 +66,11 @@ async function SpotlightEvent({ params, searchParams }: PageProps<"/admin/spotli
   const q = typeof sp.q === "string" ? sp.q : "";
   const skill = typeof sp.skill === "string" && sp.skill ? sp.skill : null;
   const found = published || !isEdition ? [] : (await searchCreators(q, skill, now)).filter((c) => !picked.has(c.user_id));
+  // Creators starred in Admin → Shortlist, ready to add with one tap.
+  const shortlist = published || !isEdition ? null : await getShortlist(createAdminClient());
+  const starred = shortlist?.size
+    ? (await searchCreators("", null, now, undefined, [...shortlist.keys()])).filter((c) => !picked.has(c.user_id)).map((c) => ({ ...c, note: shortlist.get(c.user_id)?.note ?? "" }))
+    : [];
   const stats = published ? await getEventStats(e, awards) : null;
   const live = canPublishHere();
   const word = AUDIENCE_WORD[finder];
@@ -318,6 +325,34 @@ async function SpotlightEvent({ params, searchParams }: PageProps<"/admin/spotli
       {!published && isEdition && (
         <section className="card flex flex-col gap-3 p-5">
           <h2 className="font-semibold">Find creators</h2>
+          {starred.length > 0 && (
+            <div className="flex flex-col gap-1">
+              <p className="text-sm font-semibold">From your Shortlist</p>
+              <ul className="flex flex-col divide-y divide-line">
+                {starred.map((c) => (
+                  <li key={c.user_id} className="flex flex-wrap items-center gap-3 py-2.5">
+                    <Avatar path={c.photo_path} name={c.display_name} size={36} />
+                    <div className="min-w-0 flex-1">
+                      <Link href={`/creators/${c.handle}`} target="_blank" className="font-medium hover:underline">
+                        {c.display_name}
+                      </Link>
+                      <p className="text-xs text-muted">
+                        @{c.handle}
+                        {c.city_slug ? ` · ${labelFor(CITIES, c.city_slug)}` : ""}
+                        {c.note ? ` · ${c.note}` : ""}
+                      </p>
+                    </div>
+                    <form action={addCreator} className="flex items-center gap-2">
+                      <input type="hidden" name="id" value={e.id} />
+                      <input type="hidden" name="user_id" value={c.user_id} />
+                      {c.recent_days !== null && <input type="hidden" name="override" value="1" />}
+                      <button className="btn-primary btn-sm">{c.recent_days !== null ? `Add anyway (in Spotlight ${c.recent_days}d ago)` : "Add"}</button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <form className="flex flex-wrap items-end gap-2 text-sm">
             <label className="flex flex-1 flex-col gap-1">
               Name or profile link
