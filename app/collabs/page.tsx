@@ -12,6 +12,7 @@ import { getCollabGaps } from "@/lib/collabs/ready";
 import { COLLAB_TYPES, type CollabType } from "@/lib/collabs/structure";
 import { getReplySpeeds } from "@/lib/collabs/reply-speeds";
 import { getFits } from "@/lib/collabs/fit-data";
+import { getOpenBrandCollabs } from "@/lib/brand-collabs/data";
 import { COLLAB_PAGE, getMyCollabs, isOpen, listCollabs, type CollabFilters } from "@/lib/collabs/data";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
@@ -51,6 +52,8 @@ async function Collabs({ searchParams }: Pick<PageProps<"/collabs">, "searchPara
   const myPosts = user ? await getMyCollabs(supabase, user.id) : [];
   const myCity = user ? ((await getProfileById(supabase, user.id))?.city_slug ?? null) : null;
   const missing = user ? await getCollabGaps(supabase, user.id) : [];
+  // Brand collabs this creator hasn't said "I'm in" to: the count on the Brand Collabs tab.
+  const brandNew = user ? (await getOpenBrandCollabs(supabase)).filter((c) => !c.i_am_in).length : 0;
 
   // One full-width column; your own collabs live under the "My collabs" tab.
   const frame = (children: React.ReactNode) => (
@@ -75,6 +78,13 @@ async function Collabs({ searchParams }: Pick<PageProps<"/collabs">, "searchPara
       </Link>
       <Link href="/collabs?mine=1" className={mine ? TAB_ON : "tab"}>
         My collabs
+      </Link>
+      {/* Phones have no Brands in the top menu (and the bottom bar stays as it is), so Brand Collabs is a tab here too. */}
+      <Link href="/brands" className="tab inline-flex items-center gap-1.5">
+        Brand Collabs
+        {brandNew > 0 && (
+          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1.5 text-xs font-bold text-brand tabular-nums">{brandNew}</span>
+        )}
       </Link>
     </nav>
   );

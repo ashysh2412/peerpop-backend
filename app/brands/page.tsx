@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { AppShell, loadShell } from "@/components/app-shell";
 import { BrandCollabsList } from "@/components/brand-collabs-list";
@@ -28,6 +29,18 @@ async function Brands() {
   const [shell, collabs] = await Promise.all([loadShell(supabase, user), getOpenBrandCollabs(supabase)]);
   return (
     <AppShell shell={shell}>
+      {/* Same tabs as the Collabs page, so phones can move between them (laptops use the top menu). */}
+      <nav className="tabs self-start border border-line bg-card! lg:hidden">
+        <Link href="/collabs" className="tab">
+          Browse
+        </Link>
+        <Link href="/collabs?mine=1" className="tab">
+          My collabs
+        </Link>
+        <span className="tab bg-brand font-semibold text-ink" aria-current="page">
+          Brand Collabs
+        </span>
+      </nav>
       <BrandCollabsList collabs={collabs} now={currentTime()} heading="h1" />
     </AppShell>
   );
