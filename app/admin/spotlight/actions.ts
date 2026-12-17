@@ -3,7 +3,7 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { isConfirmedAdmin } from "@/lib/admin/access";
-import { canPublishHere, getAwards, getEvent, nextEdition, publishEvent } from "@/lib/spotlight/admin";
+import { canPublishHere, getAwards, getEvent, nextEdition, profileCount, publishEvent } from "@/lib/spotlight/admin";
 import { SPOTLIGHT_TAG } from "@/lib/spotlight/editions";
 import { EDITION_BELL_FEATURED, NO_THEME, editionBellEveryone, postBody, recentSpotlightDays, slotTime, type Slot } from "@/lib/spotlight/rules";
 import { spotlightEmail } from "@/lib/email/spotlight";
@@ -128,9 +128,19 @@ export async function addCreator(form: FormData) {
   const { data: firstVideo } = edition
     ? await db.from("profile_videos").select("id").eq("user_id", userId).order("position").limit(1).maybeSingle()
     : { data: null };
+  // Their follower count comes from their profile, like the 10 Dec Spotlight; it can be corrected below.
+  const counted = edition ? await profileCount(userId, db) : null;
   const { error } = await db.from("spotlight_awards").insert(
     edition
-      ? { event_id: id, user_id: userId, platform: "instagram", follower_count: null, specialisation: null, video_id: (firstVideo?.id as string | undefined) ?? null }
+      ? {
+          event_id: id,
+          user_id: userId,
+          platform: counted?.platform ?? "instagram",
+          follower_count: counted?.followers ?? null,
+          count_source: counted?.verified ? "verified" : "admin_checked",
+          specialisation: null,
+          video_id: (firstVideo?.id as string | undefined) ?? null,
+        }
       : {
           event_id: id,
           user_id: userId,
@@ -139,7 +149,8 @@ export async function addCreator(form: FormData) {
           count_source: form.get("verified") === "1" ? "verified" : "admin_checked",
         },
   );
-  if (edition) back(id, error ? (error.code === "23505" ? "Already picked." : "Couldn't add them.") : "Added. Check their follower count today and save it below.");
+  if (edition)
+    back(id, error ? (error.code === "23505" ? "Already picked." : "Couldn't add them.") : counted ? "Added with the follower count from their profile." : "Added. They have no follower count on their profile: type it below.");
   back(id, error ? (error.code === "23505" ? "Already picked." : "Couldn't add them.") : "Added. Check their count below.", form.get("platform") === "youtube" ? "youtube" : "instagram");
 }
 
@@ -273,4 +284,21 @@ export async function emailMeTest(form: FormData) {
   const mail = spotlightEmail({ name: "Creator", category: e.category, url: `${SITE_URL}/home` });
   const ok = await sendEmail({ to: data.user.email, subject: `[Test] ${mail.subject}`, html: mail.html, text: mail.text });
   back(id, ok ? `Test email sent to ${data.user.email}.` : "Email isn't set up here, so nothing was sent.");
+}
+
+/** Fills in every picked creator's missing follower count from their profile. */
+export async function fillCounts(form: FormData) {
+  await guard();
+  const id = String(form.get("id"));
+  if (!UUID.test(id)) notFound();
+  const db = createAdminClient();
+  const awards = (await getAwards(id, db)).filter((a) => a.follower_count === null);
+  let filled = 0;
+  for (const a of awards) {
+    const c = await profileCount(a.user_id, db);
+    if (!c) continue;
+    await db.from("spotlight_awards").update({ platform: c.platform, follower_count: c.followers, count_source: c.verified ? "verified" : "admin_checked" }).eq("id", a.id);
+    filled++;
+  }
+  back(id, filled ? `Filled ${filled} count${filled === 1 ? "" : "s"} from profiles.` : "No counts found on their profiles. Type them in.");
 }
