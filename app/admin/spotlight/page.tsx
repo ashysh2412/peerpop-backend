@@ -7,9 +7,9 @@ import { CardsSkeleton } from "@/components/skeleton";
 import { SpotlightStar } from "@/components/spotlight-star";
 import { isConfirmedAdmin } from "@/lib/admin/access";
 import { requireUser } from "@/lib/profile/data";
-import { listEvents } from "@/lib/spotlight/admin";
-import { spotlightDate } from "@/lib/spotlight/rules";
-import { createSpotlight } from "./actions";
+import { editionsReady, listEvents, nextEdition } from "@/lib/spotlight/admin";
+import { EDITION_CATEGORIES, editionLabel, spotlightDate } from "@/lib/spotlight/rules";
+import { createEdition, createSpotlight } from "./actions";
 
 export const metadata: Metadata = { title: "Peerpop Spotlight · Admin · Peerpop", robots: { index: false } };
 
@@ -30,6 +30,7 @@ async function SpotlightAdmin({ searchParams }: Pick<PageProps<"/admin/spotlight
   if (!(await isConfirmedAdmin(supabase))) notFound();
   const { msg } = await searchParams;
   const events = await listEvents();
+  const [ready, next] = events === null ? [false, 1] : await Promise.all([editionsReady(), nextEdition()]);
 
   return (
     <>
@@ -39,8 +40,9 @@ async function SpotlightAdmin({ searchParams }: Pick<PageProps<"/admin/spotlight
           <SpotlightStar size={26} /> Peerpop Spotlight
         </h1>
         <p className="mt-1 text-muted">
-          Celebrate creators with a badge on their profile, a pinned post in everyone&apos;s feed for 7 days, a bell for every member and one
-          congratulations email to each featured creator. Nobody is picked automatically.
+          A weekly edition every Thursday: its own page at /spotlight, a homepage box, a badge on each featured creator&apos;s profile, a pinned
+          post in everyone&apos;s feed for 7 days, a bell for every member and one congratulations email to each featured creator. Nobody is
+          picked automatically.
         </p>
       </div>
       {typeof msg === "string" && <p className="rounded-xl bg-brand-soft px-4 py-3 text-sm font-medium">{msg}</p>}
@@ -50,6 +52,40 @@ async function SpotlightAdmin({ searchParams }: Pick<PageProps<"/admin/spotlight
         </p>
       ) : (
         <>
+          {ready ? (
+            <form action={createEdition} className="card flex flex-col gap-4 p-5">
+              <h2 className="font-semibold">New weekly edition</h2>
+              <div className="flex flex-wrap gap-4">
+                <label className="flex flex-col gap-1 text-sm">
+                  Edition
+                  <input name="edition" type="number" min={1} max={9999} defaultValue={next} className="input w-28" />
+                </label>
+                <label className="flex flex-1 flex-col gap-1 text-sm">
+                  Category
+                  <input name="category" required maxLength={80} list="spotlight-categories" placeholder="Video Editors" className="input" />
+                  <datalist id="spotlight-categories">
+                    {EDITION_CATEGORIES.map((c) => (
+                      <option key={c} value={c} />
+                    ))}
+                  </datalist>
+                </label>
+              </div>
+              <label className="flex flex-col gap-1 text-sm">
+                Tagline
+                <input name="tagline" maxLength={160} placeholder="The people behind the frames." className="input" />
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                Description
+                <textarea name="description" maxLength={600} rows={3} className="textarea" />
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                How many creators
+                <input name="target_count" type="number" min={1} max={20} defaultValue={3} className="input w-28" />
+              </label>
+              <p className="text-xs text-muted">It starts as a draft. Nobody sees it and nothing is sent until you press Publish.</p>
+              <button className="btn-primary self-start">Create and pick creators</button>
+            </form>
+          ) : (
           <form action={createSpotlight} className="card flex flex-col gap-4 p-5">
             <h2 className="font-semibold">New Spotlight</h2>
             <label className="flex flex-col gap-1 text-sm">
@@ -79,9 +115,10 @@ async function SpotlightAdmin({ searchParams }: Pick<PageProps<"/admin/spotlight
             </div>
             <button className="btn-primary self-start">Create and pick creators</button>
           </form>
+          )}
 
           <section className="flex flex-col gap-2">
-            <h2 className="font-semibold">All Spotlights</h2>
+            <h2 className="font-semibold">All editions</h2>
             {events.length === 0 ? (
               <p className="text-sm text-muted">None yet.</p>
             ) : (
@@ -90,7 +127,9 @@ async function SpotlightAdmin({ searchParams }: Pick<PageProps<"/admin/spotlight
                   <li key={e.id}>
                     <Link href={`/admin/spotlight/${e.id}`} className="flex items-center gap-3 p-4 hover:bg-card-hover">
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold">{e.title}</p>
+                        <p className="truncate font-semibold">
+                          {e.edition ? `Edition ${editionLabel(e.edition)} · ${e.kind === "edition" ? e.category : e.title}` : e.title}
+                        </p>
                         <p className="text-xs text-muted">
                           {e.category}
                           {e.published_at ? ` · ${spotlightDate(e.published_at)}` : e.publish_at ? ` · goes out ${spotlightDate(e.publish_at)}` : ""}

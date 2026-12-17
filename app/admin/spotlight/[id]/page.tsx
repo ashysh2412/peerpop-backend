@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BadgeCheck, TriangleAlert } from "lucide-react";
+import { BadgeCheck, ExternalLink, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -8,12 +8,12 @@ import { BackLink } from "@/components/back-link";
 import { CardsSkeleton } from "@/components/skeleton";
 import { SpotlightPost } from "@/components/spotlight-post";
 import { isConfirmedAdmin } from "@/lib/admin/access";
-import { NICHES, labelFor } from "@/lib/catalog";
+import { CITIES, NICHES, SKILLS, labelFor } from "@/lib/catalog";
 import { spotlightEmail } from "@/lib/email/spotlight";
 import { requireUser } from "@/lib/profile/data";
-import { getAwards, getCandidates, getEvent, getEventStats } from "@/lib/spotlight/admin";
-import { AUDIENCE_WORD, PLATFORM_LABEL, firstName, shortCount, spotlightDate } from "@/lib/spotlight/rules";
-import { addCreator, emailMeTest, publishSpotlight, removeCreator, retryEmails, saveCount, setRevoked, unschedule, updateSpotlight } from "../actions";
+import { canPublishHere, getAwards, getCandidates, getEvent, getEventStats, getVideoChoices, searchCreators } from "@/lib/spotlight/admin";
+import { AUDIENCE_WORD, PLATFORM_LABEL, editionIntro, editionLabel, firstName, shortCount, spotlightDate } from "@/lib/spotlight/rules";
+import { addCreator, emailMeTest, publishSpotlight, removeCreator, retryEmails, saveCount, saveFeature, setRevoked, unpublishSpotlight, unschedule, updateSpotlight } from "../actions";
 
 export const metadata: Metadata = { title: "Spotlight · Admin · Peerpop", robots: { index: false } };
 // Publishing sends a few emails one by one.
@@ -57,9 +57,16 @@ async function SpotlightEvent({ params, searchParams }: PageProps<"/admin/spotli
   const max = num(sp.max);
   const picked = new Set(awards.map((a) => a.user_id));
   // Which platform to search right now. One Spotlight can mix Instagram and YouTube creators.
-  const finder = sp.p === "youtube" ? "youtube" : sp.p === "instagram" ? "instagram" : e.platform;
-  const candidates = published ? [] : (await getCandidates(finder, { niche, min, max, sort }, now)).filter((c) => !picked.has(c.user_id));
+  const isEdition = e.kind === "edition";
+  const finder = sp.p === "youtube" ? "youtube" : sp.p === "instagram" ? "instagram" : (e.platform ?? "instagram");
+  const candidates = published || isEdition ? [] : (await getCandidates(finder, { niche, min, max, sort }, now)).filter((c) => !picked.has(c.user_id));
+  // Weekly editions: search by name or skill, with no follower counts.
+  const q = typeof sp.q === "string" ? sp.q : "";
+  const skill = typeof sp.skill === "string" && sp.skill ? sp.skill : null;
+  const found = published || !isEdition ? [] : (await searchCreators(q, skill, now)).filter((c) => !picked.has(c.user_id));
+  const videos = isEdition ? await getVideoChoices(awards.map((a) => a.user_id)) : new Map();
   const stats = published ? await getEventStats(e, awards) : null;
+  const live = canPublishHere();
   const word = AUDIENCE_WORD[finder];
   const sample = active[0];
   const email = spotlightEmail({ name: sample ? firstName(sample.display_name) : "Creator", category: e.category, url: "#" });
@@ -69,7 +76,7 @@ async function SpotlightEvent({ params, searchParams }: PageProps<"/admin/spotli
     <>
       <div>
         <BackLink href="/admin/spotlight">Peerpop Spotlight</BackLink>
-        <h1 className="page-title">{e.title}</h1>
+        <h1 className="page-title">{e.edition ? `Edition ${editionLabel(e.edition)} · ${isEdition ? e.category : e.title}` : e.title}</h1>
         <p className="mt-1 text-sm text-muted">
           {e.category} ·{" "}
           {published
@@ -87,10 +94,17 @@ async function SpotlightEvent({ params, searchParams }: PageProps<"/admin/spotli
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {(
               [
+                ...(isEdition
+                  ? ([
+                      ["Spotlight page visits", stats.pageViews],
+                      ["Video plays", stats.videoPlays],
+                      ["Connect requests from Spotlight", stats.connects],
+                    ] as const)
+                  : []),
                 ["Members who saw the post", stats.views],
                 ["Likes", stats.likes],
                 ["Comments", stats.comments],
-                ["Profile visits from the post", stats.profileVisits],
+                [isEdition ? "Profile visits from Spotlight" : "Profile visits from the post", stats.profileVisits],
                 ["Story cards saved/shared", stats.cardDownloads],
                 ["Email clicks", stats.emailClicks],
                 ["New connections to featured", stats.newConnections],
@@ -104,6 +118,11 @@ async function SpotlightEvent({ params, searchParams }: PageProps<"/admin/spotli
             ))}
           </dl>
           <div className="flex flex-wrap gap-2">
+            {isEdition && e.edition && (
+              <Link href={`/spotlight/edition/${e.edition}`} className="btn-secondary btn-sm">
+                Open the Spotlight page
+              </Link>
+            )}
             {e.post_id && (
               <Link href={`/posts/${e.post_id}`} className="btn-secondary btn-sm">
                 Open the post
@@ -122,18 +141,52 @@ async function SpotlightEvent({ params, searchParams }: PageProps<"/admin/spotli
       <form action={updateSpotlight} className="card flex flex-col gap-3 p-5">
         <h2 className="font-semibold">Details</h2>
         <input type="hidden" name="id" value={e.id} />
-        <label className="flex flex-col gap-1 text-sm">
-          Title
-          <input name="title" required maxLength={120} defaultValue={e.title} className="input" />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Category
-          <input name="category" required maxLength={80} defaultValue={e.category} className="input" />
-        </label>
+        {isEdition ? (
+          <>
+            <input type="hidden" name="title" value={e.title} />
+            <div className="flex flex-wrap gap-4">
+              <label className="flex flex-col gap-1 text-sm">
+                Edition
+                <input name="edition" type="number" min={1} max={9999} defaultValue={e.edition ?? ""} className="input w-28" />
+              </label>
+              <label className="flex flex-1 flex-col gap-1 text-sm">
+                Category
+                <input name="category" required maxLength={80} defaultValue={e.category} className="input" />
+              </label>
+            </div>
+            <label className="flex flex-col gap-1 text-sm">
+              Tagline
+              <input name="tagline" maxLength={160} defaultValue={e.tagline} className="input" />
+            </label>
+          </>
+        ) : (
+          <>
+            <label className="flex flex-col gap-1 text-sm">
+              Title
+              <input name="title" required maxLength={120} defaultValue={e.title} className="input" />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              Category
+              <input name="category" required maxLength={80} defaultValue={e.category} className="input" />
+            </label>
+          </>
+        )}
         <label className="flex flex-col gap-1 text-sm">
           Description
-          <textarea name="description" maxLength={600} rows={2} defaultValue={e.description} className="textarea" />
+          <textarea name="description" maxLength={600} rows={isEdition ? 3 : 2} defaultValue={e.description} className="textarea" />
         </label>
+        {isEdition && (
+          <>
+            <label className="flex flex-col gap-1 text-sm">
+              Bell for the featured creators
+              <textarea name="bell_featured" maxLength={300} rows={2} defaultValue={e.bell_featured ?? ""} className="textarea" />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              Bell for everyone else
+              <textarea name="bell_everyone" maxLength={300} rows={2} defaultValue={e.bell_everyone ?? ""} className="textarea" />
+            </label>
+          </>
+        )}
         <div className="flex flex-wrap gap-4">
           <label className="flex flex-col gap-1 text-sm">
             How many creators
@@ -153,6 +206,72 @@ async function SpotlightEvent({ params, searchParams }: PageProps<"/admin/spotli
         {awards.length === 0 && <p className="text-sm text-muted">Nobody yet. Add creators from the list below.</p>}
         <ul className="flex flex-col divide-y divide-line">
           {awards.map((a) => {
+            if (isEdition) {
+              const own = (videos.get(a.user_id) ?? []) as { id: string; platform: string; title: string | null; position: number }[];
+              return (
+                <li key={a.id} className={`flex flex-col gap-3 py-4 ${a.status === "revoked" ? "opacity-50" : ""}`}>
+                  <div className="flex items-center gap-3">
+                    <Avatar path={a.photo_path} name={a.display_name} size={48} />
+                    <div className="min-w-0 flex-1">
+                      <Link href={`/creators/${a.handle}`} target="_blank" className="font-semibold hover:underline">
+                        {a.display_name}
+                      </Link>
+                      <p className="text-xs text-muted">
+                        {a.skills.slice(0, 3).map((k) => labelFor(SKILLS, k)).join(", ") || "No skills listed"}
+                        {published ? ` · ${EMAIL[a.email_status]}` : ""}
+                        {a.status === "revoked" ? " · Revoked" : ""}
+                      </p>
+                      {!a.photo_path && <p className="text-xs text-danger">No profile photo: the page shows their first letter.</p>}
+                    </div>
+                    {published ? (
+                      <form action={setRevoked}>
+                        <input type="hidden" name="id" value={e.id} />
+                        <input type="hidden" name="award_id" value={a.id} />
+                        <input type="hidden" name="revoke" value={a.status === "active" ? "1" : "0"} />
+                        <button className="btn-ghost btn-sm">{a.status === "active" ? "Revoke" : "Restore"}</button>
+                      </form>
+                    ) : (
+                      <form action={removeCreator}>
+                        <input type="hidden" name="id" value={e.id} />
+                        <input type="hidden" name="award_id" value={a.id} />
+                        <button className="btn-ghost btn-sm">Remove</button>
+                      </form>
+                    )}
+                  </div>
+                  <form action={saveFeature} className="flex flex-col gap-2 text-sm">
+                    <input type="hidden" name="id" value={e.id} />
+                    <input type="hidden" name="award_id" value={a.id} />
+                    <label className="flex flex-col gap-1">
+                      Craft (under their name)
+                      <input name="specialisation" maxLength={60} defaultValue={a.specialisation ?? ""} placeholder="Video Editor" className="input h-9" />
+                    </label>
+                    <label className="flex flex-col gap-1">
+                      Short introduction
+                      <textarea
+                        name="intro"
+                        maxLength={400}
+                        rows={3}
+                        defaultValue={a.intro ?? ""}
+                        placeholder={a.bio ? `Empty = from their bio: ${editionIntro(null, a.bio, 120)}` : "They have no bio. Write 1-2 lines about their work."}
+                        className="textarea"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1">
+                      Featured video
+                      <select name="video_id" defaultValue={a.video_id ?? ""} className="input h-9">
+                        <option value="">{own.length ? "None" : "No videos on their profile"}</option>
+                        {own.map((v) => (
+                          <option key={v.id} value={v.id}>
+                            {v.position}. {v.title ?? "Untitled"} ({v.platform === "instagram" ? "Instagram" : v.platform === "youtube" ? "YouTube" : v.platform})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <button className="btn-secondary btn-sm self-start">Save</button>
+                  </form>
+                </li>
+              );
+            }
             return (
               <li key={a.id} className={`flex flex-wrap items-center gap-3 py-3 ${a.status === "revoked" ? "opacity-50" : ""}`}>
                 <Avatar path={a.photo_path} name={a.display_name} size={40} />
@@ -161,7 +280,7 @@ async function SpotlightEvent({ params, searchParams }: PageProps<"/admin/spotli
                     {a.display_name}
                   </Link>
                   <p className="text-xs text-muted">
-                    {PLATFORM_LABEL[a.platform]} · {a.niches[0] ? labelFor(NICHES, a.niches[0]) : "No niche"}
+                    {a.platform ? PLATFORM_LABEL[a.platform] : "No platform"} · {a.niches[0] ? labelFor(NICHES, a.niches[0]) : "No niche"}
                     {a.count_source === "verified" ? " · Verified by YouTube" : " · You check this count"}
                     {published ? ` · ${EMAIL[a.email_status]}` : ""}
                     {a.status === "revoked" ? " · Revoked" : ""}
@@ -175,8 +294,8 @@ async function SpotlightEvent({ params, searchParams }: PageProps<"/admin/spotli
                     name="followers"
                     inputMode="numeric"
                     defaultValue={a.follower_count ?? ""}
-                    placeholder={AUDIENCE_WORD[a.platform]}
-                    aria-label={`${a.display_name}'s ${AUDIENCE_WORD[a.platform]} today`}
+                    placeholder={AUDIENCE_WORD[a.platform ?? "instagram"]}
+                    aria-label={`${a.display_name}'s ${AUDIENCE_WORD[a.platform ?? "instagram"]} today`}
                     className="input h-9 w-28"
                   />
                   <button className="btn-ghost btn-sm">Save</button>
@@ -204,7 +323,67 @@ async function SpotlightEvent({ params, searchParams }: PageProps<"/admin/spotli
         )}
       </section>
 
-      {!published && (
+      {!published && isEdition && (
+        <section className="card flex flex-col gap-3 p-5">
+          <h2 className="font-semibold">Find creators</h2>
+          <form className="flex flex-wrap items-end gap-2 text-sm">
+            <label className="flex flex-1 flex-col gap-1">
+              Name or profile link
+              <input name="q" defaultValue={q} placeholder="e.g. sachintade" className="input h-9" />
+            </label>
+            <label className="flex flex-col gap-1">
+              Skill
+              <select name="skill" defaultValue={skill ?? ""} className="input h-9">
+                <option value="">Any</option>
+                {SKILLS.map(([v, l]) => (
+                  <option key={v} value={v}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className="btn-secondary btn-sm h-9">Search</button>
+          </form>
+          {!q && !skill ? (
+            <p className="text-sm text-muted">Search by name, or pick a skill to see everyone with it.</p>
+          ) : found.length === 0 ? (
+            <p className="text-sm text-muted">No creators match.</p>
+          ) : (
+            <ul className="flex max-h-[520px] flex-col divide-y divide-line overflow-y-auto">
+              {found.map((c) => (
+                <li key={c.user_id} className="flex flex-wrap items-center gap-3 py-2.5">
+                  <Avatar path={c.photo_path} name={c.display_name} size={36} />
+                  <div className="min-w-0 flex-1">
+                    <Link href={`/creators/${c.handle}`} target="_blank" className="font-medium hover:underline">
+                      {c.display_name}
+                    </Link>
+                    <p className="text-xs text-muted">
+                      @{c.handle}
+                      {c.city_slug ? ` · ${labelFor(CITIES, c.city_slug)}` : ""} · {c.skills.slice(0, 3).map((k) => labelFor(SKILLS, k)).join(", ") || "No skills"} ·{" "}
+                      {c.videos === 0 ? "no videos" : c.videos === 1 ? "1 video" : `${c.videos} videos`}
+                    </p>
+                  </div>
+                  <form action={addCreator} className="flex items-center gap-2">
+                    <input type="hidden" name="id" value={e.id} />
+                    <input type="hidden" name="user_id" value={c.user_id} />
+                    {c.recent_days !== null && (
+                      <>
+                        <span className="flex items-center gap-1 rounded-lg bg-brand-soft px-2 py-1 text-xs">
+                          <TriangleAlert size={12} /> In Spotlight {c.recent_days} days ago
+                        </span>
+                        <input type="hidden" name="override" value="1" />
+                      </>
+                    )}
+                    <button className={c.recent_days !== null ? "btn-ghost btn-sm" : "btn-secondary btn-sm"}>{c.recent_days !== null ? "Add anyway" : "Add"}</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {!published && !isEdition && (
         <section className="card flex flex-col gap-3 p-5">
           <h2 className="font-semibold">Find creators</h2>
           <div className="tabs self-start">
@@ -293,6 +472,15 @@ async function SpotlightEvent({ params, searchParams }: PageProps<"/admin/spotli
 
       {active.length > 0 && (
         <section className="flex flex-col gap-3">
+          {isEdition && (
+            <>
+              <h2 className="font-semibold">Preview: Spotlight page</h2>
+              <Link href={`/spotlight/preview/${e.id}`} target="_blank" className="btn-primary self-start">
+                Open the full page preview <ExternalLink size={15} />
+              </Link>
+              <p className="-mt-1 text-xs text-muted">Only you can open it. It&apos;s how /spotlight will look once published.</p>
+            </>
+          )}
           <h2 className="font-semibold">Preview: feed post</h2>
           <div className="card p-4">
             <SpotlightPost
@@ -308,6 +496,9 @@ async function SpotlightEvent({ params, searchParams }: PageProps<"/admin/spotli
                 platform: e.platform,
                 published_at: e.published_at ?? new Date(now).toISOString(),
                 post_id: e.post_id,
+                kind: e.kind,
+                edition: e.edition,
+                tagline: e.tagline,
                 creators: active.map((a) => ({
                   award_id: a.id,
                   platform: a.platform,
@@ -318,6 +509,9 @@ async function SpotlightEvent({ params, searchParams }: PageProps<"/admin/spotli
                   niches: a.niches,
                   follower_count: a.follower_count,
                   count_source: a.count_source,
+                  specialisation: a.specialisation,
+                  intro: a.intro,
+                  video_id: a.video_id,
                 })),
               }}
             />
@@ -335,6 +529,11 @@ async function SpotlightEvent({ params, searchParams }: PageProps<"/admin/spotli
       {!published && active.length > 0 && (
         <section className="card flex flex-col gap-3 border-2 border-ink p-5">
           <h2 className="font-semibold">Publish</h2>
+          {!live && (
+            <p className="rounded-xl bg-brand-soft px-3 py-2 text-sm">
+              This is a preview copy of Peerpop, so Publish is switched off here and nothing can be sent. Publish from www.peerpop.in.
+            </p>
+          )}
           {e.status === "scheduled" ? (
             <form action={unschedule} className="flex flex-wrap items-center gap-3">
               <input type="hidden" name="id" value={e.id} />
@@ -356,16 +555,31 @@ async function SpotlightEvent({ params, searchParams }: PageProps<"/admin/spotli
                 </select>
               </label>
               <p className="text-xs text-muted">
-                On publish: a post pinned on top of every member&apos;s feed for 7 days, the badge on {active.length === 1 ? "this creator's" : `these ${active.length} creators'`}{" "}
+                On publish: {isEdition ? "the edition goes live at /spotlight and on the homepage, " : ""}a post pinned on top of every member&apos;s feed for 7 days, the badge on {active.length === 1 ? "this creator's" : `these ${active.length} creators'`}{" "}
                 profiles, a bell for every member, and one email to each featured creator only.
               </p>
               <label className="flex items-start gap-2 font-medium">
-                <input type="checkbox" name="confirm" value="1" required className="mt-0.5" /> I checked each count today and want this to go live for all members.
+                <input type="checkbox" name="confirm" value="1" required className="mt-0.5" />{" "}
+                {isEdition ? "I checked the preview and want this edition to go live for all members." : "I checked each count today and want this to go live for all members."}
               </label>
-              <button className="btn-primary self-start">Publish</button>
+              <button className="btn-primary self-start" disabled={!live}>
+                Publish
+              </button>
             </form>
           )}
         </section>
+      )}
+
+      {published && (
+        <form action={unpublishSpotlight} className="card flex flex-col gap-3 p-5 text-sm">
+          <input type="hidden" name="id" value={e.id} />
+          <h2 className="font-semibold">Unpublish</h2>
+          <p className="text-muted">Hides the page, the feed post and the badges from members. Nothing is deleted, and publishing again sends no new bells or emails.</p>
+          <label className="flex items-center gap-2 font-medium">
+            <input type="checkbox" name="confirm" value="1" required /> Take this Spotlight down
+          </label>
+          <button className="btn-secondary btn-sm self-start">Unpublish</button>
+        </form>
       )}
     </>
   );

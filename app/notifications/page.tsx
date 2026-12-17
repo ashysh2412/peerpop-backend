@@ -168,6 +168,23 @@ async function Notifications() {
   const { data: groups } = groupIds.length
     ? await supabase.from("groups").select("id, slug").in("id", groupIds)
     : { data: [] };
+  // Weekly Spotlight editions have their own bell wording and open the Spotlight page.
+  const spotlightPostIds = items.filter((n) => n.kind.startsWith("spotlight_") && n.entity_id).map((n) => n.entity_id!);
+  const editionFor = new Map<string, { edition: number | null; kind: string; bell_featured: string | null; bell_everyone: string | null }>();
+  if (spotlightPostIds.length) {
+    const { data: sp } = await supabase.from("posts").select("id, spotlight_event_id").in("id", spotlightPostIds);
+    const eventIds = [...new Set((sp ?? []).map((p) => p.spotlight_event_id as string | null).filter((id): id is string => !!id))];
+    const { data: ev, error: evErr } = eventIds.length
+      ? await supabase.from("spotlight_events").select("id, kind, edition, bell_featured, bell_everyone").in("id", eventIds)
+      : { data: [], error: null };
+    if (!evErr) {
+      const byEvent = new Map((ev ?? []).map((e) => [e.id as string, e]));
+      for (const p of sp ?? []) {
+        const e = byEvent.get(p.spotlight_event_id as string);
+        if (e) editionFor.set(p.id as string, e as never);
+      }
+    }
+  }
   const groupSlug = new Map(
     (groups ?? []).map((g) => [g.id as string, g.slug as string]),
   );
@@ -215,6 +232,8 @@ async function Notifications() {
               ? "/profile-views"
               : n.kind === "connection_request" && requestStatus.get(actor.user_id) === "pending"
               ? "/network"
+              : n.kind.startsWith("spotlight_") && n.entity_id && editionFor.get(n.entity_id)?.kind === "edition" && editionFor.get(n.entity_id)?.edition
+                ? `/spotlight/edition/${editionFor.get(n.entity_id)!.edition}`
               : (n.kind.startsWith("post_") || n.kind.startsWith("spotlight_")) && n.entity_id
                 ? `/posts/${n.entity_id}`
                 : n.kind.startsWith("group_") &&
@@ -252,7 +271,9 @@ async function Notifications() {
                   )}
                   {n.kind === "connection_request" && requestStatus.get(actor.user_id) === "accepted"
                     ? "and you are now connected"
-                    : TEXT[n.kind]}
+                    : (n.kind === "spotlight_award" && n.entity_id && editionFor.get(n.entity_id)?.bell_featured) ||
+                      (n.kind === "spotlight_live" && n.entity_id && editionFor.get(n.entity_id)?.bell_everyone) ||
+                      TEXT[n.kind]}
                   {n.kind === "connection_request" && requestStatus.get(actor.user_id) === "pending" && (
                     <span className="ml-1.5 font-semibold text-brand-ink">
                       Review

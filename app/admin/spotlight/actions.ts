@@ -1,10 +1,11 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { isConfirmedAdmin } from "@/lib/admin/access";
-import { getAwards, getEvent, publishEvent } from "@/lib/spotlight/admin";
-import { postBody, recentSpotlightDays, slotTime, type Slot } from "@/lib/spotlight/rules";
+import { canPublishHere, getAwards, getEvent, nextEdition, publishEvent } from "@/lib/spotlight/admin";
+import { SPOTLIGHT_TAG } from "@/lib/spotlight/editions";
+import { EDITION_BELL_FEATURED, editionBellEveryone, postBody, recentSpotlightDays, slotTime, type Slot } from "@/lib/spotlight/rules";
 import { spotlightEmail } from "@/lib/email/spotlight";
 import { sendEmail } from "@/lib/email/send";
 import { SITE_URL } from "@/lib/email/prefs";
@@ -25,12 +26,45 @@ function text(form: FormData, key: string, max: number) {
 
 function back(id: string, msg: string, platform?: string): never {
   revalidatePath(`/admin/spotlight/${id}`);
+  // The public Spotlight pages and the homepage box show the change straight away.
+  updateTag(SPOTLIGHT_TAG);
   redirect(`/admin/spotlight/${id}?msg=${encodeURIComponent(msg)}${platform ? `&p=${platform}` : ""}`);
 }
 
 function parseCount(raw: FormDataEntryValue | null) {
   const n = Number(String(raw ?? "").replace(/[,\s]/g, ""));
   return Number.isFinite(n) && n >= 0 && n <= 1e9 ? Math.round(n) : null;
+}
+
+/** A new weekly edition (draft): numbered automatically, no counts, any craft. */
+export async function createEdition(form: FormData) {
+  await guard();
+  const category = text(form, "category", 80);
+  if (!category) redirect(`/admin/spotlight?msg=${encodeURIComponent("Add a category, like Video Editors.")}`);
+  const target = Math.min(20, Math.max(1, Number(form.get("target_count")) || 3));
+  const db = createAdminClient();
+  const edition = Math.min(9999, Math.max(1, Number(form.get("edition")) || (await nextEdition(db))));
+  const { data, error } = await db
+    .from("spotlight_events")
+    .insert({
+      kind: "edition",
+      edition,
+      title: "Peerpop Spotlight",
+      category,
+      tagline: text(form, "tagline", 160),
+      description: text(form, "description", 600),
+      platform: null,
+      target_count: target,
+      bell_featured: EDITION_BELL_FEATURED,
+      bell_everyone: editionBellEveryone(target),
+    })
+    .select("id")
+    .single();
+  if (error) {
+    const why = error.code === "23505" ? `Edition ${edition} already exists.` : "Couldn't create it. Has SQL 34 been run?";
+    redirect(`/admin/spotlight?msg=${encodeURIComponent(why)}`);
+  }
+  redirect(`/admin/spotlight/${data.id}`);
 }
 
 export async function createSpotlight(form: FormData) {
@@ -62,9 +96,17 @@ export async function updateSpotlight(form: FormData) {
   const description = text(form, "description", 600);
   const patch: Record<string, unknown> = { title, category, description, updated_at: new Date().toISOString() };
   patch.target_count = Math.min(20, Math.max(1, Number(form.get("target_count")) || e.target_count));
-  await db.from("spotlight_events").update(patch).eq("id", id);
+  if (e.kind === "edition") {
+    patch.tagline = text(form, "tagline", 160);
+    patch.bell_featured = text(form, "bell_featured", 300) || null;
+    patch.bell_everyone = text(form, "bell_everyone", 300) || null;
+    const n = Number(form.get("edition"));
+    if (Number.isInteger(n) && n >= 1 && n <= 9999) patch.edition = n;
+  }
+  const { error } = await db.from("spotlight_events").update(patch).eq("id", id);
+  if (error) back(id, error.code === "23505" ? "That edition number is already used." : "Couldn't save. Please try again.");
   // A published Spotlight's post text follows the edit.
-  if (e.post_id) await db.from("posts").update({ body: postBody({ title, description }) }).eq("id", e.post_id);
+  if (e.post_id) await db.from("posts").update({ body: postBody({ ...e, ...(patch as object), title, description }) }).eq("id", e.post_id);
   back(id, "Saved.");
 }
 
@@ -81,14 +123,59 @@ export async function addCreator(form: FormData) {
   const { data: past } = await db.from("spotlight_awards").select("awarded_at").eq("user_id", userId).eq("status", "active").not("awarded_at", "is", null);
   const days = recentSpotlightDays((past ?? []).map((p) => p.awarded_at as string), Date.now());
   if (days !== null && form.get("override") !== "1") back(id, `They were in the Spotlight ${days} days ago. Use "Add anyway" to pick them again.`);
-  const { error } = await db.from("spotlight_awards").insert({
-    event_id: id,
-    user_id: userId,
-    platform: form.get("platform") === "youtube" ? "youtube" : "instagram",
-    follower_count: parseCount(form.get("followers")),
-    count_source: form.get("verified") === "1" ? "verified" : "admin_checked",
-  });
+  const edition = e.kind === "edition";
+  // In an edition, their first profile video is featured until the admin picks another.
+  const { data: firstVideo } = edition
+    ? await db.from("profile_videos").select("id").eq("user_id", userId).order("position").limit(1).maybeSingle()
+    : { data: null };
+  const { error } = await db.from("spotlight_awards").insert(
+    edition
+      ? { event_id: id, user_id: userId, platform: null, follower_count: null, specialisation: singular(e.category), video_id: (firstVideo?.id as string | undefined) ?? null }
+      : {
+          event_id: id,
+          user_id: userId,
+          platform: form.get("platform") === "youtube" ? "youtube" : "instagram",
+          follower_count: parseCount(form.get("followers")),
+          count_source: form.get("verified") === "1" ? "verified" : "admin_checked",
+        },
+  );
+  if (edition) back(id, error ? (error.code === "23505" ? "Already picked." : "Couldn't add them.") : "Added. Check their craft, intro and video below.");
   back(id, error ? (error.code === "23505" ? "Already picked." : "Couldn't add them.") : "Added. Check their count below.", form.get("platform") === "youtube" ? "youtube" : "instagram");
+}
+
+/** "Video Editors" → "Video Editor", the default craft line under a creator's name. */
+function singular(category: string) {
+  return category.trim().replace(/ies$/i, "y").replace(/(?<!s)s$/i, "").slice(0, 60);
+}
+
+/** An edition creator's craft line, short intro and featured video. */
+export async function saveFeature(form: FormData) {
+  await guard();
+  const id = String(form.get("id"));
+  const award = String(form.get("award_id"));
+  if (!UUID.test(id) || !UUID.test(award)) notFound();
+  const db = createAdminClient();
+  const { data: a } = await db.from("spotlight_awards").select("user_id").eq("id", award).eq("event_id", id).maybeSingle();
+  if (!a) notFound();
+  const video = String(form.get("video_id") ?? "");
+  // Only one of their own videos can be featured.
+  const ok = UUID.test(video) ? (await db.from("profile_videos").select("id").eq("id", video).eq("user_id", a.user_id).maybeSingle()).data : null;
+  const { error } = await db
+    .from("spotlight_awards")
+    .update({ specialisation: text(form, "specialisation", 60) || null, intro: text(form, "intro", 400) || null, video_id: ok ? video : null })
+    .eq("id", award);
+  back(id, error ? "Couldn't save. Has SQL 34 been run?" : "Saved.");
+}
+
+/** Takes a published Spotlight down: badges, page and post disappear for members. Nothing is deleted or sent again. */
+export async function unpublishSpotlight(form: FormData) {
+  await guard();
+  const id = String(form.get("id"));
+  if (!UUID.test(id)) notFound();
+  if (form.get("confirm") !== "1") back(id, "Tick the box to confirm first.");
+  await createAdminClient().from("spotlight_events").update({ status: "draft", publish_at: null, updated_at: new Date().toISOString() }).eq("id", id).eq("status", "published");
+  revalidatePath("/home");
+  back(id, "Unpublished. Members can't see it now. Publishing again sends no new bells or emails.");
 }
 
 export async function saveCount(form: FormData) {
@@ -113,7 +200,8 @@ export async function removeCreator(form: FormData) {
   const db = createAdminClient();
   const e = await getEvent(id, db);
   if (!e || e.status === "published") back(id, "After publishing, use Revoke instead.");
-  await db.from("spotlight_awards").delete().eq("id", award).eq("event_id", id);
+  // Someone who was already featured (then unpublished) keeps their record: use Revoke instead.
+  await db.from("spotlight_awards").delete().eq("id", award).eq("event_id", id).is("awarded_at", null);
   back(id, "Removed.");
 }
 
@@ -143,6 +231,7 @@ export async function publishSpotlight(form: FormData) {
   if (e.status === "published") back(id, "Already published.");
   const awards = (await getAwards(id, db)).filter((a) => a.status === "active");
   if (awards.length === 0) back(id, "Pick at least one creator first.");
+  if (!canPublishHere()) back(id, "This is a preview copy of Peerpop, so nothing was published or sent. Publish from www.peerpop.in.");
   if (form.get("when") === "schedule") {
     const at = slotTime(String(form.get("date") ?? ""), (form.get("slot") === "evening" ? "evening" : "morning") as Slot);
     if (!at || Date.parse(at) <= Date.now()) back(id, "Pick a date and time in the future.");

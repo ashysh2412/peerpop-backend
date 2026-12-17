@@ -1,8 +1,9 @@
-import { BadgeCheck, Pin } from "lucide-react";
+import { ArrowRight, BadgeCheck, Pin } from "lucide-react";
+import Link from "next/link";
 import { getStates } from "@/lib/connections/data";
 import { NICHES, labelFor } from "@/lib/catalog";
 import type { SpotlightBlock, SpotlightCreator } from "@/lib/spotlight/data";
-import { PIN_DAYS, PLATFORM_LABEL, shortCount, shortTitle } from "@/lib/spotlight/rules";
+import { PIN_DAYS, PLATFORM_LABEL, editionLabel, shortCount, shortTitle } from "@/lib/spotlight/rules";
 import { createClient } from "@/lib/supabase/server";
 import { Avatar } from "./avatar";
 import { ConnectPanel } from "./connect-panel";
@@ -34,8 +35,10 @@ export async function SpotlightPost({
   // Everyone the same size, no ranking: one row of 1-3, then rows of 2 or 3.
   const n = block.creators.length;
   const cols = n === 1 ? "grid-cols-1" : n === 2 || n === 4 ? "grid-cols-2" : "grid-cols-3";
-  const checked = block.creators.some((c) => c.count_source === "admin_checked" && c.follower_count);
+  const checked = block.kind !== "edition" && block.creators.some((c) => c.count_source === "admin_checked" && c.follower_count);
   const size = n === 3 || n > 4 ? 76 : 92;
+  // Weekly editions celebrate a craft: no counts, and a link to the full Spotlight page.
+  const edition = block.kind === "edition" && !!block.edition;
   const day = block.published_at
     ? new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(block.published_at))
     : null;
@@ -61,12 +64,20 @@ export async function SpotlightPost({
       <div className="px-5 pt-6 pb-1 text-center">
         <p className="flex items-center justify-center gap-2 text-xs font-extrabold tracking-[0.2em] text-brand">
           <SpotlightStar size={20} /> PEERPOP SPOTLIGHT
+          {edition && <span className="text-white/60">· EDITION {editionLabel(block.edition)}</span>}
         </p>
-        <p className="mt-3 text-2xl leading-tight font-black sm:text-[28px]">
-          Celebrating our
-          <br />
-          <span className="text-brand">{shortTitle(block.title)}</span>
-        </p>
+        {edition ? (
+          <>
+            <p className="mt-3 text-[32px] leading-none font-semibold tracking-tight sm:text-[40px]">{block.category}</p>
+            {block.tagline && <p className="mt-2 text-lg font-light text-brand italic">{block.tagline}</p>}
+          </>
+        ) : (
+          <p className="mt-3 text-2xl leading-tight font-black sm:text-[28px]">
+            Celebrating our
+            <br />
+            <span className="text-brand">{shortTitle(block.title)}</span>
+          </p>
+        )}
         {(day || pinned) && (
           <p className="mt-1.5 flex items-center justify-center gap-2 text-xs text-white/60">
             {day}
@@ -81,8 +92,8 @@ export async function SpotlightPost({
       </div>
       <ul className={`grid gap-x-2 gap-y-5 px-3 pt-5 pb-4 ${cols}`}>
         {block.creators.map((c) => {
-          const niche = c.niches[0] ? labelFor(NICHES, c.niches[0]) : null;
-          const count = shortCount(c.follower_count);
+          const niche = edition && c.specialisation ? c.specialisation : c.niches[0] ? labelFor(NICHES, c.niches[0]) : null;
+          const count = edition ? null : shortCount(c.follower_count);
           const href = `/creators/${c.handle}`;
           const state = states.get(c.user_id) ?? { kind: "none" as const };
           return (
@@ -106,7 +117,7 @@ export async function SpotlightPost({
                 <span className="mt-0.5 inline-flex items-center gap-1 text-lg leading-tight font-black text-brand">
                   {count}
                   {c.count_source === "verified" && <BadgeCheck size={15} aria-label="Verified" />}
-                  <span className="text-[11px] font-semibold text-white/60">{PLATFORM_LABEL[c.platform]}</span>
+                  <span className="text-[11px] font-semibold text-white/60">{c.platform ? PLATFORM_LABEL[c.platform] : ""}</span>
                 </span>
               )}
               <div className="mt-auto w-full max-w-[150px] pt-2">
@@ -120,8 +131,15 @@ export async function SpotlightPost({
           );
         })}
       </ul>
+      {edition && (
+        <div className="flex justify-center px-4 pb-5">
+          <Link href={preview ? "#" : `/spotlight/edition/${block.edition}`} className="btn-primary">
+            Meet This Week&apos;s Creators <ArrowRight size={16} />
+          </Link>
+        </div>
+      )}
       <div className="border-t border-white/10 px-4 py-3 text-center">
-        <p className="text-sm text-white/85">Discover their work and connect. Your spotlight could be next ✨</p>
+        <p className="text-sm text-white/85">{edition ? "Every Thursday, Peerpop celebrates the craft behind great content." : "Discover their work and connect. Your spotlight could be next ✨"}</p>
         {checked && <p className="mt-1 text-[11px] text-white/50">Counts checked by Peerpop on the day.</p>}
       </div>
       {!preview && postId && (

@@ -13,7 +13,7 @@ export type SpotlightEvent = {
   title: string;
   category: string;
   description: string;
-  platform: SpotlightPlatform;
+  platform: SpotlightPlatform | null;
   target_count: number;
   status: "draft" | "scheduled" | "published";
   publish_at: string | null;
@@ -21,12 +21,18 @@ export type SpotlightEvent = {
   post_id: string | null;
   notified_at: string | null;
   created_at: string;
+  /** Weekly editions (SQL 34). Older Spotlights read as "audience" with no number. */
+  kind: "audience" | "edition";
+  edition: number | null;
+  tagline: string;
+  bell_featured: string | null;
+  bell_everyone: string | null;
 };
 
 export type AdminAward = {
   id: string;
   user_id: string;
-  platform: SpotlightPlatform;
+  platform: SpotlightPlatform | null;
   follower_count: number | null;
   count_source: "verified" | "admin_checked";
   awarded_at: string | null;
@@ -37,6 +43,11 @@ export type AdminAward = {
   display_name: string;
   photo_path: string | null;
   niches: string[];
+  specialisation: string | null;
+  intro: string | null;
+  video_id: string | null;
+  bio: string | null;
+  skills: string[];
 };
 
 export type Candidate = {
@@ -53,37 +64,137 @@ export type Candidate = {
 };
 
 const EVENT_COLS = "id, title, category, description, platform, target_count, status, publish_at, published_at, post_id, notified_at, created_at";
+const EDITION_COLS = `${EVENT_COLS}, kind, edition, tagline, bell_featured, bell_everyone`;
+
+function withDefaults(e: Partial<SpotlightEvent>): SpotlightEvent {
+  return { ...(e as SpotlightEvent), kind: e.kind ?? "audience", edition: e.edition ?? null, tagline: e.tagline ?? "", bell_featured: e.bell_featured ?? null, bell_everyone: e.bell_everyone ?? null };
+}
+
+/** True when SQL 34 (weekly editions) has been run. */
+export async function editionsReady(db: Admin = createAdminClient()) {
+  const { error } = await db.from("spotlight_events").select("kind").limit(1);
+  return !error;
+}
 
 export async function listEvents(db: Admin = createAdminClient()) {
-  const { data, error } = await db.from("spotlight_events").select(EVENT_COLS).order("created_at", { ascending: false }).limit(100);
+  let { data, error }: { data: unknown[] | null; error: unknown } = await db.from("spotlight_events").select(EDITION_COLS).order("created_at", { ascending: false }).limit(100);
+  if (error) ({ data, error } = await db.from("spotlight_events").select(EVENT_COLS).order("created_at", { ascending: false }).limit(100));
   if (error) return null; // SQL 27 not run yet
-  return (data ?? []) as SpotlightEvent[];
+  return ((data ?? []) as Partial<SpotlightEvent>[]).map(withDefaults);
 }
 
 export async function getEvent(id: string, db: Admin = createAdminClient()) {
-  const { data } = await db.from("spotlight_events").select(EVENT_COLS).eq("id", id).maybeSingle();
-  return (data as SpotlightEvent | null) ?? null;
+  const first = await db.from("spotlight_events").select(EDITION_COLS).eq("id", id).maybeSingle();
+  const data: unknown = first.error ? (await db.from("spotlight_events").select(EVENT_COLS).eq("id", id).maybeSingle()).data : first.data;
+  return data ? withDefaults(data as Partial<SpotlightEvent>) : null;
+}
+
+/** The next edition number (1 for the first). */
+export async function nextEdition(db: Admin = createAdminClient()) {
+  const { data } = await db.from("spotlight_events").select("edition").not("edition", "is", null).order("edition", { ascending: false }).limit(1);
+  return ((data?.[0]?.edition as number | undefined) ?? 0) + 1;
+}
+
+/**
+ * Publishing sends real bells and emails, and previews share the live database. So publishing
+ * only works on the live site (www.peerpop.in), never on a preview or a local copy.
+ */
+export function canPublishHere() {
+  return process.env.VERCEL_ENV === "production";
 }
 
 export async function getAwards(eventId: string, db: Admin = createAdminClient()): Promise<AdminAward[]> {
-  const { data } = await db
-    .from("spotlight_awards")
-    .select("id, user_id, platform, follower_count, count_source, awarded_at, status, email_status, notified_at, created_at, profile:creator_profiles(handle, display_name, photo_path, niches)")
-    .eq("event_id", eventId)
-    .order("created_at");
-  type Row = Omit<AdminAward, "handle" | "display_name" | "photo_path" | "niches"> & {
-    profile: { handle: string; display_name: string; photo_path: string | null; niches: string[] | null } | null;
+  const COLS = "id, user_id, platform, follower_count, count_source, awarded_at, status, email_status, notified_at, created_at, profile:creator_profiles(handle, display_name, photo_path, niches, bio, skills)";
+  const read = (editions: boolean) =>
+    db
+      .from("spotlight_awards")
+      .select(editions ? `${COLS}, specialisation, intro, video_id` : COLS)
+      .eq("event_id", eventId)
+      .order("created_at");
+  const first = await read(true);
+  const data = first.error ? (await read(false)).data : first.data;
+  type Row = Omit<AdminAward, "handle" | "display_name" | "photo_path" | "niches" | "bio" | "skills" | "specialisation" | "intro" | "video_id"> & {
+    specialisation?: string | null;
+    intro?: string | null;
+    video_id?: string | null;
+    profile: { handle: string; display_name: string; photo_path: string | null; niches: string[] | null; bio: string | null; skills: string[] | null } | null;
   };
   return ((data ?? []) as unknown as Row[])
     .filter((r) => r.profile)
     .map(({ profile, ...r }) => ({
       ...r,
       follower_count: r.follower_count === null ? null : Number(r.follower_count),
+      specialisation: r.specialisation ?? null,
+      intro: r.intro ?? null,
+      video_id: r.video_id ?? null,
       handle: profile!.handle,
       display_name: profile!.display_name,
       photo_path: profile!.photo_path,
       niches: profile!.niches ?? [],
+      bio: profile!.bio,
+      skills: profile!.skills ?? [],
     }));
+}
+
+export type VideoChoice = { id: string; user_id: string; platform: string; title: string | null; url: string; position: number };
+
+/** Each picked creator's profile videos, for the "Featured video" picker. */
+export async function getVideoChoices(userIds: string[], db: Admin = createAdminClient()): Promise<Map<string, VideoChoice[]>> {
+  const out = new Map<string, VideoChoice[]>();
+  if (userIds.length === 0) return out;
+  const { data } = await db.from("profile_videos").select("id, user_id, platform, title, url, position").in("user_id", userIds).order("position");
+  for (const v of (data ?? []) as VideoChoice[]) out.set(v.user_id, [...(out.get(v.user_id) ?? []), v]);
+  return out;
+}
+
+export type EditionCandidate = {
+  user_id: string;
+  handle: string;
+  display_name: string;
+  photo_path: string | null;
+  skills: string[];
+  city_slug: string | null;
+  videos: number;
+  recent_days: number | null;
+};
+
+/**
+ * Creators for a weekly edition: search by name or profile link, and/or by skill. Listed, public
+ * members only, never the Peerpop account. Follower counts play no part here.
+ */
+export async function searchCreators(q: string, skill: string | null, now: number, db: Admin = createAdminClient()): Promise<EditionCandidate[]> {
+  const term = q.replace(/[%_,()]/g, " ").trim().slice(0, 60);
+  if (!term && !skill) return [];
+  let query = db
+    .from("creator_profiles")
+    .select("user_id, handle, display_name, photo_path, skills, city_slug, is_listed, is_private, profile_videos(count)")
+    .eq("is_listed", true)
+    .limit(60);
+  if (term) query = query.or(`display_name.ilike.%${term}%,handle.ilike.%${term.replace(/^@/, "").replace(/\s+/g, "")}%`);
+  if (skill) query = query.contains("skills", [skill]);
+  const [{ data }, { data: officials }, { data: past }] = await Promise.all([
+    query,
+    db.from("official_accounts").select("user_id"),
+    db.from("spotlight_awards").select("user_id, awarded_at").eq("status", "active").not("awarded_at", "is", null).limit(5000),
+  ]);
+  const skip = new Set((officials ?? []).map((o) => o.user_id as string));
+  const awardedAt = new Map<string, string[]>();
+  for (const a of past ?? []) awardedAt.set(a.user_id as string, [...(awardedAt.get(a.user_id as string) ?? []), a.awarded_at as string]);
+  type Row = Omit<EditionCandidate, "videos" | "recent_days"> & { is_private: boolean | null; profile_videos: { count: number }[] | null };
+  return ((data ?? []) as unknown as Row[])
+    .filter((r) => !r.is_private && !skip.has(r.user_id))
+    .map((r) => ({
+      user_id: r.user_id,
+      handle: r.handle,
+      display_name: r.display_name,
+      photo_path: r.photo_path,
+      skills: r.skills ?? [],
+      city_slug: r.city_slug,
+      videos: r.profile_videos?.[0]?.count ?? 0,
+      recent_days: recentSpotlightDays(awardedAt.get(r.user_id) ?? [], now),
+    }))
+    // Creators with work to show first.
+    .sort((a, b) => Number(b.videos > 0) - Number(a.videos > 0));
 }
 
 /**
@@ -154,6 +265,10 @@ export type EventStats = {
   newConnections: number;
   cameBack: number;
   featured: number;
+  /** Weekly editions: visits to the Spotlight page, video plays and Connect taps there. */
+  pageViews: number;
+  videoPlays: number;
+  connects: number;
 };
 
 /** The numbers on Admin → Peerpop Spotlight for one published event. */
@@ -162,6 +277,8 @@ export async function getEventStats(e: SpotlightEvent, awards: AdminAward[], db:
   const ids = active.map((a) => a.user_id);
   const since = e.published_at ?? e.created_at;
   const count = async (q: PromiseLike<{ count: number | null }>) => (await q).count ?? 0;
+  const kind = (k: string) => count(db.from("spotlight_activity").select("id", { count: "exact", head: true }).eq("event_id", e.id).eq("kind", k));
+  const [pageViews, videoPlays, connects] = await Promise.all([kind("page_view"), kind("video_play"), kind("connect")]);
   const [views, profileVisits, cardDownloads, emailClicks, likes, comments, newConnections, back] = await Promise.all([
     count(db.from("spotlight_activity").select("id", { count: "exact", head: true }).eq("event_id", e.id).eq("kind", "view")),
     count(db.from("spotlight_activity").select("id", { count: "exact", head: true }).eq("event_id", e.id).eq("kind", "profile_click")),
@@ -178,7 +295,7 @@ export async function getEventStats(e: SpotlightEvent, awards: AdminAward[], db:
         ]).then(([a, m]) => new Set([...(a.data ?? []).map((r) => r.user_id as string), ...(m.data ?? []).map((r) => r.sender_id as string)]).size)
       : 0,
   ]);
-  return { views, likes, comments, profileVisits, cardDownloads, emailClicks, newConnections, cameBack: back, featured: active.length };
+  return { views, likes, comments, profileVisits, cardDownloads, emailClicks, newConnections, cameBack: back, featured: active.length, pageViews, videoPlays, connects };
 }
 
 export type PublishResult = { ok: true; emails: number; bells: number } | { ok: false; message: string };
@@ -188,6 +305,7 @@ export type PublishResult = { ok: true; emails: number; bells: number } | { ok: 
  * twice (or a timer retry) never makes a second post, badge, bell or email.
  */
 export async function publishEvent(eventId: string, now: number, db: Admin = createAdminClient()): Promise<PublishResult> {
+  if (!canPublishHere()) return { ok: false, message: "Publishing only works on www.peerpop.in, so nothing is sent from a preview." };
   const e = await getEvent(eventId, db);
   if (!e) return { ok: false, message: "That Spotlight wasn't found." };
   const awards = (await getAwards(eventId, db)).filter((a) => a.status === "active");

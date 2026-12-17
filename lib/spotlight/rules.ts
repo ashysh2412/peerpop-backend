@@ -48,8 +48,10 @@ export function slotTime(date: string, slot: Slot) {
 }
 
 /** The feed post's text. The creators show as cards under it. */
-export function postBody(e: { title: string; description: string }) {
-  const lines = [`✨ PEERPOP SPOTLIGHT: ${e.title}`];
+export function postBody(e: { title: string; description: string; edition?: number | null; category?: string; tagline?: string }) {
+  const lines = e.edition
+    ? [`✨ PEERPOP SPOTLIGHT · Edition ${editionLabel(e.edition)}: ${e.category ?? e.title}`, ...(e.tagline?.trim() ? ["", e.tagline.trim()] : [])]
+    : [`✨ PEERPOP SPOTLIGHT: ${e.title}`];
   if (e.description.trim()) lines.push("", e.description.trim());
   lines.push("", "Discover their work and connect with them. Your spotlight could be next.", "", "– Team Peerpop");
   return lines.join("\n");
@@ -63,4 +65,40 @@ export function firstName(name: string) {
 /** "Peerpop Spotlight – Instagram Creators" → "Instagram Creators", since the Spotlight name is already shown above it. */
 export function shortTitle(title: string) {
   return title.replace(/^\s*peerpop spotlight\s*[–—:-]\s*/i, "").trim() || title;
+}
+
+/** 1 → "001". Editions are numbered in order and never reused. */
+export function editionLabel(n: number | null | undefined) {
+  return n ? String(n).padStart(3, "0") : "";
+}
+
+/** The weekly editions' default bells (the admin can change them per edition). */
+export const EDITION_BELL_FEATURED = "You are in the Spotlight! Your creativity has been recognised by Peerpop. This week, we celebrate you.";
+export function editionBellEveryone(count: number) {
+  const words = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+  const n = words[count] ?? String(count);
+  const minds = count === 1 ? "one incredible creative mind" : `${n} incredible creative minds`;
+  return `Meet the people behind the frames. This week's Peerpop Spotlight celebrates ${minds}. Discover their work and connect with them.`;
+}
+
+/** Ready-made craft names for the edition form ("Video Editors" etc.). Free text is fine too. */
+export const EDITION_CATEGORIES = [
+  "Video Editors",
+  "Photographers",
+  "Scriptwriters",
+  "Videographers",
+  "Voiceover Artists",
+  "Animators",
+  "Actors",
+  "Anchors",
+  "Choreographers",
+  "Storytellers",
+] as const;
+
+/** The intro shown in an edition: what the admin wrote, else the start of the creator's bio. */
+export function editionIntro(intro: string | null | undefined, bio: string | null | undefined, max = 220) {
+  const text = (intro?.trim() || bio?.trim() || "").replace(/\s+/g, " ");
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max - 20)).replace(/[,.;:–-]+$/, "")}…`;
 }
