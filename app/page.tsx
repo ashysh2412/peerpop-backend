@@ -3,6 +3,7 @@ import { CollabIcon } from "@/components/brand-icons";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
+import { SpotlightHome } from "@/components/spotlight-home";
 import { LiveCollabs } from "@/components/live-collabs";
 import { Arrow, Heart, Scribble, Sparks, Squiggle, Star, Zigzag } from "@/components/doodles";
 import { Reveal } from "@/components/reveal";
@@ -373,6 +374,10 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
+
+      <Suspense fallback={null}>
+        <SpotlightHome />
+      </Suspense>
 
       <Suspense fallback={null}>
         <section id="live-collabs" className="mx-auto w-full max-w-6xl scroll-mt-24 px-4 pt-20">

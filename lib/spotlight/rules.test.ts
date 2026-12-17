@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shortTitle, audienceLine, firstName, postBody, recentSpotlightDays, shortCount, slotTime, spotlightDate } from "./rules";
+import { editionBellEveryone, editionIntro, editionLabel, shortTitle, audienceLine, firstName, postBody, recentSpotlightDays, shortCount, slotTime, spotlightDate } from "./rules";
 
 describe("spotlight rules", () => {
   it("formats counts", () => {
@@ -33,5 +33,24 @@ describe("spotlight rules", () => {
     expect(postBody({ title: "Top Instagram Creators", description: "" })).toContain("PEERPOP SPOTLIGHT: Top Instagram Creators");
     expect(firstName("  Radhika Kaushik")).toBe("Radhika");
     expect(firstName("")).toBe("there");
+  });
+});
+
+describe("editions", () => {
+  it("pads edition numbers", () => {
+    expect(editionLabel(1)).toBe("001");
+    expect(editionLabel(12)).toBe("012");
+    expect(editionLabel(null)).toBe("");
+  });
+  it("says how many creators in the bell", () => {
+    expect(editionBellEveryone(3)).toContain("celebrates three incredible creative minds.");
+    expect(editionBellEveryone(1)).toContain("celebrates one incredible creative mind.");
+  });
+  it("uses the admin intro, else a trimmed bio", () => {
+    expect(editionIntro("Hi there", "bio")).toBe("Hi there");
+    expect(editionIntro("", "short bio")).toBe("short bio");
+    const long = editionIntro(null, "word ".repeat(100), 50);
+    expect(long.length).toBeLessThanOrEqual(51);
+    expect(long.endsWith("…")).toBe(true);
   });
 });

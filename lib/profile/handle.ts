@@ -23,6 +23,7 @@ export const RESERVED_HANDLES = new Set([
   "about",
   "help",
   "jodi",
+  "spotlight",
 ]);
 
 /** A handle made from someone's name, like "Riya Sharma" → "riyasharma". Always 3 to 24 valid characters. */

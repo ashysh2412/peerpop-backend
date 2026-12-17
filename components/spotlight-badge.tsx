@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { Achievement } from "@/lib/spotlight/data";
 import { cardBlob, drawSpotlightCard } from "@/lib/spotlight/card";
-import { audienceLine, shortTitle, spotlightDate } from "@/lib/spotlight/rules";
+import { audienceLine, editionLabel, shortTitle, spotlightDate } from "@/lib/spotlight/rules";
 import { SpotlightStar } from "./spotlight-star";
 import { trackSpotlight } from "./spotlight-track";
 import { useModalDialog } from "./use-modal-dialog";
@@ -24,7 +24,7 @@ export function SpotlightBadge({ achievements, isMe, name, photoUrl }: { achieve
         onClick={() => popup.current?.showModal()}
         className="inline-flex items-center gap-1.5 rounded-full bg-ink py-1 pr-3 pl-1.5 text-xs font-bold text-brand shadow-[inset_0_0_0_1px_var(--brand)] transition hover:opacity-90"
       >
-        <SpotlightStar size={18} /> Peerpop Spotlight
+        <SpotlightStar size={18} /> Peerpop Spotlight <span className="font-medium text-white/70">— Featured Creator</span>
       </button>
       <dialog
         ref={popup}
@@ -56,12 +56,16 @@ export function SpotlightBadge({ achievements, isMe, name, photoUrl }: { achieve
 }
 
 function AchievementItem({ a, isMe, name, photoUrl }: { a: Achievement; isMe: boolean; name: string; photoUrl: string | null }) {
-  const audience = audienceLine(a.platform, a.follower_count);
+  // Weekly editions celebrate a craft, so they show no counts.
+  const isEdition = a.kind === "edition";
+  const audience = isEdition || !a.platform ? null : audienceLine(a.platform, a.follower_count);
+  const heading = isEdition ? a.category : shortTitle(a.title);
   return (
     <li className="rounded-2xl border border-line p-4">
-      <p className="font-bold">{shortTitle(a.title)}</p>
+      {a.edition && <p className="text-[11px] font-semibold tracking-[0.15em] text-brand-ink">EDITION {editionLabel(a.edition)}</p>}
+      <p className="font-bold">{heading}</p>
       <p className="mt-0.5 text-xs text-muted">
-        {[shortTitle(a.title) !== a.category ? a.category : null, spotlightDate(a.awarded_at)].filter(Boolean).join(" · ")}
+        {[heading !== a.category ? a.category : null, spotlightDate(a.awarded_at)].filter(Boolean).join(" · ")}
       </p>
       {audience && (
         <p className="mt-2 flex flex-wrap items-center gap-1.5 text-sm">
@@ -78,10 +82,16 @@ function AchievementItem({ a, isMe, name, photoUrl }: { a: Achievement; isMe: bo
         </p>
       )}
       {a.description.trim() && <p className="mt-2 text-sm">{a.description}</p>}
-      {a.post_id && (
-        <Link href={`/posts/${a.post_id}`} className="mt-2 inline-block text-sm font-semibold hover:underline">
-          See the Spotlight post →
+      {a.edition ? (
+        <Link href={`/spotlight/edition/${a.edition}`} className="mt-2 inline-block text-sm font-semibold hover:underline">
+          See Edition {editionLabel(a.edition)} →
         </Link>
+      ) : (
+        a.post_id && (
+          <Link href={`/posts/${a.post_id}`} className="mt-2 inline-block text-sm font-semibold hover:underline">
+            See the Spotlight post →
+          </Link>
+        )
       )}
       {isMe && <CardButtons a={a} name={name} photoUrl={photoUrl} audience={audience} />}
     </li>
@@ -98,8 +108,8 @@ function CardButtons({ a, name, photoUrl, audience }: { a: Achievement; name: st
     await drawSpotlightCard(canvas, {
       name,
       photoUrl,
-      title: a.title,
-      category: a.category,
+      title: a.kind === "edition" ? a.category : a.title,
+      category: a.kind === "edition" && a.edition ? `Edition ${editionLabel(a.edition)}` : a.category,
       date: spotlightDate(a.awarded_at),
       audience,
       fontFamily: getComputedStyle(document.body).fontFamily || "sans-serif",

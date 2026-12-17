@@ -36,6 +36,8 @@ export async function SpotlightPost({
   const cols = n === 1 ? "grid-cols-1" : n === 2 || n === 4 ? "grid-cols-2" : "grid-cols-3";
   const checked = block.creators.some((c) => c.count_source === "admin_checked" && c.follower_count);
   const size = n === 3 || n > 4 ? 76 : 92;
+  // Weekly editions look the same as the first Spotlight; the line under the name can be their craft.
+  const edition = block.kind === "edition" && !!block.edition;
   const day = block.published_at
     ? new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(block.published_at))
     : null;
@@ -65,7 +67,7 @@ export async function SpotlightPost({
         <p className="mt-3 text-2xl leading-tight font-black sm:text-[28px]">
           Celebrating our
           <br />
-          <span className="text-brand">{shortTitle(block.title)}</span>
+          <span className="text-brand">{edition ? block.category : shortTitle(block.title)}</span>
         </p>
         {(day || pinned) && (
           <p className="mt-1.5 flex items-center justify-center gap-2 text-xs text-white/60">
@@ -81,7 +83,7 @@ export async function SpotlightPost({
       </div>
       <ul className={`grid gap-x-2 gap-y-5 px-3 pt-5 pb-4 ${cols}`}>
         {block.creators.map((c) => {
-          const niche = c.niches[0] ? labelFor(NICHES, c.niches[0]) : null;
+          const niche = edition && c.specialisation ? c.specialisation : c.niches[0] ? labelFor(NICHES, c.niches[0]) : null;
           const count = shortCount(c.follower_count);
           const href = `/creators/${c.handle}`;
           const state = states.get(c.user_id) ?? { kind: "none" as const };
@@ -106,7 +108,7 @@ export async function SpotlightPost({
                 <span className="mt-0.5 inline-flex items-center gap-1 text-lg leading-tight font-black text-brand">
                   {count}
                   {c.count_source === "verified" && <BadgeCheck size={15} aria-label="Verified" />}
-                  <span className="text-[11px] font-semibold text-white/60">{PLATFORM_LABEL[c.platform]}</span>
+                  <span className="text-[11px] font-semibold text-white/60">{c.platform ? PLATFORM_LABEL[c.platform] : ""}</span>
                 </span>
               )}
               <div className="mt-auto w-full max-w-[150px] pt-2">

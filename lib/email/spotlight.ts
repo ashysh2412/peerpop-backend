@@ -5,7 +5,7 @@ export function spotlightEmail({ name, category, url, unsubscribe }: { name: str
   const subject = "Congratulations! You're in the Peerpop Spotlight!";
   const paras = [
     "Today, we're celebrating you!",
-    `You've been selected for Peerpop Spotlight under the category of ${category}.`,
+    category === "Creators" ? "You've been selected for this week's Peerpop Spotlight." : `You've been selected for Peerpop Spotlight under the category of ${category}.`,
     "Your journey as a creator deserves recognition, and we're delighted to celebrate this milestone with the Peerpop community.",
     "You've also received an exclusive Peerpop Spotlight badge, which will remain on your Peerpop profile as a recognition of your achievement.",
   ];
@@ -24,7 +24,7 @@ export function spotlightEmail({ name, category, url, unsubscribe }: { name: str
 <div style="border:1px solid #e6e3dc;border-top:4px solid #f0b100;border-radius:0 0 16px 16px;padding:22px">
 <p style="margin:0 0 12px">Hi ${escapeHtml(name)},</p>
 <p style="margin:0 0 12px;font-weight:700;font-size:17px">${escapeHtml(paras[0])}</p>
-<p style="margin:0 0 12px">You've been selected for Peerpop Spotlight under the category of <b>${escapeHtml(category)}</b>.</p>
+<p style="margin:0 0 12px">${category === "Creators" ? "You've been selected for this week's Peerpop Spotlight." : `You've been selected for Peerpop Spotlight under the category of <b>${escapeHtml(category)}</b>.`}</p>
 <p style="margin:0 0 12px">${escapeHtml(paras[2])}</p>
 <p style="margin:0 0 18px">${escapeHtml(paras[3])}</p>
 <p style="margin:0 0 18px"><a href="${url}" style="display:inline-block;background:#f0b100;color:#111111;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:700">View Your Spotlight</a></p>

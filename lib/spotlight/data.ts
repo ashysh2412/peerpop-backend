@@ -7,7 +7,7 @@ type Client = Awaited<ReturnType<typeof createClient>>;
 export type SpotlightCreator = {
   award_id: string;
   /** Each creator's own platform, so one Spotlight can mix Instagram and YouTube. */
-  platform: SpotlightPlatform;
+  platform: SpotlightPlatform | null;
   user_id: string;
   handle: string;
   display_name: string;
@@ -15,16 +15,26 @@ export type SpotlightCreator = {
   niches: string[];
   follower_count: number | null;
   count_source: "verified" | "admin_checked";
+  /** Weekly editions: the craft line, the intro and the featured video. */
+  specialisation: string | null;
+  intro: string | null;
+  video_id: string | null;
 };
+
+export type SpotlightKind = "audience" | "edition";
 
 export type SpotlightBlock = {
   id: string;
   title: string;
   category: string;
   description: string;
-  platform: SpotlightPlatform;
+  platform: SpotlightPlatform | null;
   published_at: string | null;
   post_id: string | null;
+  /** "edition" = a weekly editorial edition (no counts); "audience" = the 10 Dec style. */
+  kind: SpotlightKind;
+  edition: number | null;
+  tagline: string;
   creators: SpotlightCreator[];
 };
 
@@ -34,21 +44,26 @@ export type Achievement = {
   title: string;
   category: string;
   description: string;
-  platform: SpotlightPlatform;
+  platform: SpotlightPlatform | null;
   follower_count: number | null;
   count_source: "verified" | "admin_checked";
   awarded_at: string | null;
   post_id: string | null;
+  kind: SpotlightKind;
+  edition: number | null;
 };
 
 type AwardRow = {
   id: string;
   event_id: string;
   user_id: string;
-  platform: SpotlightPlatform;
+  platform: SpotlightPlatform | null;
   follower_count: number | null;
   count_source: "verified" | "admin_checked";
   created_at: string;
+  specialisation?: string | null;
+  intro?: string | null;
+  video_id?: string | null;
   profile: { handle: string; display_name: string; photo_path: string | null; niches: string[] | null } | null;
 };
 
@@ -60,17 +75,26 @@ type AwardRow = {
 export async function getSpotlightBlocks(supabase: Client, eventIds: string[]): Promise<Map<string, SpotlightBlock>> {
   const blocks = new Map<string, SpotlightBlock>();
   if (eventIds.length === 0) return blocks;
-  const [{ data: events, error }, { data: awards }] = await Promise.all([
-    supabase.from("spotlight_events").select("id, title, category, description, platform, published_at, post_id").in("id", eventIds),
-    supabase
-      .from("spotlight_awards")
-      .select("id, event_id, user_id, platform, follower_count, count_source, created_at, profile:creator_profiles(handle, display_name, photo_path, niches)")
-      .in("event_id", eventIds)
-      .eq("status", "active")
-      .order("created_at"),
-  ]);
+  const EVENT = "id, title, category, description, platform, published_at, post_id";
+  const AWARD = "id, event_id, user_id, platform, follower_count, count_source, created_at, profile:creator_profiles(handle, display_name, photo_path, niches)";
+  const read = (editions: boolean) =>
+    Promise.all([
+      supabase.from("spotlight_events").select(editions ? `${EVENT}, kind, edition, tagline` : EVENT).in("id", eventIds),
+      supabase
+        .from("spotlight_awards")
+        .select(editions ? `${AWARD}, specialisation, intro, video_id` : AWARD)
+        .in("event_id", eventIds)
+        .eq("status", "active")
+        .order("created_at"),
+    ]);
+  // Before SQL 34 is run, the edition columns don't exist yet: read the old ones.
+  let [{ data: events, error }, { data: awards }] = await read(true);
+  if (error) [{ data: events, error }, { data: awards }] = await read(false);
   if (error || !events) return blocks;
-  for (const e of events) blocks.set(e.id as string, { ...(e as Omit<SpotlightBlock, "creators">), creators: [] });
+  for (const raw of events as unknown as Partial<SpotlightBlock>[]) {
+    const e = raw as SpotlightBlock;
+    blocks.set(e.id, { ...e, kind: e.kind ?? "audience", edition: e.edition ?? null, tagline: e.tagline ?? "", creators: [] });
+  }
   for (const a of (awards ?? []) as unknown as AwardRow[]) {
     if (!a.profile) continue;
     blocks.get(a.event_id)?.creators.push({
@@ -83,6 +107,9 @@ export async function getSpotlightBlocks(supabase: Client, eventIds: string[]): 
       niches: a.profile.niches ?? [],
       follower_count: a.follower_count === null ? null : Number(a.follower_count),
       count_source: a.count_source,
+      specialisation: a.specialisation ?? null,
+      intro: a.intro ?? null,
+      video_id: a.video_id ?? null,
     });
   }
   return blocks;
@@ -90,21 +117,25 @@ export async function getSpotlightBlocks(supabase: Client, eventIds: string[]): 
 
 /** Every active Spotlight a creator received, newest first. Empty when none, or before SQL 27 is run. */
 export async function getAchievements(supabase: Client, userId: string): Promise<Achievement[]> {
-  const { data, error } = await supabase
-    .from("spotlight_awards")
-    .select("id, event_id, platform, follower_count, count_source, awarded_at, event:spotlight_events(title, category, description, platform, post_id, status)")
-    .eq("user_id", userId)
-    .eq("status", "active")
-    .order("awarded_at", { ascending: false });
+  const COLS = "id, event_id, platform, follower_count, count_source, awarded_at, event:spotlight_events(title, category, description, platform, post_id, status";
+  const read = (editions: boolean) =>
+    supabase
+      .from("spotlight_awards")
+      .select(editions ? `${COLS}, kind, edition)` : `${COLS})`)
+      .eq("user_id", userId)
+      .eq("status", "active")
+      .order("awarded_at", { ascending: false });
+  let { data, error } = await read(true);
+  if (error) ({ data, error } = await read(false));
   if (error || !data) return [];
   type Row = {
     id: string;
     event_id: string;
-    platform: SpotlightPlatform;
+    platform: SpotlightPlatform | null;
     follower_count: number | null;
     count_source: "verified" | "admin_checked";
     awarded_at: string | null;
-    event: { title: string; category: string; description: string; platform: SpotlightPlatform; post_id: string | null; status: string } | null;
+    event: { title: string; category: string; description: string; platform: SpotlightPlatform; post_id: string | null; status: string; kind?: SpotlightKind; edition?: number | null } | null;
   };
   return ((data ?? []) as unknown as Row[])
     .filter((r) => r.event && r.event.status === "published")
@@ -119,6 +150,8 @@ export async function getAchievements(supabase: Client, userId: string): Promise
       count_source: r.count_source,
       awarded_at: r.awarded_at,
       post_id: r.event!.post_id,
+      kind: r.event!.kind ?? "audience",
+      edition: r.event!.edition ?? null,
     }));
 }
 

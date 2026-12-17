@@ -58,15 +58,23 @@ export async function withMoreImages(supabase: Client, posts: FeedPost[]): Promi
   const extra = new Map((res.data as Row[]).map((r) => [r.id, r]));
   const eventIds = [...new Set((res.data as Row[]).map((r) => r.spotlight_event_id).filter((id): id is string => !!id))];
   const spotlights = await getSpotlightBlocks(supabase, eventIds);
-  return posts.map((p) => {
-    const e = extra.get(p.id);
-    return {
-      ...p,
-      more_images: e?.more_images ?? [],
-      video_path: e?.video_path ?? null,
-      spotlight: e?.spotlight_event_id ? (spotlights.get(e.spotlight_event_id) ?? null) : null,
-    };
-  });
+  return (
+    posts
+      // A Spotlight post whose Spotlight was taken down (unpublished) is hidden until it's back.
+      .filter((p) => {
+        const id = extra.get(p.id)?.spotlight_event_id;
+        return !id || spotlights.has(id);
+      })
+      .map((p) => {
+        const e = extra.get(p.id);
+        return {
+          ...p,
+          more_images: e?.more_images ?? [],
+          video_path: e?.video_path ?? null,
+          spotlight: e?.spotlight_event_id ? (spotlights.get(e.spotlight_event_id) ?? null) : null,
+        };
+      })
+  );
 }
 
 export async function getFeed(supabase: Client, before: string | null) {
@@ -106,7 +114,7 @@ export async function getPost(supabase: Client, me: string | null, id: string): 
     liked_by_me: (mine.count ?? 0) > 0,
     is_connection: false,
   };
-  return (await withMoreImages(supabase, [result]))[0];
+  return (await withMoreImages(supabase, [result]))[0] ?? null;
 }
 
 export async function getComments(supabase: Client, postId: string) {
