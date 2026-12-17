@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Edit profile · Peerpop", robots: { 
 /** Brand/agency Edit profile: logo, name, about, industry, city and links. */
 export default function BrandProfilePage() {
   return (
-    <main className="page-narrow flex flex-col gap-6">
+    <main className="page mx-auto flex w-full max-w-[1100px] flex-col gap-6">
       <Suspense fallback={<RowsSkeleton count={3} />}>
         <BrandProfile />
       </Suspense>

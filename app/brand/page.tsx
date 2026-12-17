@@ -72,12 +72,14 @@ async function BrandHome({ searchParams }: Pick<PageProps<"/brand">, "searchPara
 
   const own = (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted">Creators who tap &quot;I&apos;m in&quot; show up here. Open one to see them and chat.</p>
-        <Link href="/brand/new" className="btn-dark btn-sm">
-          <Plus size={15} /> Post a brand collab
-        </Link>
-      </div>
+      {collabs.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted">Creators who tap &quot;I&apos;m in&quot; show up here. Open one to see them and chat.</p>
+          <Link href="/brand/new" className="btn-secondary btn-sm">
+            <Plus size={15} /> New brand collab
+          </Link>
+        </div>
+      )}
       {collabs.length === 0 ? (
         <section className="card flex flex-col gap-5 p-6 sm:p-8">
           <div>

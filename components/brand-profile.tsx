@@ -96,7 +96,7 @@ export function BrandSummary({
         </section>
         <nav className="card flex flex-col p-2 text-sm">
           {[
-            ["/brand/new", Plus, "Post a brand collab"],
+            ["/brand?tab=brands", BriefcaseBusiness, "My brand collabs"],
             ["/creators?sort=newest", Search, "Find creators"],
             ["/brand#chats", MessageCircle, "Chats with creators"],
           ].map(([href, Icon, label]) => {

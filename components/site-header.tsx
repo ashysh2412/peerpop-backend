@@ -9,7 +9,6 @@ import {
   LogOut,
   MessageCircle,
   Pencil,
-  Plus,
   Search,
   ShieldCheck,
   User,
@@ -147,7 +146,7 @@ async function AccountNav() {
   );
 }
 
-/** The header for brand and agency logins: Home, Find creators, Collabs, a Post button, their page and Log out. */
+/** The header for brand and agency logins: Home, Find creators, Collabs, their page and Log out. (Post a brand collab lives on their Home, not up here.) */
 function OrganisationNav({ name, logo, handle, unread }: { name: string; logo: string | null; handle: string | null; unread: number }) {
   const item = "btn-sm btn relative gap-1.5 px-2 text-ink hover:bg-black/10 sm:px-3";
   return (
@@ -161,10 +160,6 @@ function OrganisationNav({ name, logo, handle, unread }: { name: string; logo: s
       </Link>
       <Link href="/collabs" className={item} aria-label="Collabs">
         <Handshake size={17} /> <span className="hidden md:inline">Collabs</span>
-      </Link>
-      <Link href="/brand/new" className="btn-dark btn-sm" aria-label="Post a brand collab">
-        <Plus size={16} /> <span className="hidden lg:inline">Post a brand collab</span>
-        <span className="lg:hidden">Post</span>
       </Link>
       <Link href={handle ? `/b/${handle}` : "/brand/profile"} className="flex items-center gap-2 rounded-full p-1 text-sm font-semibold text-ink hover:bg-black/10 xl:pl-2" aria-label="Your page">
         <span className="hidden max-w-[140px] truncate xl:inline">{name}</span>
