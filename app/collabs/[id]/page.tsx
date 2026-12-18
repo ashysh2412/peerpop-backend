@@ -312,6 +312,7 @@ async function AuthorPanel({ postId, open, now, extend }: { postId: string; open
                           </form>
                           <form action={acceptInterest}>
                             <input type="hidden" name="id" value={i.id} />
+                            <input type="hidden" name="chat" value={p.handle} />
                             <button className="btn-primary btn-sm">
                               <Check size={14} /> Accept
                             </button>

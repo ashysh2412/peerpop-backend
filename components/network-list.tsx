@@ -264,6 +264,7 @@ function IncomingRow({ p }: { p: NetworkPerson }) {
       <div className="flex shrink-0 gap-2 sm:self-center">
         <form action={acceptConnection}>
           <input type="hidden" name="id" value={p.id} />
+          <input type="hidden" name="chat" value={p.handle} />
           <button className="btn-primary btn-sm">
             <Check size={15} /> Accept
           </button>

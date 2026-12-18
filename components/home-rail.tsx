@@ -22,7 +22,7 @@ export function GetStarted({ steps, compact }: { steps: StarterSteps; compact?: 
       label: "Show a video of your work",
       href: "/settings/profile#videos",
     },
-    { done: steps.post, label: "Share your first post", href: "/home#compose" },
+    { done: steps.post, label: "Share your first post", href: "/home?tab=feed#compose" },
     {
       done: steps.connections >= CONNECT_GOAL,
       label: `Connect with ${CONNECT_GOAL} creators (${Math.min(steps.connections, CONNECT_GOAL)}/${CONNECT_GOAL})`,

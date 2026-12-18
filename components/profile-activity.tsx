@@ -33,7 +33,7 @@ export function ProfileActivity({
   const todo = [
     { done: steps.photo, label: "Add a profile photo", href: "/settings/profile" },
     { done: steps.video, label: "Pin a video of your work", href: "/settings/profile#videos" },
-    { done: steps.post, label: "Write your first post", href: "/home#compose" },
+    { done: steps.post, label: "Write your first post", href: "/home?tab=feed#compose" },
     { done: steps.connections >= 3, label: "Connect with 3 creators", href: "/creators" },
   ];
   const doneCount = todo.filter((t) => t.done).length;

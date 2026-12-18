@@ -163,3 +163,24 @@ export async function getWaitingInterests(supabase: Client, me: string, limit = 
   );
   return { total: Math.max(count ?? 0, interests.length), interests };
 }
+
+export type MyInterest = {
+  id: string;
+  status: "pending" | "accepted" | "declined";
+  created_at: string;
+  responded_at: string | null;
+  post: { id: string; title: string; city_slug: string | null; status: "open" | "closed"; closes_at: string; author: { handle: string; display_name: string } | null };
+};
+
+/** Collabs I said "I'm in" to, newest first, with the answer so far (the "My I'm in" tab). */
+export async function getMyInterests(supabase: Client, me: string) {
+  const { data } = await supabase
+    .from("collab_interests")
+    .select(
+      "id, status, created_at, responded_at, post:collab_posts!inner(id, title, city_slug, status, closes_at, author:creator_profiles!collab_posts_author_id_fkey(handle, display_name))",
+    )
+    .eq("user_id", me)
+    .order("created_at", { ascending: false })
+    .limit(100);
+  return ((data ?? []) as unknown as MyInterest[]).filter((i) => i.post?.author);
+}

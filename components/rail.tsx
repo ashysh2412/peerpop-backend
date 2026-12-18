@@ -118,6 +118,7 @@ export function RequestsRail({ total, requests }: Waiting) {
             </Link>
             <form action={acceptConnection}>
               <input type="hidden" name="id" value={r.id} />
+              <input type="hidden" name="chat" value={r.profile.handle} />
               <button className="btn-primary btn-sm">
                 <Check size={15} /> Accept
               </button>

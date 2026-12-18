@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { after } from "next/server";
@@ -89,9 +90,18 @@ async function answer(form: FormData, status: "accepted" | "declined") {
   if (status === "accepted" && requester) {
     const site = `https://${(await headers()).get("host")}`;
     after(() => emailConnectionAccepted(user.id, requester, site).catch(() => console.error("Accepted email failed")));
+    const chat = chatTarget(form);
+    if (chat) redirect(chat);
   }
   refresh();
 }
+
+/** After Accept, go straight to the chat with them (owner, 18 Dec): the form sends their handle as "chat". */
+function chatTarget(form: FormData) {
+  const handle = String(form.get("chat") ?? "");
+  return /^[a-zA-Z0-9_.-]{1,40}$/.test(handle) ? `/messages/${handle}` : null;
+}
+
 
 export async function acceptConnection(form: FormData) {
   await answer(form, "accepted");

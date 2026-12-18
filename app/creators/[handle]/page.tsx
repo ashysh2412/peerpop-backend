@@ -455,7 +455,7 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
           <div className="flex items-center justify-between gap-3 px-1">
             <h2 className="text-base font-semibold tracking-tight">Posts</h2>
             {isMe && posts.length > 0 && (
-              <Link href="/home#compose" className="btn-secondary btn-sm">
+              <Link href="/home?tab=feed#compose" className="btn-secondary btn-sm">
                 <Plus size={15} /> New post
               </Link>
             )}
@@ -466,7 +466,7 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
           ) : (
             <div className="card flex items-center gap-3 border-dashed p-4 text-sm">
               <span className="min-w-0 flex-1 text-muted">No posts yet. Share what you&apos;re working on, or a photo of your setup.</span>
-              <Link href="/home#compose" className="btn-secondary btn-sm">
+              <Link href="/home?tab=feed#compose" className="btn-secondary btn-sm">
                 Write a post
               </Link>
             </div>

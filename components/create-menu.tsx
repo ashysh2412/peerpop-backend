@@ -25,7 +25,7 @@ export function CreateMenu() {
     >
       <div className="card fixed inset-x-3 bottom-[calc(4.75rem+max(env(safe-area-inset-bottom),6px))] z-50 p-1.5 shadow-2xl">
         <Link
-          href="/home#compose"
+          href="/home?tab=feed#compose"
           className={item}
           onClick={(e) => {
             // Already on Home: the hash may not change, so jump to the box directly.

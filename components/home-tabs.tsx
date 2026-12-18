@@ -6,7 +6,8 @@ import { type ReactNode, useState } from "react";
 const ACTIVE = "tab bg-brand font-semibold text-ink shadow-[0_1px_2px_rgba(16,15,25,0.12)] hover:text-ink";
 
 type Tab = "feed" | "collabs" | "brands";
-const address = (base: string, t: Tab) => (t === "feed" ? base : `${base}?tab=${t}`);
+// Always names the tab: Home opens on Collabs for creators, so a plain /home is no longer the feed.
+const address = (base: string, t: Tab) => `${base}?tab=${t}`;
 
 /** Feed, Collabs and Brand Collabs on Home. All are already loaded, so switching is instant. */
 export function HomeTabs({

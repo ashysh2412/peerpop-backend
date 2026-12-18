@@ -326,11 +326,19 @@ async function Home({
           feed
         ) : (
           <HomeTabs
-            initial={showCollabs ? "collabs" : tab === "brands" ? "brands" : "feed"}
+            // Home opens on Collabs, where members actually act (owner, 18 Dec). Feed when asked for, or when no collab is open.
+            initial={showCollabs ? "collabs" : tab === "brands" ? "brands" : tab === "feed" || openTotal === 0 ? "feed" : "collabs"}
             collabCount={openTotal}
             brandCount={brandCollabs.filter((c) => !c.i_am_in).length}
             feed={feed}
-            collabs={<HomeCollabs collabs={open} me={user.id} city={profile.city_slug} missing={collabMissing} fits={fitIds} />}
+            collabs={
+              // Phones keep Your collab Jodi now that Home opens here (on laptops it's in the right column).
+              <>
+                {jodiFirst && likeYou}
+                <HomeCollabs collabs={open} me={user.id} city={profile.city_slug} missing={collabMissing} fits={fitIds} />
+                {!jodiFirst && likeYou}
+              </>
+            }
             brands={<BrandCollabsList collabs={brandCollabs} now={now} missing={collabMissing} />}
           />
         )}

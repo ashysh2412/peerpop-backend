@@ -165,9 +165,18 @@ async function answer(form: FormData, status: "accepted" | "declined") {
     after(() => emailCollabAccepted(row.post_id, user.id, row.user_id, url).catch(() => console.error("Collab email failed")));
     // Connect them and open their chat right away, so the page shows it on refresh.
     await connectAndOpenChat(row.post_id, user.id, row.user_id).catch((err) => console.error("Collab chat failed", err));
+    const chat = chatTarget(form);
+    if (chat) redirect(chat);
   }
   refresh();
 }
+
+/** After Accept, go straight to the chat with them (owner, 18 Dec): the form sends their handle as "chat". */
+function chatTarget(form: FormData) {
+  const handle = String(form.get("chat") ?? "");
+  return /^[a-zA-Z0-9_.-]{1,40}$/.test(handle) ? `/messages/${handle}` : null;
+}
+
 
 export async function acceptInterest(form: FormData) {
   await answer(form, "accepted");

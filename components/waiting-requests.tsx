@@ -84,6 +84,7 @@ export function WaitingRequests({ requests, interests }: { requests: Requests; i
             </form>
             <form action={r.accept} className="shrink-0">
               <input type="hidden" name="id" value={r.id} />
+              <input type="hidden" name="chat" value={r.person.handle} />
               <button className="btn-primary btn-sm">Accept</button>
             </form>
           </li>
