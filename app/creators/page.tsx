@@ -49,7 +49,7 @@ async function Search({ searchParams }: Pick<PageProps<"/creators">, "searchPara
     ? { data: picks, error: null }
     : !user
     ? await searchForGuests(supabase, filters, GUEST_LIMIT + 4)
-    : await searchByName(supabase, filters, { activeFirst: !isBrand });
+    : await searchByName(supabase, filters);
   const rows = (data ?? []) as Row[];
   const official = user ? [] : ((await supabase.from("official_accounts").select("user_id")).data ?? []).map((o) => o.user_id as string);
   const others = rows.map((r) => r.user_id).filter((id) => id !== user?.id);

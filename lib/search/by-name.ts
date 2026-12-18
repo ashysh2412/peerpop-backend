@@ -14,8 +14,8 @@ const COLUMNS =
 export async function searchByName(supabase: SupabaseClient, f: SearchFilters, opts: { activeFirst?: boolean } = {}) {
   const { data, count, error } = await tryActive((withActive) => {
     const { query, from } = filtered(supabase, f, withActive);
-    // Creators who did something this week first, so asks go to people who answer (owner, 18 Dec).
-    // Creators only: brands keep the plain "Biggest audience" order.
+    // Off on Find creators: the owner wants the biggest creators on top for everyone (18 Dec).
+    // Cards still show the "Active this week" tag.
     const q = opts.activeFirst && withActive && f.sort === "audience" ? query.order("active_week", { ascending: false }) : query;
     // Highest followers first: the bigger of each creator's Instagram and YouTube counts (owner, 10 Dec).
     // Then, among people with no follower count, those with a photo before blank letter-only profiles (owner, 18 Dec).
