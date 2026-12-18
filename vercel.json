@@ -6,6 +6,7 @@
     { "path": "/api/cron/instagram", "schedule": "30 13 * * *" },
     { "path": "/api/cron/email-digest", "schedule": "0 14 * * *" },
     { "path": "/api/cron/jodi", "schedule": "0 6 * * *" },
-    { "path": "/api/cron/winback", "schedule": "0 6 * * *" }
+    { "path": "/api/cron/winback", "schedule": "0 6 * * *" },
+    { "path": "/api/cron/reel-ideas", "schedule": "0 6 * * *" }
   ]
 }

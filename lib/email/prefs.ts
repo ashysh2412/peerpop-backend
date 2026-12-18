@@ -15,7 +15,7 @@ export type Recipient = { to: string; unsubscribe: string };
 export async function recipientFor(admin: Admin, userId: string, topic: EmailTopic, siteUrl = SITE_URL): Promise<Recipient | null> {
   await admin.from("email_settings").upsert({ user_id: userId }, { onConflict: "user_id", ignoreDuplicates: true });
   const [{ data: settings }, { data: auth }] = await Promise.all([
-    admin.from("email_settings").select("messages, network, collabs, digest, unsub_token").eq("user_id", userId).maybeSingle(),
+    admin.from("email_settings").select("*").eq("user_id", userId).maybeSingle(),
     admin.auth.admin.getUserById(userId),
   ]);
   const to = auth?.user?.email;

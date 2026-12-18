@@ -11,6 +11,8 @@ import {
 import { HomeHeader } from "@/components/home-header";
 import { GetStarted, HomeRail } from "@/components/home-rail";
 import { HomeTabs } from "@/components/home-tabs";
+import { ReelIdeaCard } from "@/components/reel-idea-card";
+import { getCurrentIdea } from "@/lib/reel-ideas/data";
 import { BrandCollabsList } from "@/components/brand-collabs-list";
 import { getOpenBrandCollabs } from "@/lib/brand-collabs/data";
 import { HomeCollabs } from "@/components/home-collabs";
@@ -102,6 +104,7 @@ async function Home({
     waitingInterests,
     views,
     brandCollabs,
+    reelIdea,
   ] = await Promise.all([
     getFeed(supabase, cursor),
     cursor ? Promise.resolve([]) : getRecentJoins(supabase, user.id),
@@ -130,6 +133,7 @@ async function Home({
       : getWaitingInterests(supabase, user.id),
     PROFILE_VIEWS_VISIBLE ? getVisitSummary(supabase) : Promise.resolve(NO_VIEWS),
     cursor ? Promise.resolve([]) : getOpenBrandCollabs(supabase),
+    cursor ? Promise.resolve(null) : getCurrentIdea(supabase),
   ]);
   // "Who viewed your profile": at most one bell a day, only when someone new viewed you (no emails).
   if (!cursor && views.fresh > 0) await ringVisitBell(supabase).catch((err) => console.error("profile view bell", err));
@@ -224,6 +228,15 @@ async function Home({
           name={profile.display_name}
           photo={profile.photo_path}
           canUploadVideo={!!official.data}
+        />
+      )}
+      {/* The latest reel idea, for its first 3 days. */}
+      {reelIdea?.published_at && now - Date.parse(reelIdea.published_at) < 3 * 86_400_000 && (
+        <ReelIdeaCard
+          idea={reelIdea}
+          label="NEW REEL IDEA"
+          href={`/reel-ideas?i=${reelIdea.id}`}
+          footer={<p className="mt-3 text-sm font-bold text-brand">Make this reel →</p>}
         />
       )}
       {pinned.map((post) => (

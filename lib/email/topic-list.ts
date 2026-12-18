@@ -1,6 +1,6 @@
 /** The kinds of email a member can turn on or off. */
-export type EmailTopic = "messages" | "network" | "collabs" | "digest";
-export const EMAIL_TOPICS: EmailTopic[] = ["messages", "network", "collabs", "digest"];
+export type EmailTopic = "messages" | "network" | "collabs" | "digest" | "ideas";
+export const EMAIL_TOPICS: EmailTopic[] = ["messages", "network", "collabs", "digest", "ideas"];
 
 /** How each kind of email is named on the settings and unsubscribe pages. */
 export const TOPIC_LABELS = {
@@ -8,4 +8,5 @@ export const TOPIC_LABELS = {
   network: ["Connection requests", "When someone wants to connect, or accepts your request."],
   collabs: ["Collabs", "Interest in your collabs, being accepted, and new collab calls that need your skills."],
   digest: ["Daily summary", "One email a day about likes, comments, new creators and anything else you missed."],
+  ideas: ["Reel ideas", "A new reel idea from Peerpop every 3 days."],
 } as const;
