@@ -2,7 +2,7 @@ import { Clapperboard } from "lucide-react";
 import Link from "next/link";
 import type { ReelIdea } from "@/lib/reel-ideas/rules";
 
-/** The idea itself, in Peerpop black and yellow. `href` makes it a link (Home); without it, it's the full card (idea page). */
+/** The idea itself, in Peerpop black and yellow. `href` makes it a link; without it, it's the full card (idea page). */
 export function ReelIdeaCard({ idea, label, href, footer }: { idea: Pick<ReelIdea, "title" | "idea" | "hook">; label: string; href?: string; footer?: React.ReactNode }) {
   const body = (
     <>

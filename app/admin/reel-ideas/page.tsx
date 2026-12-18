@@ -103,8 +103,8 @@ async function Ideas({ searchParams }: Pick<PageProps<"/admin/reel-ideas">, "sea
       {next && sample && (
         <section className="grid gap-4 lg:grid-cols-2">
           <div className="flex flex-col gap-2">
-            <h2 className="text-lg font-semibold">Next on Home</h2>
-            <ReelIdeaCard idea={next} label="NEW REEL IDEA" footer={<p className="mt-3 text-sm font-bold text-brand">Make this reel →</p>} />
+            <h2 className="text-lg font-semibold">Next idea</h2>
+            <ReelIdeaCard idea={next} label="NEW REEL IDEA" />
           </div>
           <div className="flex flex-col gap-2">
             <h2 className="text-lg font-semibold">Its email</h2>
@@ -195,7 +195,7 @@ function Header() {
     <div>
       <BackLink href="/admin">Admin</BackLink>
       <h1 className="page-title">Reel ideas</h1>
-      <p className="mt-1 text-muted">Every 3 days at 11:30 AM the next idea goes on Home and is emailed once to every creator. Members share their reel links on the idea&apos;s page.</p>
+      <p className="mt-1 text-muted">Every 3 days at 11:30 AM the next idea goes on the Reel ideas page and is emailed once to every creator. Members share their reel links on the idea&apos;s page.</p>
     </div>
   );
 }
