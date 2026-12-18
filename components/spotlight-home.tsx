@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { avatarUrl } from "@/lib/profile/avatar";
 import { getPublishedEdition, type Edition } from "@/lib/spotlight/editions";
-import { PLATFORM_LABEL, editionLabel, shortCount } from "@/lib/spotlight/rules";
+import { NO_THEME, PLATFORM_LABEL, editionLabel, shortCount } from "@/lib/spotlight/rules";
 import { SpotlightStar } from "./spotlight-star";
 
 /**
@@ -18,47 +18,70 @@ export async function SpotlightHome() {
 
 export function SpotlightHomeBox({ e }: { e: Edition }) {
   const shown = e.creators.slice(0, 4);
+  const themed = e.category && e.category !== NO_THEME;
   return (
     <section id="spotlight" className="mx-auto w-full max-w-6xl scroll-mt-24 px-4 pt-20">
-    <div className="film-grain overflow-hidden rounded-[28px] border-[3px] border-ink bg-[#0c0c0c] text-white shadow-[6px_6px_0_var(--ink)]">
-      <div className="relative grid gap-8 p-6 sm:p-10 lg:grid-cols-[1fr_1.1fr] lg:items-center">
-        <span aria-hidden className="pointer-events-none absolute -top-32 left-10 h-64 w-[30rem] rounded-full bg-brand/15 blur-3xl" />
-        <div className="relative flex flex-col gap-4">
-          <div className="flex flex-wrap items-center gap-3 text-[12px] font-semibold tracking-[0.2em]">
+      <div className="film-grain relative overflow-hidden rounded-[28px] border-[3px] border-ink bg-[#0c0c0c] text-white shadow-[6px_6px_0_var(--ink)]">
+        <span aria-hidden className="pointer-events-none absolute -top-40 left-1/2 h-72 w-[36rem] -translate-x-1/2 rounded-full bg-brand/20 blur-3xl" />
+        <div className="relative flex flex-col items-center gap-3 px-6 pt-10 text-center sm:px-10 sm:pt-12">
+          <div className="flex flex-wrap items-center justify-center gap-2 text-[12px] font-semibold tracking-[0.18em]">
             <span className="flex items-center gap-2 text-brand">
               <SpotlightStar size={18} /> PEERPOP SPOTLIGHT
             </span>
-            <span className="rounded-full border border-white/25 px-2.5 py-0.5 tracking-[0.12em] text-white/70">Every Thursday</span>
+            <span className="hidden text-white/30 sm:inline">·</span>
+            <span className="text-white/60">EDITION {editionLabel(e.edition)}</span>
           </div>
-          <p className="text-[12px] font-semibold tracking-[0.2em] text-white/50">EDITION {editionLabel(e.edition)}</p>
-          <h3 className="text-5xl leading-[0.95] font-semibold tracking-[-0.03em] sm:text-6xl">{e.category}</h3>
-          {e.tagline && <p className="text-xl font-light text-brand italic">{e.tagline}</p>}
-          <Link href="/spotlight" className="btn-primary btn-lg mt-2 self-start">
-            Meet This Week&apos;s Creators <ArrowRight size={18} />
-          </Link>
+          <h3 className="max-w-2xl text-4xl leading-[1.05] font-semibold tracking-[-0.02em] sm:text-5xl">
+            {themed ? (
+              <>
+                Celebrating our <span className="text-brand">{e.category}</span>
+              </>
+            ) : (
+              <>
+                This week&apos;s <span className="text-brand">Spotlight</span>
+              </>
+            )}
+          </h3>
+          <p className="max-w-xl text-base text-white/70 sm:text-lg">
+            {e.tagline || "Celebrating creativity. Connecting creators."}
+          </p>
+          <span className="rounded-full border border-white/20 px-3 py-1 text-[11px] font-semibold tracking-[0.14em] text-white/60">
+            NEW EVERY THURSDAY
+          </span>
         </div>
-        <ul className={`relative grid gap-3 ${shown.length === 1 ? "grid-cols-1" : shown.length === 2 || shown.length === 4 ? "grid-cols-2" : "grid-cols-3"}`}>
+        <ul
+          className={`relative mx-auto grid max-w-4xl gap-x-4 gap-y-8 px-6 pt-10 sm:px-10 ${
+            shown.length >= 4 ? "grid-cols-2 sm:grid-cols-4" : shown.length === 3 ? "grid-cols-3" : "grid-cols-2"
+          }`}
+        >
           {shown.map((c) => {
             const url = avatarUrl(c.photo_path);
+            const count = [shortCount(c.follower_count), c.platform ? PLATFORM_LABEL[c.platform] : null].filter(Boolean).join(" ");
             return (
-              <li key={c.award_id} className="flex flex-col gap-2">
-                <Link href="/spotlight" className="relative block aspect-[4/5] overflow-hidden bg-white/5">
+              <li key={c.award_id} className="flex min-w-0 flex-col items-center gap-2 text-center">
+                <Link
+                  href="/spotlight"
+                  className="relative block size-24 overflow-hidden rounded-full bg-white/5 ring-[3px] ring-brand ring-offset-4 ring-offset-[#0c0c0c] transition-transform hover:scale-105 sm:size-28"
+                >
                   {url ? (
-                    <Image src={url} alt={c.display_name} fill sizes="(min-width: 1024px) 200px, 30vw" className="object-cover" />
+                    <Image src={url} alt={c.display_name} fill sizes="112px" className="object-cover" />
                   ) : (
-                    <span className="flex h-full items-center justify-center text-4xl text-white/30">{c.display_name.charAt(0)}</span>
+                    <span className="flex h-full items-center justify-center text-3xl text-white/40">{c.display_name.charAt(0)}</span>
                   )}
                 </Link>
-                <span className="text-sm leading-tight font-semibold">{c.display_name}</span>
-                <span className="-mt-1.5 text-xs font-bold text-brand">
-                  {[shortCount(c.follower_count), c.platform ? PLATFORM_LABEL[c.platform] : null].filter(Boolean).join(" ")}
-                </span>
+                <span className="mt-2 w-full truncate text-[15px] leading-tight font-semibold">{c.display_name}</span>
+                <span className="-mt-1 w-full truncate text-xs text-white/55">{c.craft}</span>
+                {count && <span className="rounded-full bg-brand px-2.5 py-0.5 text-xs font-bold text-ink">{count}</span>}
               </li>
             );
           })}
         </ul>
+        <div className="relative flex justify-center px-6 pt-10 pb-10 sm:pb-12">
+          <Link href="/spotlight" className="btn-primary btn-lg">
+            Meet This Week&apos;s Creators <ArrowRight size={18} />
+          </Link>
+        </div>
       </div>
-    </div>
     </section>
   );
 }
