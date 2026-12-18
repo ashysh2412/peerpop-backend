@@ -35,17 +35,24 @@ const RUN_MS = 5 * 60 * 1000;
 
 const STARTERS = ["Loved your last reel!", "Want to collab on something?", "Are you shooting this weekend?"];
 
+/** The automatic "accepted for the collab" note is sent from the poster's account, but they didn't write it. */
+const isAutoNote = (body: string) => body.startsWith("🎉 ") && body.includes("– Team Peerpop");
+
 /** One conversation. New messages from the other person arrive live. */
 export function ChatThread({
   me,
   other,
   initial,
   canSend,
+  starters,
 }: {
   me: string;
   other: Other;
   initial: Message[];
   canSend: boolean;
+  /** One-tap first lines, built from both profiles. They only fill the box: the member presses Send.
+   * Without them (chats with the Peerpop account) an empty chat shows the general lines and nothing else. */
+  starters?: string[];
 }) {
   const [messages, setMessages] = useState(initial);
   const [text, setText] = useState("");
@@ -183,8 +190,8 @@ export function ChatThread({
             <p className="text-sm text-muted">Start the chat with {other.name.split(" ")[0]}. Tap one to use it:</p>
             {canSend && (
               <div className="flex flex-wrap justify-center gap-2">
-                {STARTERS.map((t) => (
-                  <button key={t} type="button" onClick={() => setText(t)} className="chip h-8 px-3 text-sm text-ink hover:bg-line">
+                {(starters ?? STARTERS).map((t) => (
+                  <button key={t} type="button" onClick={() => setText(t)} className="rounded-2xl bg-sunken px-3.5 py-2 text-sm leading-snug text-ink transition hover:bg-line">
                     {t}
                   </button>
                 ))}
@@ -249,6 +256,19 @@ export function ChatThread({
         <div ref={bottom} />
       </div>
 
+      {canSend && messages.length > 0 && !text && !messages.some((m) => m.sender_id === me && !isAutoNote(m.body)) && !!starters?.length && (
+        // They've talked (or the chat opened with the collab note) but you haven't yet: offer a first line.
+        <div className="flex flex-col gap-2 border-t border-line px-3 pt-3">
+          <p className="text-xs font-medium text-muted">Tap one to start:</p>
+          <div className="flex gap-2 overflow-x-auto pb-0.5">
+            {starters.map((t) => (
+              <button key={t} type="button" onClick={() => setText(t)} className="w-[240px] shrink-0 rounded-2xl bg-sunken px-3 py-2 text-left text-sm leading-snug text-ink transition hover:bg-line">
+                {t}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {canSend ? (
         <form
           onSubmit={(e) => {

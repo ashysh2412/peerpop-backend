@@ -43,16 +43,16 @@ async function Search({ searchParams }: Pick<PageProps<"/creators">, "searchPara
   if (!user) filters.page = 1;
   // Visitors on the plain page see the creators the admin hand-picked; with a search or filter, the best matches.
   const picks = !user && isPlain(filters) ? await websitePicks(supabase) : [];
+  // Brand and agency logins don't connect: their cards open the profile instead.
+  const isBrand = user ? !!(await getOwnOrganisation(supabase, user.id)) : false;
   const { data, error } = picks.length
     ? { data: picks, error: null }
     : !user
     ? await searchForGuests(supabase, filters, GUEST_LIMIT + 4)
-    : await searchByName(supabase, filters);
+    : await searchByName(supabase, filters, { activeFirst: !isBrand });
   const rows = (data ?? []) as Row[];
   const official = user ? [] : ((await supabase.from("official_accounts").select("user_id")).data ?? []).map((o) => o.user_id as string);
   const others = rows.map((r) => r.user_id).filter((id) => id !== user?.id);
-  // Brand and agency logins don't connect: their cards open the profile instead.
-  const isBrand = user ? !!(await getOwnOrganisation(supabase, user.id)) : false;
   const states = user && !isBrand ? await getStates(supabase, user.id, others) : new Map<string, ConnectionState>();
   // With picks, visitors always get the "Join Peerpop to see all creators" card under them.
   const total = picks.length ? Number.MAX_SAFE_INTEGER : (rows[0]?.total_count ?? 0);

@@ -21,6 +21,8 @@ export type CreatorRow = {
   has_verified: boolean;
   avg_views: number | null;
   avg_views_verified: boolean;
+  /** Did something on Peerpop in the last 7 days (SQL 38). Missing before that SQL is run. */
+  active_week?: boolean;
   total_count: number;
 };
 
@@ -52,8 +54,14 @@ export function CreatorCard({ row, viewer }: { row: CreatorRow; viewer: Connecti
         )}
         {/* Dark fade only over a photo; on the plain colour tile the text is dark instead. */}
         {url && <span className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/75 via-black/30 to-transparent" />}
-        {row.open_to_collab && (
-          <span className="absolute top-2.5 left-2.5 rounded-full bg-card/95 px-2.5 py-1 text-xs font-semibold text-success shadow-sm">Open to collab</span>
+        {(row.open_to_collab || (viewer && viewer !== "me" && row.active_week)) && (
+          <span className="absolute top-2.5 left-2.5 flex flex-col items-start gap-1.5">
+            {row.open_to_collab && (
+              <span className="rounded-full bg-card/95 px-2.5 py-1 text-xs font-semibold text-success shadow-sm">Open to collab</span>
+            )}
+            {/* Signed-in members only: who's likely to answer. Never an "inactive" label. */}
+            {viewer && viewer !== "me" && row.active_week && <ActiveThisWeek />}
+          </span>
         )}
         <span className={`absolute inset-x-0 bottom-0 flex flex-col gap-0.5 p-3 sm:p-4 ${url ? "text-white" : "text-ink"}`}>
           <span className="flex items-center gap-1.5 text-base leading-tight font-semibold sm:text-lg">
@@ -91,5 +99,15 @@ export function CreatorCard({ row, viewer }: { row: CreatorRow; viewer: Connecti
         </div>
       </div>
     </div>
+  );
+}
+
+/** Black pill with a yellow dot: this creator did something on Peerpop in the last 7 days. */
+export function ActiveThisWeek({ className = "" }: { className?: string }) {
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full bg-ink px-2.5 py-1 text-xs font-semibold text-white shadow-sm ${className}`}>
+      <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden />
+      Active this week
+    </span>
   );
 }

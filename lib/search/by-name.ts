@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CreatorRow } from "@/components/creator-card";
+import { tryActive } from "./active";
 import { FOLLOWER_BUCKETS, PAGE_SIZE, type SearchFilters } from "./params";
 
 const COLUMNS =
@@ -10,17 +11,22 @@ const COLUMNS =
  * search_creators function, so hidden profiles ("Show my profile in search" off) and
  * blocked people stay out, and it applies the same filters. No database change needed.
  */
-export async function searchByName(supabase: SupabaseClient, f: SearchFilters) {
-  const { query, from } = filtered(supabase, f);
-  // Highest followers first: the bigger of each creator's Instagram and YouTube counts (owner, 10 Dec).
-  // Then, among people with no follower count, those with a photo before blank letter-only profiles (owner, 18 Dec).
-  const { data, count, error } = await query
-    .order("max_followers", { ascending: false, nullsFirst: false })
-    .order("photo_path", { ascending: true, nullsFirst: false })
-    .order("created_at", { ascending: false })
-    .range(from, from + PAGE_SIZE - 1);
+export async function searchByName(supabase: SupabaseClient, f: SearchFilters, opts: { activeFirst?: boolean } = {}) {
+  const { data, count, error } = await tryActive((withActive) => {
+    const { query, from } = filtered(supabase, f, withActive);
+    // Creators who did something this week first, so asks go to people who answer (owner, 18 Dec).
+    // Creators only: brands keep the plain "Biggest audience" order.
+    const q = opts.activeFirst && withActive && f.sort === "audience" ? query.order("active_week", { ascending: false }) : query;
+    // Highest followers first: the bigger of each creator's Instagram and YouTube counts (owner, 10 Dec).
+    // Then, among people with no follower count, those with a photo before blank letter-only profiles (owner, 18 Dec).
+    return q
+      .order("max_followers", { ascending: false, nullsFirst: false })
+      .order("photo_path", { ascending: true, nullsFirst: false })
+      .order("created_at", { ascending: false })
+      .range(from, from + PAGE_SIZE - 1);
+  });
   const total = count ?? 0;
-  const rows = ((data ?? []) as Omit<CreatorRow, "total_count">[]).map((r) => ({ ...r, total_count: total }));
+  const rows = ((data ?? []) as unknown as Omit<CreatorRow, "total_count">[]).map((r) => ({ ...r, total_count: total }));
   return { data: rows, error };
 }
 
@@ -36,13 +42,14 @@ export async function searchForGuests(supabase: SupabaseClient, f: SearchFilters
     .order("created_at", { ascending: false })
     .range(0, limit - 1);
   const total = count ?? 0;
-  const rows = ((data ?? []) as Omit<CreatorRow, "total_count">[]).map((r) => ({ ...r, total_count: total }));
+  const rows = ((data ?? []) as unknown as Omit<CreatorRow, "total_count">[]).map((r) => ({ ...r, total_count: total }));
   return { data: rows, error };
 }
 
-function filtered(supabase: SupabaseClient, f: SearchFilters) {
+function filtered(supabase: SupabaseClient, f: SearchFilters, withActive = false) {
   const bucket = FOLLOWER_BUCKETS.find(([b]) => b === f.followers);
-  let query = supabase.from("creator_search_rows").select(COLUMNS, { count: "exact" });
+  const columns: string = withActive ? `${COLUMNS}, active_week` : COLUMNS;
+  let query = supabase.from("creator_search_rows").select(columns, { count: "exact" });
   if (f.q) query = query.ilike("display_name", `%${f.q}%`);
   if (f.city) query = query.eq("city_slug", f.city);
   if (f.niches.length) query = query.overlaps("niches", f.niches);
