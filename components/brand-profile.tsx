@@ -97,7 +97,7 @@ export function BrandSummary({
         <nav className="card flex flex-col p-2 text-sm">
           {[
             ["/brand?tab=brands", BriefcaseBusiness, "My brand collabs"],
-            ["/creators?sort=newest", Search, "Find creators"],
+            ["/creators", Search, "Find creators"],
             ["/brand#chats", MessageCircle, "Chats with creators"],
           ].map(([href, Icon, label]) => {
             const I = Icon as typeof Plus;

@@ -201,7 +201,7 @@ async function BrandHome({ searchParams }: Pick<PageProps<"/brand">, "searchPara
             </Link>
           </section>
           <PeopleRail people={people} title="New on Peerpop" viewOnly href="/creators?sort=newest" />
-          <Link href="/creators?sort=newest" className="card-link flex items-center gap-3 p-4">
+          <Link href="/creators" className="card-link flex items-center gap-3 p-4">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-ink" aria-hidden>
               <Search size={18} />
             </span>

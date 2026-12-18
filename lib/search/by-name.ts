@@ -13,8 +13,10 @@ const COLUMNS =
 export async function searchByName(supabase: SupabaseClient, f: SearchFilters) {
   const { query, from } = filtered(supabase, f);
   // Highest followers first: the bigger of each creator's Instagram and YouTube counts (owner, 10 Dec).
+  // Then, among people with no follower count, those with a photo before blank letter-only profiles (owner, 18 Dec).
   const { data, count, error } = await query
     .order("max_followers", { ascending: false, nullsFirst: false })
+    .order("photo_path", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: false })
     .range(from, from + PAGE_SIZE - 1);
   const total = count ?? 0;

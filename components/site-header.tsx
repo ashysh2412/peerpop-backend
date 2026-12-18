@@ -155,7 +155,7 @@ function OrganisationNav({ name, logo, handle, unread }: { name: string; logo: s
         <House size={17} /> <span className="hidden md:inline">Home</span>
         <Badge count={unread} />
       </Link>
-      <Link href="/creators?sort=newest" className={item} aria-label="Find creators">
+      <Link href="/creators" className={item} aria-label="Find creators">
         <Search size={17} /> <span className="hidden md:inline">Find creators</span>
       </Link>
       <Link href="/collabs" className={item} aria-label="Collabs">
