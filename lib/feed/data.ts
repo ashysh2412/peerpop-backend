@@ -1,5 +1,4 @@
 import "server-only";
-import { tryActive } from "@/lib/search/active";
 import type { createClient } from "@/lib/supabase/server";
 import { getSpotlightBlocks, type SpotlightBlock } from "@/lib/spotlight/data";
 
@@ -152,8 +151,6 @@ const SIMILAR_SIZE = Math.log(3);
 export type Match = Suggestion & {
   niches: string[];
   followers: number | null;
-  /** Did something on Peerpop this week (SQL 38). */
-  active?: boolean;
   /** Why they're suggested: same city, shared niches, and/or a follower count close to yours. */
   why: { city: boolean; niches: string[]; size: boolean };
 };
@@ -171,31 +168,28 @@ export async function getMatches(
   myFollowers: number | null,
   limit = 10,
 ): Promise<Match[]> {
-  const cols = "user_id, handle, display_name, photo_path, city_slug, niches, max_followers, created_at";
   const [{ data: links }, { data }] = await Promise.all([
     supabase.from("connections").select("from_user, to_user").or(`from_user.eq.${me.user_id},to_user.eq.${me.user_id}`).in("status", ["pending", "accepted"]),
-    // Creators active this week are read first, so they're never cut off by the 300 limit.
-    tryActive((withActive) => {
-      const columns: string = withActive ? `${cols}, active_week` : cols;
-      const q = supabase.from("creator_search_rows").select(columns).neq("user_id", me.user_id);
-      return (withActive ? q.order("active_week", { ascending: false }) : q).order("created_at", { ascending: false }).limit(300);
-    }),
+    supabase
+      .from("creator_search_rows")
+      .select("user_id, handle, display_name, photo_path, city_slug, niches, max_followers, created_at")
+      .neq("user_id", me.user_id)
+      .order("created_at", { ascending: false })
+      .limit(300),
   ]);
   const skip = new Set((links ?? []).flatMap((l) => [l.from_user, l.to_user]));
-  type Row = Suggestion & { niches: string[] | null; max_followers: number | null; created_at: string; active_week?: boolean };
+  type Row = Suggestion & { niches: string[] | null; max_followers: number | null; created_at: string };
   const gap = (n: number | null) => (n && myFollowers ? Math.abs(Math.log(n / myFollowers)) : Infinity);
-  return ((data ?? []) as unknown as Row[])
+  return ((data ?? []) as Row[])
     .filter((r) => !skip.has(r.user_id))
     .map((r, newest) => {
       const city = !!me.city_slug && r.city_slug === me.city_slug;
       const niches = (r.niches ?? []).filter((n) => me.niches.includes(n));
       const tier = (niches.length ? 2 : 0) + (city ? 1 : 0);
       const followers = r.max_followers == null ? null : Number(r.max_followers);
-      const active = r.active_week ? 1 : 0;
-      return { tier, active, newest, gap: gap(followers), match: { user_id: r.user_id, handle: r.handle, display_name: r.display_name, photo_path: r.photo_path, city_slug: r.city_slug, niches: r.niches ?? [], followers, active: !!r.active_week, why: { city, niches, size: false } } };
+      return { tier, newest, gap: gap(followers), match: { user_id: r.user_id, handle: r.handle, display_name: r.display_name, photo_path: r.photo_path, city_slug: r.city_slug, niches: r.niches ?? [], followers, why: { city, niches, size: false } } };
     })
-    // Anyone sharing your city or a niche first; among them, people active this week (they answer), then the best fit.
-    .sort((a, b) => Number(b.tier > 0) - Number(a.tier > 0) || b.active - a.active || b.tier - a.tier || a.gap - b.gap || a.newest - b.newest)
+    .sort((a, b) => b.tier - a.tier || a.gap - b.gap || a.newest - b.newest)
     .slice(0, limit)
     .map((x) => ({ ...x.match, why: { ...x.match.why, size: x.gap <= SIMILAR_SIZE } }));
 }
