@@ -8,5 +8,5 @@ export const TOPIC_LABELS = {
   network: ["Connection requests", "When someone wants to connect, or accepts your request."],
   collabs: ["Collabs", "Interest in your collabs, being accepted, and new collab calls that need your skills."],
   digest: ["Daily summary", "One email a day about likes, comments, new creators and anything else you missed."],
-  ideas: ["Reel ideas", "A new reel idea from Peerpop every 3 days."],
+  ideas: ["Creative Ideas", "A new reel idea from Peerpop, one every three days."],
 } as const;

@@ -11,6 +11,9 @@ import {
 import { HomeHeader } from "@/components/home-header";
 import { GetStarted, HomeRail } from "@/components/home-rail";
 import { HomeTabs } from "@/components/home-tabs";
+import { CreativeIdeaCard } from "@/components/creative-idea-card";
+import { CreativeIdeaScroll } from "@/components/creative-idea-scroll";
+import { getTeasers, trackIdea } from "@/lib/creative-ideas/data";
 import { BrandCollabsList } from "@/components/brand-collabs-list";
 import { getOpenBrandCollabs } from "@/lib/brand-collabs/data";
 import { HomeCollabs } from "@/components/home-collabs";
@@ -79,9 +82,11 @@ function rankCollabs(
 async function Home({
   searchParams,
 }: Pick<PageProps<"/home">, "searchParams">) {
-  const { supabase, user } = await requireUser("/home");
+  const { before, tab, welcome, note, popup, from, idea } = await searchParams;
+  // From the Creative Ideas email: keep the edition through sign-in, then show and highlight its card.
+  const ideaEdition = from === "email" && typeof idea === "string" && /^\d{1,4}$/.test(idea) ? Number(idea) : null;
+  const { supabase, user } = await requireUser(ideaEdition ? `/home?idea=${ideaEdition}&from=email` : "/home");
   const { profile, created } = await ensureProfile(supabase, user);
-  const { before, tab, welcome, note, popup, from } = await searchParams;
   const showCollabs = tab === "collabs";
   const cursor =
     typeof before === "string" && !Number.isNaN(Date.parse(before))
@@ -102,6 +107,7 @@ async function Home({
     waitingInterests,
     views,
     brandCollabs,
+    ideaTeasers,
   ] = await Promise.all([
     getFeed(supabase, cursor),
     cursor ? Promise.resolve([]) : getRecentJoins(supabase, user.id),
@@ -130,7 +136,25 @@ async function Home({
       : getWaitingInterests(supabase, user.id),
     PROFILE_VIEWS_VISIBLE ? getVisitSummary(supabase) : Promise.resolve(NO_VIEWS),
     cursor ? Promise.resolve([]) : getOpenBrandCollabs(supabase),
+    cursor ? Promise.resolve([]) : getTeasers(supabase),
   ]);
+  // Creative Ideas: the newest edition (or the one the email was about), teaser only.
+  const ideaTeaser = (ideaEdition && ideaTeasers.find((t) => t.edition === ideaEdition)) || ideaTeasers[0] || null;
+  const ideaFromEmail = !!ideaTeaser && ideaTeaser.edition === ideaEdition;
+  if (ideaTeaser) {
+    await Promise.all([
+      trackIdea(supabase, ideaTeaser.edition, "impression", ideaFromEmail ? "email" : "home"),
+      ideaFromEmail ? trackIdea(supabase, ideaTeaser.edition, "email_click", "email") : null,
+    ]);
+  }
+  const ideaCard = () =>
+    ideaTeaser && (
+      <CreativeIdeaCard
+        idea={ideaTeaser}
+        href={`/creative-ideas/${ideaTeaser.edition}?from=${ideaFromEmail ? "email" : "home"}`}
+        highlight={ideaFromEmail}
+      />
+    );
   // "Who viewed your profile": at most one bell a day, only when someone new viewed you (no emails).
   if (!cursor && views.fresh > 0) await ringVisitBell(supabase).catch((err) => console.error("profile view bell", err));
   // "Let's find your next collaboration!": only for creators missing their Instagram/YouTube, category or city.
@@ -276,7 +300,9 @@ async function Home({
         posts={steps.posts}
         platforms={platforms}
         views={PROFILE_VIEWS_VISIBLE ? views : undefined}
-      />
+      >
+        {ideaCard()}
+      </ProfileSummary>
       <div className="flex min-w-0 flex-col gap-5">
         {(basicsPreview || basicsMissing.length > 0) && (
           <BasicsPopup missing={basicsPreview ? ["link", "category", "city"] : basicsMissing} done={basicsDone} preview={basicsPreview} fromEmail={fromEmail} />
@@ -284,6 +310,8 @@ async function Home({
         {!cursor && (
           <>
             <HomeHeader firstName={firstName} people={people} newViews={views.fresh} />
+            {ideaTeaser && <div className="lg:hidden">{ideaCard()}</div>}
+            {ideaFromEmail && <CreativeIdeaScroll />}
             <WaitingRequests requests={waiting} interests={waitingInterests} />
             {(note === "blocked" || note === "reported-blocked") && (
               <p className="rounded-2xl bg-sunken px-4 py-3 text-sm">

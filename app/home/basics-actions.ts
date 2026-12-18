@@ -11,6 +11,9 @@ export type BasicsState = { errors?: Partial<Record<Basic | "form", string>> };
 /** Where the popup sends creators after saving: open collabs, the ones that fit them first. */
 const AFTER_COLLABS = "/collabs?from=profile";
 
+/** A Creative Ideas edition page, e.g. /creative-ideas/1?from=email. */
+const IDEA_PAGE = /^\/creative-ideas\/\d{1,4}(\?from=(home|email|share))?$/;
+
 /** The popup was on screen (counted once per member; the first time is kept). */
 export async function basicsShown() {
   const { user } = await requireUser("/home");
@@ -31,7 +34,9 @@ export async function basicsSkipped() {
 export async function saveBasics(_prev: BasicsState, form: FormData): Promise<BasicsState> {
   const { supabase, user } = await requireUser("/home");
   // "Who viewed your profile" uses the same form and goes back there to show the names.
-  const afterSave = form.get("after") === "/profile-views" ? "/profile-views" : AFTER_COLLABS;
+  // Creative Ideas: back to the idea that asked for it, which then opens.
+  const after = String(form.get("after") ?? "");
+  const afterSave = after === "/profile-views" || IDEA_PAGE.test(after) ? after : AFTER_COLLABS;
   // The admin's look-only preview (?popup=preview) saves nothing.
   if (form.get("preview") === "1") redirect(afterSave);
 
