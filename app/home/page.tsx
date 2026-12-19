@@ -326,8 +326,8 @@ async function Home({
           feed
         ) : (
           <HomeTabs
-            // Home opens on Collabs, where members actually act (owner, 18 Dec). Feed when asked for, or when no collab is open.
-            initial={showCollabs ? "collabs" : tab === "brands" ? "brands" : tab === "feed" || openTotal === 0 ? "feed" : "collabs"}
+            // Plain Home opens on the Feed again (owner, 19 Dec: refresh kept jumping to Collabs). The tab in the address keeps refresh on the same tab.
+            initial={showCollabs ? "collabs" : tab === "brands" ? "brands" : "feed"}
             collabCount={openTotal}
             brandCount={brandCollabs.filter((c) => !c.i_am_in).length}
             feed={feed}
