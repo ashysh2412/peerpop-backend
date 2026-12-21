@@ -23,6 +23,8 @@ export type CreatorRow = {
   avg_views_verified: boolean;
   /** Did something on Peerpop in the last 7 days (SQL 38). Missing before that SQL is run. */
   active_week?: boolean;
+  /** The number shown is from YouTube itself or was checked by Peerpop (SQL 39). */
+  followers_checked?: boolean;
   total_count: number;
 };
 
@@ -74,7 +76,12 @@ export function CreatorCard({ row, viewer }: { row: CreatorRow; viewer: Connecti
                 <MapPin size={13} className="shrink-0" /> <span className="truncate">{labelFor(CITIES, row.city_slug)}</span>
               </span>
             )}
-            {audience && <span className="shrink-0 font-semibold">{audience}</span>}
+            {audience && (
+              <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 font-semibold">
+                {audience}
+                <FollowersBadge checked={!!row.followers_checked} onPhoto={!!url} />
+              </span>
+            )}
           </span>
         </span>
       </Link>
@@ -108,6 +115,25 @@ export function ActiveThisWeek({ className = "" }: { className?: string }) {
     <span className={`inline-flex items-center gap-1.5 rounded-full bg-ink px-2.5 py-1 text-xs font-semibold text-white shadow-sm ${className}`}>
       <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden />
       Active this week
+    </span>
+  );
+}
+
+/**
+ * Whether a follower number was checked: yellow "Verified" when it came from YouTube itself or
+ * Peerpop checked it by hand, a quiet "Unverified" when the creator typed it and nobody checked yet.
+ */
+export function FollowersBadge({ checked, onPhoto = false, className = "" }: { checked: boolean; onPhoto?: boolean; className?: string }) {
+  return checked ? (
+    <span className={`inline-flex items-center gap-0.5 rounded-full bg-brand px-1.5 py-0.5 text-xs leading-none font-semibold text-ink ${className}`}>
+      <BadgeCheck size={12} aria-hidden /> Verified
+    </span>
+  ) : (
+    <span
+      className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-xs leading-none font-medium ${onPhoto ? "bg-white/20 text-white/90" : "bg-ink/10 text-ink/70"} ${className}`}
+      title="Typed by the creator, not checked by Peerpop yet"
+    >
+      Unverified
     </span>
   );
 }

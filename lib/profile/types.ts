@@ -27,6 +27,8 @@ export type PlatformAccount = {
   self_followers: number | null;
   self_avg_views: number | null;
   self_updated_at: string | null;
+  /** When Peerpop checked the self-typed number by hand (SQL 39); cleared when the creator changes it. */
+  checked_at?: string | null;
   stats?: AccountStats | null;
 };
 

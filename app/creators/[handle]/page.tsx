@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { BadgeCheck, ChevronRight, Eye, CircleCheck, Flag, Lock, MapPin, MessageCircle, MoreHorizontal, Pencil, Plus, ShieldCheck, UserMinus, Users } from "lucide-react";
 import Link from "next/link";
+import { FollowersBadge } from "@/components/creator-card";
 import { ProfileLink } from "@/components/profile-link";
 import { CollabIcon, InstagramIcon, YouTubeIcon } from "@/components/brand-icons";
 import { SocialIcons } from "@/components/social-links";
@@ -262,12 +263,14 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
           </div>
           {stats.length > 0 && (
             <dl className="grid grid-cols-3 divide-x divide-line rounded-xl border border-line md:w-[320px]">
-              {stats.map(([label, value, isVerified]) => (
+              {stats.map(([label, value, isVerified], i) => (
                 <div key={label} className="flex flex-col-reverse items-center gap-0.5 px-3 py-2.5">
+                  {/* The follower number always says whether it was checked (Verified / Unverified). */}
+                  {i === 0 && <FollowersBadge checked={isVerified} className="mt-1" />}
                   <dt className="text-xs text-muted">{label}</dt>
                   <dd className="flex items-center gap-1 text-lg font-semibold tabular-nums">
                     {value}
-                    {isVerified && <BadgeCheck size={14} className="text-brand-ink" aria-label="Verified" />}
+                    {i > 0 && isVerified && <BadgeCheck size={14} className="text-brand-ink" aria-label="Verified" />}
                   </dd>
                 </div>
               ))}
@@ -544,7 +547,7 @@ function headlineStats(platforms: PlatformAccount[], third: [string, string]): [
   const followers = v ? (v.followers_hidden ? "Hidden" : compactNumber(v.followers)) : compactNumber(main.self_followers);
   const views = v ? compactNumber(v.avg_views_last10) : compactNumber(main.self_avg_views);
   return [
-    [v && main.platform === "youtube" ? "Subscribers" : "Followers", followers ?? "–", !!v],
+    [v && main.platform === "youtube" ? "Subscribers" : "Followers", followers ?? "–", !!v || !!main.checked_at],
     ["Avg views", views ?? "–", !!v && views !== null],
     [third[0], third[1], false],
   ];
@@ -558,6 +561,8 @@ const PLATFORM_STYLE = {
 function PlatformCard({ account }: { account: PlatformAccount }) {
   const style = PLATFORM_STYLE[account.platform];
   const verified = account.source === "verified";
+  // A self-typed number Peerpop checked by hand also counts as Verified (SQL 39).
+  const checked = !verified && !!account.checked_at;
   const followers = compactNumber(account.self_followers);
   return (
     <a href={account.url ?? "#"} target="_blank" rel="noreferrer" className="flex flex-col gap-3 rounded-xl border border-line p-4 transition-colors hover:bg-surface">
@@ -569,12 +574,16 @@ function PlatformCard({ account }: { account: PlatformAccount }) {
           <span className="block font-bold">{style.name}</span>
           <span className="block truncate text-xs text-muted">{account.handle ?? account.url?.replace(/^https:\/\/(www\.)?/, "")}</span>
         </span>
-        {verified ? (
-          <span className="chip-brand">
+        {verified || (checked && followers) ? (
+          <span className="chip-brand" title={checked ? "Checked by Peerpop" : undefined}>
             <BadgeCheck size={13} /> Verified
           </span>
         ) : (
-          followers && <span className="chip">Self-reported</span>
+          followers && (
+            <span className="chip" title="Typed by the creator, not checked by Peerpop yet">
+              Unverified
+            </span>
+          )
         )}
       </span>
       {verified && account.stats && <YouTubeStats stats={account.stats} />}

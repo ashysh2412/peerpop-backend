@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Camera, Download, Lightbulb, Flag, Globe, HeartHandshake, Mail, MessageCircle, Search, Star, BriefcaseBusiness, Users } from "lucide-react";
+import { BadgeCheck, Camera, Download, Lightbulb, Flag, Globe, HeartHandshake, Mail, MessageCircle, Search, Star, BriefcaseBusiness, Users } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Fragment, Suspense } from "react";
@@ -100,6 +100,9 @@ async function Admin({ searchParams }: Pick<PageProps<"/admin">, "searchParams">
         </Link>
         <Link href="/admin/spotlight" className="btn-secondary">
           <Star size={16} /> Peerpop Spotlight
+        </Link>
+        <Link href="/admin/followers" className="btn-secondary">
+          <BadgeCheck size={16} /> Check followers
         </Link>
         <Link href="/admin/website" className="btn-secondary">
           <Globe size={16} /> Website creators

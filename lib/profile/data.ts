@@ -33,7 +33,7 @@ export async function getProfileByHandle(supabase: Client, handle: string) {
   return data as Profile | null;
 }
 
-const PLATFORM_COLUMNS = "id, user_id, platform, handle, url, source, self_followers, self_avg_views, self_updated_at";
+const PLATFORM_COLUMNS = "id, user_id, platform, handle, url, source, self_followers, self_avg_views, self_updated_at, checked_at";
 const STATS_COLUMNS =
   "account_id, followers, followers_hidden, avg_views_last10, uploads_per_week, growth_30d_abs, growth_30d_pct, computed_at";
 

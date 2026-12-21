@@ -4,7 +4,7 @@ import { tryActive } from "./active";
 import { FOLLOWER_BUCKETS, PAGE_SIZE, type SearchFilters } from "./params";
 
 const COLUMNS =
-  "user_id, handle, display_name, photo_path, city_slug, niches, open_to_collab, max_followers, max_followers_verified, has_verified, avg_views, avg_views_verified";
+  "user_id, handle, display_name, photo_path, city_slug, niches, open_to_collab, max_followers, max_followers_verified, has_verified, avg_views, avg_views_verified, followers_checked";
 
 /**
  * The Creators page for signed-in members (with or without a name typed). It reads the same creator_search_rows view as the
