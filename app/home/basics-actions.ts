@@ -5,11 +5,25 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/profile/data";
 import { type BasicsErrors, missingBasics, readBasics } from "@/lib/profile/basics";
 import { trackBasics } from "@/lib/profile/basics-track";
+import { findChannel } from "@/lib/youtube/api";
+import { parseChannelUrl } from "@/lib/youtube/channel-url";
 
 export type BasicsState = { errors?: BasicsErrors };
 
 /** Where the popup sends creators after saving: open collabs, the ones that fit them first. */
 const AFTER_COLLABS = "/collabs?from=profile";
+
+/**
+ * A YouTube channel's subscriber count, looked up from YouTube (as the Jodi form does), so the
+ * new channel doesn't end up with no number. Never blocks the save: a failed lookup or a hidden
+ * count just leaves the number out.
+ */
+async function youtubeSubscribers(url: string): Promise<{ self_followers?: number }> {
+  const ref = parseChannelUrl(url);
+  if (!ref) return {};
+  const channel = await findChannel(ref).catch(() => null);
+  return channel?.subscribers != null ? { self_followers: channel.subscribers } : {};
+}
 
 /** The popup was on screen (counted once per member; the first time is kept). */
 export async function basicsShown() {
@@ -26,7 +40,8 @@ export async function basicsSkipped() {
 /**
  * "Find My Collaborations": saves whichever missing details were filled in straight to the
  * creator's profile, then opens collabs that fit them. Never touches details that are already
- * there or a verified account. A new Instagram is saved with the follower count typed next to it
+ * there or a verified account. A new Instagram is saved with the follower count typed next to it,
+ * a new YouTube channel with its subscriber count from YouTube
  * (shown as "Unverified" until checked). Sends no emails or messages.
  */
 export async function saveBasics(_prev: BasicsState, form: FormData): Promise<BasicsState> {
@@ -63,7 +78,7 @@ export async function saveBasics(_prev: BasicsState, form: FormData): Promise<Ba
       const fields =
         link.platform === "instagram"
           ? { handle: `@${link.username}`, url: `https://www.instagram.com/${link.username}/`, self_followers: followers }
-          : { url: link.url };
+          : { url: link.url, ...(await youtubeSubscribers(link.url)) };
       const { error } = existing
         ? await supabase.from("platform_accounts").update(fields).eq("id", existing.id)
         : await supabase.from("platform_accounts").insert({ user_id: user.id, platform: link.platform, ...fields });
