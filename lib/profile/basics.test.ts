@@ -44,11 +44,19 @@ describe("parseSocialId", () => {
 describe("readBasics", () => {
   it("reads only the missing fields", () => {
     const r = readBasics(form({ link: "@riya", category: "comedy", city: "pune" }), ["city"]);
-    expect(r).toEqual({ ok: true, data: { link: null, category: null, city: "pune" } });
+    expect(r).toEqual({ ok: true, data: { link: null, followers: null, category: null, city: "pune" } });
   });
   it("saves what was filled and leaves the rest", () => {
-    const r = readBasics(form({ link: "@riya", category: "", city: "" }), ["link", "category", "city"]);
-    expect(r).toEqual({ ok: true, data: { link: { platform: "instagram", username: "riya" }, category: null, city: null } });
+    const r = readBasics(form({ link: "@riya", followers: "12K", category: "", city: "" }), ["link", "category", "city"]);
+    expect(r).toEqual({ ok: true, data: { link: { platform: "instagram", username: "riya" }, followers: 12000, category: null, city: null } });
+  });
+  it("needs followers with a new Instagram", () => {
+    expect(readBasics(form({ link: "@riya" }), ["link"])).toEqual({ ok: false, errors: { followers: expect.any(String) } });
+    expect(readBasics(form({ link: "@riya", followers: "lots" }), ["link"])).toEqual({ ok: false, errors: { followers: expect.any(String) } });
+  });
+  it("doesn't ask followers for YouTube", () => {
+    const r = readBasics(form({ link: "youtube.com/@riya" }), ["link"]);
+    expect(r).toEqual({ ok: true, data: { link: { platform: "youtube", url: "https://www.youtube.com/@riya" }, followers: null, category: null, city: null } });
   });
   it("needs at least one detail", () => {
     expect(readBasics(form({}), ["link", "city"])).toEqual({ ok: false, errors: { form: expect.any(String) } });

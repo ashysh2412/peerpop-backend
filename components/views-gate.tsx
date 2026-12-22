@@ -6,6 +6,7 @@ import { useFormStatus } from "react-dom";
 import { type BasicsState, saveBasics } from "@/app/home/basics-actions";
 import { CITIES, NICHES } from "@/lib/catalog";
 import type { Basic } from "@/lib/profile/basics";
+import { BasicsLinkField } from "./basics-link-field";
 
 const LABELS: Record<Basic, string> = {
   link: "Instagram / YouTube ID",
@@ -86,22 +87,15 @@ export function ViewsGate({ total, missing, done }: { total: number; missing: Ba
           </ul>
         )}
         {missing.includes("link") && (
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="views-link" className="text-[15px] font-semibold text-ink">
-              {LABELS.link}
-            </label>
-            <input
-              id="views-link"
-              name="link"
-              placeholder="@yourname or YouTube link"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              aria-invalid={!!e.link}
-              className="input h-12 text-base"
-            />
-            {e.link && <p className="text-sm text-danger">{e.link}</p>}
-          </div>
+          <BasicsLinkField
+            id="views-link"
+            label={
+              <label htmlFor="views-link" className="text-[15px] font-semibold text-ink">
+                {LABELS.link}
+              </label>
+            }
+            errors={e}
+          />
         )}
         {missing.includes("category") && <Pick name="category" options={NICHES} placeholder="Choose your category" error={e.category} />}
         {missing.includes("city") && <Pick name="city" options={CITIES} placeholder="Choose your city" error={e.city} />}

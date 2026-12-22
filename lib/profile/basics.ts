@@ -1,5 +1,6 @@
 import { CITIES, NICHES } from "@/lib/catalog";
 import { instagramUsername } from "@/lib/collabs/profile-bits";
+import { parseCount } from "@/lib/profile/validate";
 
 /**
  * The three details the "Let's find your next collaboration!" popup asks for, in the order it shows them.
@@ -56,23 +57,37 @@ export function parseSocialId(raw: string): SocialId | { error: string } {
   return ig ? { platform: "instagram", username: ig } : { error: "Enter your Instagram username, like @yourname, or a YouTube channel link." };
 }
 
-export type BasicsInput = { link: SocialId | null; category: string | null; city: string | null };
+/** True when the typed "Instagram / YouTube ID" is an Instagram one (so the popup asks for followers). */
+export function looksLikeInstagram(raw: string) {
+  const s = raw.trim();
+  return !!s && !/youtu\.?be/i.test(s);
+}
+
+export type BasicsInput = { link: SocialId | null; followers: number | null; category: string | null; city: string | null };
+export type BasicsErrors = Partial<Record<Basic | "followers" | "form", string>>;
 
 /**
  * Reads the popup's form. Only the missing details are read; a field left empty is simply not saved,
  * but at least one has to be filled in. Returns errors by field name.
  */
-export function readBasics(form: FormData, missing: readonly Basic[]): { ok: true; data: BasicsInput } | { ok: false; errors: Partial<Record<Basic | "form", string>> } {
+export function readBasics(form: FormData, missing: readonly Basic[]): { ok: true; data: BasicsInput } | { ok: false; errors: BasicsErrors } {
   const get = (k: string) => {
     const v = form.get(k);
     return typeof v === "string" ? v.trim() : "";
   };
-  const errors: Partial<Record<Basic | "form", string>> = {};
-  const data: BasicsInput = { link: null, category: null, city: null };
+  const errors: BasicsErrors = {};
+  const data: BasicsInput = { link: null, followers: null, category: null, city: null };
   if (missing.includes("link") && get("link")) {
     const parsed = parseSocialId(get("link"));
     if ("error" in parsed) errors.link = parsed.error;
     else data.link = parsed;
+  }
+  // An Instagram needs its follower count, as in Edit profile. Shown as "Unverified" until checked.
+  if (missing.includes("link") && looksLikeInstagram(get("link"))) {
+    const n = parseCount(get("followers"));
+    if (n === null) errors.followers = "Enter your follower count, like 12000 or 12K.";
+    else if (n === "invalid") errors.followers = "Enter a number, like 12000 or 12K.";
+    else if (data.link?.platform === "instagram") data.followers = n;
   }
   if (missing.includes("category") && get("category")) {
     if (NICHES.some(([v]) => v === get("category"))) data.category = get("category");

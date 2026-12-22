@@ -67,7 +67,8 @@ export type LinksInput = {
 
 const YT_HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com"]);
 
-function parseCount(raw: string): number | null | "invalid" {
+/** Reads a follower or views number typed as 12000, 12,000, 12K or 1.2M. */
+export function parseCount(raw: string): number | null | "invalid" {
   if (!raw) return null;
   const cleaned = raw.replace(/[,\s]/g, "").toLowerCase();
   const m = cleaned.match(/^(\d+(?:\.\d+)?)([km])?$/);

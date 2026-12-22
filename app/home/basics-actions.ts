@@ -3,10 +3,10 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/profile/data";
-import { type Basic, missingBasics, readBasics } from "@/lib/profile/basics";
+import { type BasicsErrors, missingBasics, readBasics } from "@/lib/profile/basics";
 import { trackBasics } from "@/lib/profile/basics-track";
 
-export type BasicsState = { errors?: Partial<Record<Basic | "form", string>> };
+export type BasicsState = { errors?: BasicsErrors };
 
 /** Where the popup sends creators after saving: open collabs, the ones that fit them first. */
 const AFTER_COLLABS = "/collabs?from=profile";
@@ -26,7 +26,8 @@ export async function basicsSkipped() {
 /**
  * "Find My Collaborations": saves whichever missing details were filled in straight to the
  * creator's profile, then opens collabs that fit them. Never touches details that are already
- * there, a verified account, or follower counts. Sends no emails or messages.
+ * there or a verified account. A new Instagram is saved with the follower count typed next to it
+ * (shown as "Unverified" until checked). Sends no emails or messages.
  */
 export async function saveBasics(_prev: BasicsState, form: FormData): Promise<BasicsState> {
   const { supabase, user } = await requireUser("/home");
@@ -45,7 +46,7 @@ export async function saveBasics(_prev: BasicsState, form: FormData): Promise<Ba
 
   const read = readBasics(form, missing);
   if (!read.ok) return { errors: read.errors };
-  const { link, category, city } = read.data;
+  const { link, followers, category, city } = read.data;
 
   const update: Record<string, unknown> = {};
   if (city) update.city_slug = city;
@@ -61,7 +62,7 @@ export async function saveBasics(_prev: BasicsState, form: FormData): Promise<Ba
     if (existing?.source !== "verified") {
       const fields =
         link.platform === "instagram"
-          ? { handle: `@${link.username}`, url: `https://www.instagram.com/${link.username}/` }
+          ? { handle: `@${link.username}`, url: `https://www.instagram.com/${link.username}/`, self_followers: followers }
           : { url: link.url };
       const { error } = existing
         ? await supabase.from("platform_accounts").update(fields).eq("id", existing.id)

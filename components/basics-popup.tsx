@@ -7,6 +7,7 @@ import { useFormStatus } from "react-dom";
 import { type BasicsState, basicsShown, basicsSkipped, saveBasics } from "@/app/home/basics-actions";
 import { CITIES, NICHES } from "@/lib/catalog";
 import type { Basic } from "@/lib/profile/basics";
+import { BasicsLinkField } from "./basics-link-field";
 import { useModalDialog } from "./use-modal-dialog";
 
 /** Set when the member taps "Skip for now": the popup stays away until the browser tab is closed. */
@@ -142,22 +143,7 @@ export function BasicsPopup({
             ))}
           </ul>
         )}
-        {missing.includes("link") && (
-          <div className="flex flex-col gap-1.5">
-            <Label field="link" htmlFor="basics-link" />
-            <input
-              id="basics-link"
-              name="link"
-              placeholder="@yourname or YouTube link"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              aria-invalid={!!e.link}
-              className="input h-12 text-base"
-            />
-            {e.link && <p className="text-sm text-danger">{e.link}</p>}
-          </div>
-        )}
+        {missing.includes("link") && <BasicsLinkField id="basics-link" label={<Label field="link" htmlFor="basics-link" />} errors={e} />}
         {missing.includes("category") && <Select name="category" options={NICHES} placeholder="Choose your category" error={e.category} />}
         {missing.includes("city") && <Select name="city" options={CITIES} placeholder="Choose your city" error={e.city} />}
         {e.form && <p className="text-sm text-danger">{e.form}</p>}
