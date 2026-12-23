@@ -1,10 +1,11 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { notFound } from "next/navigation";
 import { isConfirmedAdmin } from "@/lib/admin/access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { WEBSITE_PICKS_TAG } from "@/lib/website/picks";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -18,4 +19,5 @@ export async function togglePick(form: FormData) {
   else await db.from("website_picks").delete().eq("user_id", id);
   revalidatePath("/admin/website");
   revalidatePath("/creators");
+  updateTag(WEBSITE_PICKS_TAG);
 }

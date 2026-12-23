@@ -1,10 +1,12 @@
-import { ArrowRight, BadgeCheck, Bell, Check, ChevronDown, Lock, MapPin, Search, UserPlus } from "lucide-react";
+import { ArrowRight, BadgeCheck, Bell, Check, ChevronDown, ChevronRight, Eye, Lock, MapPin, UserPlus, Users } from "lucide-react";
+import { InstagramIcon, YouTubeIcon } from "@/components/brand-icons";
 import { CollabIcon } from "@/components/brand-icons";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { SpotlightHome } from "@/components/spotlight-home";
 import { LiveCollabs } from "@/components/live-collabs";
+import { MeetYourIndustry } from "@/components/meet-your-industry";
 import { Arrow, Heart, Scribble, Sparks, Squiggle, Star, Zigzag } from "@/components/doodles";
 import { Reveal } from "@/components/reveal";
 import { SiteFooter } from "@/components/site-footer";
@@ -170,100 +172,67 @@ function ProfileMock() {
           </div>
         ))}
       </div>
+      <div className="flex flex-wrap gap-2">
+        <span className="flex items-center gap-1.5 rounded-full bg-gradient-to-br from-amber-400 via-pink-500 to-violet-600 px-3 py-1 text-xs font-semibold text-white">
+          <InstagramIcon size={14} /> Instagram
+        </span>
+        <span className="flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1 text-xs font-semibold">
+          <YouTubeIcon color size={16} /> YouTube
+        </span>
+        <span className="flex items-center gap-1.5 rounded-full border-2 border-ink bg-pop-yellow px-3 py-0.5 text-xs font-bold">
+          <CollabIcon size={14} /> Collabs done
+        </span>
+      </div>
+      <div className="grid grid-cols-3 gap-2" aria-hidden>
+        {["bg-pop-sky", "bg-pop-mint", "bg-pop-pink"].map((bg, i) => (
+          <div key={bg} className={`flex aspect-[4/5] items-end justify-center overflow-hidden rounded-xl border-2 border-ink ${bg}`}>
+            <Peep who={(["arjun", "isha", "kabir"] as Who[])[i]} size={90} className="h-auto w-full" />
+          </div>
+        ))}
+      </div>
       <p className="flex items-center gap-1.5 text-xs font-medium text-muted">
-        <BadgeCheck size={14} className="text-brand-ink" /> Verified with YouTube · updated today
+        <span className="flex items-center gap-1 rounded-full border-2 border-ink bg-pop-mint px-2 py-0.5 font-bold text-ink">
+          <BadgeCheck size={13} /> Verified
+        </span>
+        Peerpop checked these numbers
       </p>
     </div>
   );
 }
 
-function SearchMock() {
-  const tiles: { who: Who; name: string; meta: string; bg: string; tilt: string }[] = [
-    { who: "meera", name: "Meera", meta: "Anchor · 128K", bg: "bg-pop-yellow", tilt: "-rotate-3" },
-    { who: "dev", name: "Dev", meta: "Anchor · 54K", bg: "bg-pop-sky", tilt: "rotate-2" },
-    { who: "sana", name: "Sana", meta: "Anchor · 212K", bg: "bg-pop-pink", tilt: "-rotate-1" },
-  ];
+/** "Your network" in the app, drawn as overlapping cards: what you see once you're connected. */
+function NetworkKitMock() {
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-2 rounded-2xl border-2 border-ink px-4 py-3 text-sm text-muted">
-        <Search size={16} /> Anchors in Pune who shoot in Marathi
-      </div>
-      <div className="flex flex-wrap gap-1.5">
-        {["Pune", "Anchor", "Marathi", "Open to collab"].map((c, i) => (
-          <span key={c} className={`rounded-full border-2 border-ink px-3 py-0.5 text-xs font-bold ${i < 3 ? "bg-ink text-white" : "bg-card"}`}>
-            {c}
-          </span>
-        ))}
-      </div>
-      <div className="grid grid-cols-3 gap-3 pt-2">
-        {tiles.map((t) => (
-          <div key={t.name} className={`${t.tilt} overflow-hidden rounded-2xl border-2 border-ink ${t.bg} transition hover:rotate-0`}>
-            <Peep who={t.who} size={160} className="h-auto w-full" />
-            <div className="border-t-2 border-ink bg-card px-2.5 py-2">
-              <p className="text-sm font-semibold">{t.name}</p>
-              <p className="text-xs text-muted">{t.meta}</p>
+    <div className="relative flex flex-col gap-4">
+      <div className="rounded-2xl border-2 border-ink bg-card p-4 shadow-[4px_4px_0_var(--ink)]">
+        <p className="font-semibold">Your network</p>
+        <p className="mb-2 text-xs text-muted">Everyone you know on Peerpop, in one place</p>
+        {[
+          [UserPlus, "Connect requests"],
+          [Users, "Your connections"],
+          [Eye, "Who viewed your profile"],
+        ].map(([Icon, label]) => {
+          const I = Icon as typeof Users;
+          return (
+            <div key={label as string} className="flex items-center gap-3 border-t border-line py-2.5 text-sm font-medium">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-pop-yellow"><I size={16} /></span>
+              <span className="flex-1">{label as string}</span>
+              <ChevronRight size={16} className="text-muted" />
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
-    </div>
-  );
-}
-
-function CollabMock() {
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 rounded-3xl border-2 border-ink bg-pop-yellow/40 p-5">
-        <p className="flex items-center gap-2 text-xs font-bold">
-          <CollabIcon size={15} /> Collab call
-        </p>
-        <p className="text-xl leading-snug font-semibold tracking-tight">Looking for a Marathi anchor for a food series</p>
-        <div className="flex flex-wrap gap-1.5">
-          <span className="rounded-full border-2 border-ink bg-card px-3 py-0.5 text-xs font-bold">Needs anchor</span>
-          <span className="rounded-full border-2 border-ink bg-card px-3 py-0.5 text-xs font-bold">Needs editor</span>
-        </div>
-        <div className="flex items-center justify-between border-t-2 border-dashed border-ink/30 pt-3">
-          <div className="flex -space-x-3">
-            {(["kabir", "neha", "meera"] as Who[]).map((w, i) => (
-              <Face key={w} who={w} size={36} bg={["bg-pop-mint", "bg-pop-sky", "bg-pop-pink"][i]} />
-            ))}
-          </div>
-          <span className="btn-primary btn-sm">I&apos;m in 🙋</span>
-        </div>
-      </div>
-      <div className="ml-auto flex w-[88%] rotate-1 items-center gap-3 rounded-2xl border-2 border-ink bg-card p-3">
-        <span className="flex h-9 w-9 shrink-0 animate-wiggle items-center justify-center rounded-full border-2 border-ink bg-pop-pink">
-          <Bell size={16} />
-        </span>
-        <p className="text-sm">
-          <b>New collab in Pune</b> needs an anchor, like you.
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function NetworkMock() {
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-3 rounded-2xl border-2 border-ink p-4">
-        <Face who="arjun" size={48} bg="bg-pop-sky" />
+      <div className="-mt-2 ml-6 flex rotate-2 items-center gap-3 rounded-2xl border-2 border-ink bg-card p-3 shadow-[4px_4px_0_var(--ink)]">
+        <Face who="sana" size={44} bg="bg-pop-pink" />
         <div className="min-w-0 flex-1">
-          <p className="font-semibold">Arjun Mehta</p>
-          <p className="truncate text-xs text-muted">&ldquo;Loved your misal video. Tech x food episode?&rdquo;</p>
+          <p className="text-sm font-semibold">New connect request</p>
+          <p className="truncate text-xs text-muted">&ldquo;Loved your food reels. Shoot together?&rdquo;</p>
         </div>
-        <span className="btn-primary btn-sm">
-          <UserPlus size={14} /> Accept
-        </span>
+        <span className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-ink bg-pop-yellow"><Check size={16} strokeWidth={3} /></span>
       </div>
-      <div className="flex -rotate-1 items-center gap-3 rounded-2xl border-2 border-ink bg-pop-mint/40 p-4">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-card">
-          <Lock size={18} />
-        </span>
-        <div>
-          <p className="font-semibold">Contact unlocked 🎉</p>
-          <p className="text-xs text-muted">WhatsApp and email show only after you both say yes.</p>
-        </div>
+      <div className="mr-8 flex -rotate-1 items-center gap-3 rounded-2xl border-2 border-ink bg-pop-mint/40 p-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-card"><Lock size={16} /></span>
+        <p className="text-xs text-ink/80"><span className="font-semibold text-ink">Contact unlocked.</span> WhatsApp and email show only after you both say yes.</p>
       </div>
     </div>
   );
@@ -370,16 +339,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <Suspense fallback={null}>
-        <SpotlightHome />
-      </Suspense>
-
-      <Suspense fallback={null}>
-        <section id="live-collabs" className="mx-auto w-full max-w-6xl scroll-mt-24 px-4 pt-20">
-          <LiveCollabs />
-        </section>
-      </Suspense>
-
       <section className="mx-auto flex w-full max-w-6xl flex-col items-center gap-5 px-4 pt-20 pb-6 text-center">
         <Eyebrow>whatever you create, you belong here</Eyebrow>
         <div className="flex max-w-3xl flex-wrap justify-center gap-2">
@@ -404,44 +363,64 @@ export default function LandingPage() {
 
       <section id="features" className="mx-auto flex w-full max-w-6xl scroll-mt-20 flex-col gap-28 px-4 py-20">
         <div className="relative mx-auto flex max-w-2xl flex-col items-center gap-3 text-center">
-          <Eyebrow>why Peerpop</Eyebrow>
-          <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">Everything you need to grow your network</h2>
+          <Eyebrow>your creative career</Eyebrow>
+          <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">More than a follower count.</h2>
+          <p className="max-w-xl text-lg text-muted">Instagram is where people discover your content. Peerpop is where your industry discovers you.</p>
           <Sparks className="absolute -top-2 -left-10 hidden h-10 w-10 animate-spin-slow text-pop-yellow sm:block" />
         </div>
         <Feature
           eyebrow="your profile"
-          title="A profile that opens doors"
-          text="Your skills, your best work and real numbers in one place. The link you send when someone asks what you do."
-          points={["Skills, niches and languages at the top", "Videos and photo grid of your work", "Follower numbers checked by Peerpop"]}
+          title="Be known for what you do."
+          text="One professional profile for everything you do: your best work, your skills, your Instagram and YouTube, and the collabs you've done. So creators and brands can see why they should work with you."
+          points={["Your best videos and photos, front and centre", "A Verified badge once Peerpop has checked your numbers", "Skills, niches, languages and collabs in one place"]}
           note="real numbers!"
           visual={<ProfileMock />}
         />
         <Feature
           flip
-          eyebrow="your community"
-          title="Meet the creators you should know"
-          text="Search by city, niche, skill and language. Find editors, shooters, collab partners and creators a step ahead of you."
-          points={["181 Indian cities, from metros to small towns", "Filter by the language they shoot in", "See who is open to collab right now"]}
-          note="found you!"
-          visual={<SearchMock />}
-        />
-        <Feature
           eyebrow="your people"
-          title="Connect, chat, grow together"
-          text="Send a request with a short note and chat inside Peerpop. Your WhatsApp and email unlock only when both of you say yes."
-          points={["Requests with a personal note", "Chat inside Peerpop", "Contact details stay private until accepted"]}
-          note="no spam calls"
-          visual={<NetworkMock />}
+          title="Find your kind of people."
+          text="Meet creators in your city, your niche and across the industry. Build relationships, not just followers."
+          points={["Search by city, niche, skill and language", "Connect with a short note and chat inside Peerpop", "See who viewed your profile"]}
+          note="new request!"
+          visual={<NetworkKitMock />}
         />
-        <Feature
-          flip
-          eyebrow="opportunities"
-          title="Collabs and brand work, in one place"
-          text="Post what you're shooting and who you need, say I'm in on other creators' collabs, and find paid work from brands on Peerpop."
-          points={["Creator collabs that swap audiences: Ek reel. Do audience.", "Brand collabs from brands and agencies", "Opportunities that fit you show first"]}
-          note="3 hands up!"
-          visual={<CollabMock />}
-        />
+      </section>
+
+      <Suspense fallback={null}>
+        <MeetYourIndustry />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <SpotlightHome />
+      </Suspense>
+      <div className="pt-20" aria-hidden />
+
+      <section id="live-collabs" className="mx-auto flex w-full max-w-6xl scroll-mt-24 flex-col gap-10 px-4 pb-24">
+        <div className="grid items-end gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+          <div className="flex flex-col gap-3">
+            <Eyebrow>where your network leads</Eyebrow>
+            <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">Open your next door.</h2>
+            <p className="max-w-xl text-lg leading-relaxed text-muted">
+              Collabs with creators and paid work from brands, all on Peerpop. Say you&apos;re in with the profile and network you already have.
+            </p>
+            <div className="flex flex-wrap gap-3 pt-1">
+              <Link href={`/login?next=${encodeURIComponent("/collabs")}`} className="btn-primary btn-lg transition hover:-rotate-2">
+                See what&apos;s open <ArrowRight size={18} />
+              </Link>
+              <Link href="/brands/join" className="btn btn-lg border-2 border-ink bg-card shadow-[3px_3px_0_var(--ink)] transition hover:rotate-2">
+                Hiring creators? Join as a brand
+              </Link>
+            </div>
+          </div>
+          <div className="flex rotate-1 flex-col gap-2 rounded-2xl border-2 border-ink bg-pop-yellow p-5 shadow-[4px_4px_0_var(--ink)]">
+            <p className="font-semibold">For brands and agencies</p>
+            <p className="text-sm text-ink/80">Post a Brand Collab with your city, niche and audience size. Creators say I&apos;m in, you see their profiles and chat on Peerpop.</p>
+          </div>
+        </div>
+        <Suspense fallback={null}>
+          <LiveCollabs board />
+        </Suspense>
       </section>
 
       <section id="how-it-works" className="scroll-mt-20 border-y-[3px] border-ink bg-card">
@@ -504,11 +483,11 @@ export default function LandingPage() {
           <Star className="absolute top-8 right-10 h-10 w-10 animate-spin-slow text-pop-yellow" aria-hidden />
           <Heart className="absolute top-24 right-36 hidden h-8 w-8 animate-wiggle text-pop-pink sm:block" aria-hidden />
           <div className="relative flex max-w-2xl flex-col gap-5">
-            <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">Your next big opportunity is one connection away.</h2>
-            <p className="text-lg text-white/85">Set up your profile in two minutes. Free, with Google or email.</p>
+            <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">Make your creativity your career.</h2>
+            <p className="text-lg text-white/85">Start with a profile. Build your network. See where it takes you.</p>
             <div className="flex flex-wrap gap-3">
               <Link href="/login" className="btn btn-lg border-2 border-ink bg-white text-ink shadow-[3px_3px_0_var(--ink)] transition hover:-rotate-2">
-                Get started <ArrowRight size={18} />
+                Join Peerpop <ArrowRight size={18} />
               </Link>
               <Link href="/creators" className="btn btn-lg border-2 border-white/60 text-white hover:bg-white/10">
                 Browse creators
