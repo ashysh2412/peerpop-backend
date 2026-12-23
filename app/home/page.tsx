@@ -15,6 +15,8 @@ import { NewsBox } from "@/components/creator-news";
 import { getCreatorNews } from "@/lib/news/data";
 import { HOME_NEWS_DAYS, SEEN_COOKIE, countNew } from "@/lib/news/rules";
 import { cookies } from "next/headers";
+import { isV2 } from "@/lib/mock";
+import { CreatorIndustry, CreatorIndustryPhone, JustJoinedCards, OpportunitiesTabs, PeopleYouShouldKnow, ProfileStats, ProfileTip, type Person } from "@/components/mock-v2";
 import { BrandCollabsList } from "@/components/brand-collabs-list";
 import { getOpenBrandCollabs } from "@/lib/brand-collabs/data";
 import { HomeCollabs } from "@/components/home-collabs";
@@ -288,6 +290,54 @@ async function Home({
     </>
   );
 
+  if (!cursor && (await isV2())) {
+    // MOCKUP ONLY: the refined Home from the 23 Dec brief.
+    const everyone = ((await supabase.from("creator_search_rows").select("*").limit(50)).data ?? []) as Person[];
+    const portfolio = (await supabase.from("profile_videos").select("id", { count: "exact", head: true }).eq("user_id", user.id)).count ?? 0;
+    const tip = !profile.photo_path ? "Add a profile photo so people recognise you" : !profile.city_slug ? "Add your city to meet creators near you" : null;
+    const industry = {
+      ...creatorNews,
+      now,
+      peerpopDeals: brandCollabs.slice(0, 1).map((b) => ({ id: b.id, title: b.requirement, brand: b.org_name, pay: "Paid", deadline: `closes ${new Date(b.closes_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}` })),
+    };
+    const meV2 = { city_slug: profile.city_slug, niches: profile.niches, skills: profile.skills, languages: profile.languages ?? [] };
+    return (
+      <div className="mx-auto grid w-full max-w-[1240px] items-start gap-5 lg:grid-cols-[220px_minmax(0,1fr)_300px] xl:grid-cols-[250px_minmax(0,1fr)_340px] xl:gap-6">
+        <ProfileSummary
+          profile={profile}
+          connections={steps.connections}
+          posts={steps.posts}
+          platforms={platforms}
+          stats={<ProfileStats connections={steps.connections} views={views.total} portfolio={portfolio} posts={steps.posts} handle={profile.handle} />}
+          tip={<ProfileTip text={tip} />}
+        />
+        <div className="flex min-w-0 flex-col gap-5">
+          <HomeHeader firstName={firstName} people={[]} newViews={views.fresh}>
+            <JustJoinedCards people={[...everyone].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))} />
+          </HomeHeader>
+          <WaitingRequests requests={waiting} interests={waitingInterests} />
+          <PeopleYouShouldKnow
+            people={everyone}
+            me={meV2}
+            skip={waiting.requests.map((r) => r.from_user)}
+            nudge={!profile.city_slug ? "Add your city to meet creators near you" : null}
+          />
+          <div className="lg:hidden">
+            <CreatorIndustryPhone {...industry} />
+          </div>
+          <PostComposer userId={user.id} firstName={firstName} name={profile.display_name} photo={profile.photo_path} canUploadVideo={false} types placeholder={`Share your work or ask the community, ${firstName}`} />
+          {posts.map((post) => (
+            <PostCard key={post.id} post={post} me={user.id} now={now} />
+          ))}
+        </div>
+        <StickyRail>
+          <aside className="hidden flex-col gap-4 lg:flex">
+            <CreatorIndustry {...industry} />
+          </aside>
+        </StickyRail>
+      </div>
+    );
+  }
   return (
     <div className="mx-auto grid w-full max-w-[1240px] items-start gap-6 lg:grid-cols-[220px_minmax(0,1fr)_280px] lg:gap-5 xl:grid-cols-[260px_minmax(0,1fr)_320px] xl:gap-6">
       <ProfileSummary

@@ -19,6 +19,8 @@ import { MyInterests } from "@/components/my-interests";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { CollabsSkeleton } from "@/components/skeleton";
+import { isV2 } from "@/lib/mock";
+import { OpportunitiesTabs } from "@/components/mock-v2";
 
 export const metadata: Metadata = { title: "Collabs · Peerpop" };
 
@@ -60,13 +62,15 @@ async function Collabs({ searchParams }: Pick<PageProps<"/collabs">, "searchPara
   // Brand collabs this creator hasn't said "I'm in" to: the count on the Brand Collabs tab.
   const brandNew = user ? (await getOpenBrandCollabs(supabase)).filter((c) => !c.i_am_in).length : 0;
 
+  const v2 = await isV2();
   // One full-width column; your own collabs live under the "My collabs" tab.
   const frame = (children: React.ReactNode) => (
     <div className="mx-auto w-full max-w-[1240px]">
       <div className="flex min-w-0 flex-col gap-5">
+        {v2 && <OpportunitiesTabs brandCount={brandNew} />}
         <div className="flex flex-wrap items-end gap-4">
           <div className="mr-auto">
-            <h1 className="page-title">Collabs</h1>
+            {v2 ? <h2 className="text-lg font-semibold">Creator collabs</h2> : <h1 className="page-title">Collabs</h1>}
             <p className="mt-1 text-muted">
               {brand ? "What creators are making together right now. Tap one to see who's in it." : "Find a shoot to join, or post an idea and pick who joins you."}
             </p>
@@ -97,12 +101,12 @@ async function Collabs({ searchParams }: Pick<PageProps<"/collabs">, "searchPara
         My I&apos;m in
       </Link>
       {/* Phones have no Brands in the top menu (and the bottom bar stays as it is), so Brand Collabs is a tab here too. */}
-      <Link href="/brands" className="tab inline-flex items-center gap-1.5">
+      {!v2 && (<Link href="/brands" className="tab inline-flex items-center gap-1.5">
         Brand Collabs
         {brandNew > 0 && (
           <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1.5 text-xs font-bold text-brand tabular-nums">{brandNew}</span>
         )}
-      </Link>
+      </Link>)}
     </nav>
   );
 

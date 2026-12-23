@@ -33,6 +33,8 @@ import { Dropdown } from "./dropdown";
 import { Logo } from "./logo";
 import { NavLink } from "./nav-link";
 import { getSessionUser } from "@/lib/supabase/session";
+import { isV2 } from "@/lib/mock";
+import { Briefcase } from "lucide-react";
 
 function Badge({ count }: { count: number }) {
   return <CountBadge count={count} className="absolute -top-1 -right-1 ring-2 ring-brand" />;
@@ -133,8 +135,10 @@ async function AccountNav() {
     }
   }
 
+  const v2 = await isV2();
   return (
     <SignedIn
+      v2={v2}
       requests={requests}
       imIn={imIn}
       openCollabs={openCollabs ?? 0}
@@ -176,6 +180,7 @@ function OrganisationNav({ name, logo, handle, unread }: { name: string; logo: s
 }
 
 function SignedIn({
+  v2,
   requests,
   imIn,
   openCollabs,
@@ -184,6 +189,7 @@ function SignedIn({
   profile,
   isAdmin,
 }: {
+  v2?: boolean;
   requests: number;
   /** "I'm in" requests waiting for an answer on my collabs. */
   imIn: number;
@@ -198,6 +204,7 @@ function SignedIn({
   } | null;
   isAdmin: boolean;
 }) {
+  if (v2) return <SignedInV2 requests={requests} imIn={imIn} messages={messages} unread={unread} profile={profile} />;
   return (
     <>
       <nav className="hidden items-center gap-1 md:flex">
@@ -373,3 +380,34 @@ function SignedIn({
     </>
   );
 }
+
+/** MOCKUP ONLY: white header, Home / Discover / My Network / Groups / Opportunities; phone bar Home, Discover, Network, Opportunities, Profile. */
+function SignedInV2({ requests, imIn, messages, unread, profile }: { requests: number; imIn: number; messages: number; unread: number; profile: { handle: string; display_name: string; photo_path: string | null } | null }) {
+  const B = ({ count }: { count: number }) => <CountBadge count={count} className="absolute -top-1 -right-1 ring-2 ring-white" />;
+  const icon = "relative ml-1 flex h-10 w-10 items-center justify-center rounded-full text-ink/75 transition hover:bg-sunken hover:text-ink";
+  return (
+    <>
+      <style>{`header.sticky::before{background:#fff!important} header.sticky{border-bottom-color:var(--line)!important} [data-v2nav] a{color:color-mix(in srgb,var(--ink) 70%,transparent)} [data-v2nav] a:hover{background:var(--sunken)} [data-v2nav] a[aria-current=page]{background:var(--brand)!important;color:var(--ink)} [data-bottom-bar] a[aria-current=page] > span:first-child{background:var(--brand)} [data-bottom-bar] a > span:last-child{font-size:11px;letter-spacing:-0.01em}`}</style>
+      <nav data-v2nav className="hidden items-center gap-1 md:flex">
+        <NavLink href="/home"><House size={17} /> Home</NavLink>
+        <NavLink href="/creators"><Search size={17} /> Discover</NavLink>
+        <NavLink href="/network"><Users size={17} /> My Network<B count={requests} /></NavLink>
+        <NavLink href="/groups"><LayoutGrid size={17} /> Groups</NavLink>
+        <NavLink href="/collabs"><Briefcase size={17} /> Opportunities<B count={imIn} /></NavLink>
+      </nav>
+      <Link href="/messages" aria-label="Messages" className={icon}><MessageCircle size={20} /><B count={messages} /></Link>
+      <Link href="/notifications" aria-label="Notifications" className={icon}><Bell size={20} /><B count={unread} /></Link>
+      <span className="ml-1 rounded-full ring-1 ring-line"><Avatar path={profile?.photo_path ?? null} name={profile?.display_name ?? "You"} size={36} /></span>
+      <nav data-bottom-bar className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card pb-[max(env(safe-area-inset-bottom),6px)] shadow-[0_-4px_16px_rgba(0,0,0,0.04)] md:hidden">
+        <div className="mx-auto flex h-16 max-w-md items-center px-1">
+          <NavLink variant="tab" href="/home" icon={<House size={22} />}>Home</NavLink>
+          <NavLink variant="tab" href="/creators" icon={<Search size={22} />}>Discover</NavLink>
+          <NavLink variant="tab" href="/network" icon={<><Users size={22} /><B count={requests} /></>}>Network</NavLink>
+          <NavLink variant="tab" href="/collabs" icon={<><Briefcase size={22} /><B count={imIn} /></>}>Opportunities</NavLink>
+          <NavLink variant="tab" href={profile ? `/creators/${profile.handle}` : "/settings/profile"} icon={<User size={22} />}>Profile</NavLink>
+        </div>
+      </nav>
+    </>
+  );
+}
+

@@ -35,6 +35,7 @@ export function PostComposer({
   photo,
   groupId,
   placeholder,
+  types,
   canUploadVideo = false,
 }: {
   userId: string;
@@ -43,6 +44,8 @@ export function PostComposer({
   photo: string | null;
   groupId?: string;
   placeholder?: string;
+  /** MOCKUP ONLY: post type chips. */
+  types?: boolean;
   /** Only the Peerpop account can upload videos straight into a post. */
   canUploadVideo?: boolean;
 }) {
@@ -131,6 +134,13 @@ export function PostComposer({
 
   return (
     <form id="compose" ref={form} action={action} className="card flex scroll-mt-24 flex-col gap-3 p-4 transition-colors has-[textarea:focus-visible]:border-ink sm:p-5">
+      {types && (
+        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]">
+          {["Showcase your work", "Share an achievement", "Ask the community", "Share your experience", "Find creative talent", "General update"].map((t, i) => (
+            <span key={t} className={`shrink-0 rounded-full border px-3 py-1 text-xs font-semibold ${i === 0 ? "border-ink bg-ink text-brand" : "border-line text-ink/80"}`}>{t}</span>
+          ))}
+        </div>
+      )}
       <div className="flex gap-3">
         <Avatar path={photo} name={name} size={44} />
         <textarea
