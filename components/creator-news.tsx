@@ -56,7 +56,7 @@ function Part({ icon, label, href, first, children }: { icon: ReactNode; label: 
   return (
     <div className={first ? "" : "border-t border-line pt-2"}>
       <div className="flex items-center justify-between px-2 py-1">
-        <h3 className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-muted uppercase">
+        <h3 className="flex items-center gap-1.5 text-sm font-semibold text-ink">
           {icon} {label}
         </h3>
         <Link href={href} className="text-xs font-semibold text-brand-ink hover:underline">
@@ -78,9 +78,9 @@ export function NewsBox({ news, events, deals, fresh, now, phone }: Props & { ph
   // Phones keep it short (one of each), so the feed isn't pushed far down.
   const n = phone ? 1 : 2;
   const parts = [
-    news.length > 0 && { key: "news", icon: <Newspaper size={13} />, label: "News", href: "/news#latest", items: news.slice(0, n) },
-    deals.length > 0 && { key: "deals", icon: <BadgeIndianRupee size={13} />, label: "Brand deals", href: "/news#deals", items: deals.slice(0, 1) },
-    events.length > 0 && { key: "events", icon: <CalendarDays size={13} />, label: "Events", href: "/news#events", items: events.slice(0, n) },
+    news.length > 0 && { key: "news", icon: <Newspaper size={15} />, label: "News", href: "/news#latest", items: news.slice(0, n) },
+    deals.length > 0 && { key: "deals", icon: <BadgeIndianRupee size={15} />, label: "Brand deals", href: "/news#deals", items: deals.slice(0, 1) },
+    events.length > 0 && { key: "events", icon: <CalendarDays size={15} />, label: "Events", href: "/news#events", items: events.slice(0, n) },
   ].filter((p) => !!p);
   if (parts.length === 0) return null;
   return (
@@ -140,7 +140,7 @@ function Card({ item, now, link }: { item: NewsItem; now: number; link: string }
 function Section({ id, icon, label, children }: { id: string; icon: ReactNode; label: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 id={id} className="mt-3 flex scroll-mt-24 items-center gap-2 border-b border-line px-1 pb-2 text-sm font-bold tracking-wide text-muted uppercase">
+      <h2 id={id} className="mt-3 flex scroll-mt-24 items-center gap-2 border-b border-line px-1 pb-2 text-base font-semibold text-ink">
         {icon} {label}
       </h2>
       {children}
