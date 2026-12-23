@@ -244,12 +244,14 @@ export async function winbackRows(db: Db) {
   return (data ?? []) as WinbackRow[];
 }
 
-/** Counts a click on the email button (first click only) and says the person came back. */
+/** Counts a click on any campaign email's button (first click only), says the person came back, and returns the campaign. */
 export async function recordWinbackClick(sendId: string) {
   const db = createAdminClient();
   const at = new Date().toISOString();
   await db.from("campaign_sends").update({ clicked_at: at }).eq("id", sendId).is("clicked_at", null);
   await db.from("campaign_sends").update({ returned_at: at }).eq("id", sendId).is("returned_at", null);
+  const { data } = await db.from("campaign_sends").select("campaign").eq("id", sendId).maybeSingle();
+  return (data?.campaign as string | undefined) ?? null;
 }
 
 /** "Send a test to me": the real email for one real eligible creator, sent only to the admin. */

@@ -61,6 +61,9 @@ async function AdminNews() {
           </Link>
           .
         </p>
+        <Link href="/admin/news/email" className="btn-secondary btn-sm mt-3 w-fit">
+          Creator News email
+        </Link>
       </div>
 
       {error ? (
