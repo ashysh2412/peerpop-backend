@@ -11,9 +11,10 @@ import {
 import { HomeHeader } from "@/components/home-header";
 import { GetStarted, HomeRail } from "@/components/home-rail";
 import { HomeTabs } from "@/components/home-tabs";
-import { NewsList, NewsRail, NewsStrip } from "@/components/creator-news";
-import { PeopleToMeet, type Person } from "@/components/people-to-meet";
-let MOCK = process.env.NEXT_PUBLIC_MOCK;
+import { NewsBox } from "@/components/creator-news";
+import { getCreatorNews } from "@/lib/news/data";
+import { HOME_NEWS_DAYS, SEEN_COOKIE, countNew } from "@/lib/news/rules";
+import { cookies } from "next/headers";
 import { BrandCollabsList } from "@/components/brand-collabs-list";
 import { getOpenBrandCollabs } from "@/lib/brand-collabs/data";
 import { HomeCollabs } from "@/components/home-collabs";
@@ -84,9 +85,7 @@ async function Home({
 }: Pick<PageProps<"/home">, "searchParams">) {
   const { supabase, user } = await requireUser("/home");
   const { profile, created } = await ensureProfile(supabase, user);
-  const { before, tab, welcome, note, popup, from, mock } = await searchParams;
-  const NET = mock === "net";
-  MOCK = NET ? "news-a" : undefined;
+  const { before, tab, welcome, note, popup, from } = await searchParams;
   const showCollabs = tab === "collabs";
   const cursor =
     typeof before === "string" && !Number.isNaN(Date.parse(before))
@@ -107,6 +106,8 @@ async function Home({
     waitingInterests,
     views,
     brandCollabs,
+    creatorNews,
+    jar,
   ] = await Promise.all([
     getFeed(supabase, cursor),
     cursor ? Promise.resolve([]) : getRecentJoins(supabase, user.id),
@@ -135,7 +136,15 @@ async function Home({
       : getWaitingInterests(supabase, user.id),
     PROFILE_VIEWS_VISIBLE ? getVisitSummary(supabase) : Promise.resolve(NO_VIEWS),
     cursor ? Promise.resolve([]) : getOpenBrandCollabs(supabase),
+    cursor ? Promise.resolve({ news: [], events: [], deals: [] }) : getCreatorNews(supabase, now, profile.city_slug, HOME_NEWS_DAYS),
+    cookies(),
   ]);
+  // Creator News: how many stories and deals came out since this member last opened /news.
+  const newsProps = {
+    ...creatorNews,
+    fresh: countNew([...creatorNews.news, ...creatorNews.deals], jar.get(SEEN_COOKIE)?.value, now),
+    now,
+  };
   // "Who viewed your profile": at most one bell a day, only when someone new viewed you (no emails).
   if (!cursor && views.fresh > 0) await ringVisitBell(supabase).catch((err) => console.error("profile view bell", err));
   // "Let's find your next collaboration!": only for creators missing their Instagram/YouTube, category or city.
@@ -191,7 +200,7 @@ async function Home({
   // Phones: in the feed. Laptops and wider: at the top of the right-hand column instead.
   // Auto Jodi can't match without a niche and a follower count, so the Jodis stay locked until they're added.
   const locked = !profile.niches.length || !myFollowers;
-  const likeYou = NET ? null : (
+  const likeYou = (
     // empty:hidden: when there's nobody to suggest, the wrapper must not add a second gap to the feed.
     <div className="empty:hidden lg:hidden">
       {locked ? (
@@ -231,9 +240,10 @@ async function Home({
           canUploadVideo={!!official.data}
         />
       )}
-      {!cursor && MOCK === "news-a" && (
-        <div className="lg:hidden">
-          <div className="rounded-2xl outline-2 outline-offset-4 outline-dashed outline-ink/40"><span className="mb-2 block w-fit mx-auto whitespace-nowrap rounded-full bg-ink px-2.5 py-0.5 text-[11px] font-bold text-brand">Separate idea: Creator News</span><NewsStrip /></div>
+      {!cursor && (
+        // Phones: Creator News under the composer. Laptops: at the top of the right-hand column.
+        <div className="empty:hidden lg:hidden">
+          <NewsBox {...newsProps} phone />
         </div>
       )}
       {pinned.map((post) => (
@@ -295,15 +305,6 @@ async function Home({
           <>
             <HomeHeader firstName={firstName} people={people} newViews={views.fresh} />
             <WaitingRequests requests={waiting} interests={waitingInterests} />
-            {NET && (
-              <PeopleToMeet
-                people={((await supabase.from("creator_search_rows").select("*").limit(50)).data ?? []) as Person[]}
-                me={{ city_slug: profile.city_slug, niches: profile.niches, skills: profile.skills, languages: profile.languages ?? [], followers: myFollowers }}
-                now={now}
-                skip={waiting.requests.map((r) => r.from_user)}
-                nudge={!profile.city_slug ? "Add your city to meet creators near you" : null}
-              />
-            )}
             {(note === "blocked" || note === "reported-blocked") && (
               <p className="rounded-2xl bg-sunken px-4 py-3 text-sm">
                 {note === "blocked"
@@ -359,7 +360,6 @@ async function Home({
               </>
             }
             brands={<BrandCollabsList collabs={brandCollabs} now={now} missing={collabMissing} />}
-            news={MOCK === "news-b" ? <NewsList /> : undefined}
           />
         )}
       </div>
@@ -368,9 +368,9 @@ async function Home({
           steps={steps}
           collabs={[...collabs].sort((a, b) => Number(fits.has(b.id)) - Number(fits.has(a.id))).slice(0, 4)}
           fits={fitIds}
-          news={MOCK === "news-a" ? <div className="rounded-2xl outline-2 outline-offset-4 outline-dashed outline-ink/40"><span className="mb-2 block w-fit mx-auto whitespace-nowrap rounded-full bg-ink px-2.5 py-0.5 text-[11px] font-bold text-brand">Separate idea: Creator News</span><NewsRail /></div> : undefined}
+          news={<NewsBox {...newsProps} />}
           jodi={
-            NET ? undefined : locked ? (
+            locked ? (
               <LockedJodi people={matches} />
             ) : (
               <JodiRail

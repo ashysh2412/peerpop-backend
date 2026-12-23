@@ -5,7 +5,7 @@ import { type ReactNode, useState } from "react";
 // The chosen tab is brand yellow here: these tabs are the main switch on Home.
 const ACTIVE = "tab bg-brand font-semibold text-ink shadow-[0_1px_2px_rgba(16,15,25,0.12)] hover:text-ink";
 
-type Tab = "feed" | "collabs" | "brands" | "news";
+type Tab = "feed" | "collabs" | "brands";
 // Plain /home is the feed; the other tabs are named in the address so refresh stays on them.
 const address = (base: string, t: Tab) => (t === "feed" ? base : `${base}?tab=${t}`);
 
@@ -19,7 +19,6 @@ export function HomeTabs({
   brands,
   base = "/home",
   brandsLabel = "Brand Collabs",
-  news,
 }: {
   /** Where the tabs live: /home for creators, /brand for brands and agencies. */
   base?: string;
@@ -31,7 +30,6 @@ export function HomeTabs({
   feed: ReactNode;
   collabs: ReactNode;
   brands: ReactNode;
-  news?: ReactNode;
 }) {
   const [tab, setTab] = useState<Tab>(initial);
 
@@ -58,23 +56,16 @@ export function HomeTabs({
           )}
         </button>
         <button type="button" onClick={() => show("brands")} className={cls("brands")}>
-          {news ? "Brands" : brandsLabel}
+          {brandsLabel}
           {brandCount > 0 && (
             <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1.5 text-xs font-bold text-brand tabular-nums">{brandCount}</span>
           )}
         </button>
-        {news && (
-          <button type="button" onClick={() => show("news")} className={cls("news")}>
-            News
-            <span className="h-2 w-2 rounded-full bg-notify" />
-          </button>
-        )}
       </nav>
       </div>
       <div className={tab === "feed" ? "contents" : "hidden"}>{feed}</div>
       <div className={tab === "collabs" ? "contents" : "hidden"}>{collabs}</div>
       <div className={tab === "brands" ? "contents" : "hidden"}>{brands}</div>
-      {news && <div className={tab === "news" ? "contents" : "hidden"}>{news}</div>}
     </>
   );
 }
