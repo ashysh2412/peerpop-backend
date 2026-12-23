@@ -29,7 +29,7 @@ export function PostCollabButton({
   const dialog = useModalDialog();
   const label = children ?? (
     <>
-      <Plus size={18} /> Post a collab
+      <Plus size={18} /> Post a project
     </>
   );
   const open = () => {
@@ -61,7 +61,7 @@ export function PostCollabButton({
           <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-line bg-card px-5 py-4 sm:px-6">
             <div>
               <h2 id="post-collab-title" tabIndex={-1} className="text-lg font-semibold outline-none!">
-                Post a collab
+                Post a project
               </h2>
               <p className="text-sm text-muted">Choose a few options and we&apos;ll find you a collab partner.</p>
             </div>

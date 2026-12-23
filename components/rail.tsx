@@ -69,11 +69,11 @@ export function PeopleRail({
 }
 
 /** A short list of open collabs with a way to post your own. */
-export function CollabsRail({ collabs, title = "New collabs" }: { collabs: Pick<Collab, "id" | "title" | "city_slug" | "roles_needed">[]; title?: string }) {
+export function CollabsRail({ collabs, title = "New projects" }: { collabs: Pick<Collab, "id" | "title" | "city_slug" | "roles_needed">[]; title?: string }) {
   return (
     <RailSection title={title} href="/collabs">
       {collabs.length === 0 ? (
-        <p className="text-sm text-muted">No open collabs right now. Start one and creators nearby will hear about it.</p>
+        <p className="text-sm text-muted">No open projects right now. Start one and creators nearby will hear about it.</p>
       ) : (
         <ul className="flex flex-col gap-1">
           {collabs.map((c) => (
@@ -96,7 +96,7 @@ export function CollabsRail({ collabs, title = "New collabs" }: { collabs: Pick<
         </ul>
       )}
       <Link href="/collabs/new" className="btn-secondary btn-sm">
-        <Plus size={15} /> Post a collab
+        <Plus size={15} /> Post a project
       </Link>
     </RailSection>
   );

@@ -80,7 +80,7 @@ export function QuickLinks() {
     { href: "/messages", icon: MessageCircle, label: "Messages" },
     { href: "/network", icon: Users, label: "My network" },
     { href: "/groups", icon: LayoutGrid, label: "Groups" },
-    { href: "/collabs?mine=1", icon: CollabIcon, label: "My collabs" },
+    { href: "/collabs?mine=1", icon: CollabIcon, label: "My projects" },
   ];
   return (
     <nav aria-label="Shortcuts" className="card flex flex-col p-2">

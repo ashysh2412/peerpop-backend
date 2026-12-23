@@ -68,7 +68,7 @@ export function ViewsGate({ total, missing, done }: { total: number; missing: Ba
           {total > 0 ? `Complete your profile to see who viewed you` : "Complete your profile so creators can find you"}
         </h2>
         <p className="mt-1 text-sm text-ink/80">
-          {missing.length === 1 ? "Just 1 detail left." : `Just ${missing.length} quick details.`} Creators with a complete profile get more views and collabs.
+          {missing.length === 1 ? "Just 1 detail left." : `Just ${missing.length} quick details.`} Creators with a complete profile get more views and opportunities.
         </p>
       </div>
       <form action={action} className="flex flex-col gap-4 px-5 pt-4 pb-5">

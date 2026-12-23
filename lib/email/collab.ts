@@ -25,12 +25,12 @@ export async function emailCollabInterest(postId: string, authorId: string, user
   const found = await lookup(postId, userId, authorId, siteUrl);
   if (!found) return;
   await markSent(admin, authorId, topic);
-  const subject = `${found.name} is interested in your collab "${found.title}"`;
+  const subject = `${found.name} is interested in your project "${found.title}"`;
   const body = simpleEmail({
-    lead: `${found.name} is interested in your collab "${found.title}" on Peerpop.`,
+    lead: `${found.name} is interested in your project "${found.title}" on Peerpop.`,
     note,
     button: { text: "See who's interested", url: `${siteUrl}/collabs/${postId}` },
-    reason: "You're getting this because you posted a collab on Peerpop. We email about this at most once a day.",
+    reason: "You're getting this because you posted a project on Peerpop. We email about this at most once a day.",
     unsubscribe: found.unsubscribe,
   });
   await sendEmail({ to: found.to, subject, ...body });
@@ -42,9 +42,9 @@ export async function emailCollabAccepted(postId: string, authorId: string, user
   if (!found) return;
   const subject = `${found.name} accepted you for "${found.title}"`;
   const body = simpleEmail({
-    lead: `${found.name} accepted you for their collab "${found.title}". Their contact details are now on the collab page.`,
-    button: { text: "Open the collab", url: `${siteUrl}/collabs/${postId}` },
-    reason: "You're getting this because you showed interest in a collab on Peerpop.",
+    lead: `${found.name} accepted you for their project "${found.title}". Their contact details are now on the project page.`,
+    button: { text: "Open the project", url: `${siteUrl}/collabs/${postId}` },
+    reason: "You're getting this because you showed interest in a project on Peerpop.",
     unsubscribe: found.unsubscribe,
   });
   await sendEmail({ to: found.to, subject, ...body });
@@ -79,14 +79,14 @@ export async function emailNewCollab(postId: string, siteUrl: string) {
   const skip = new Set((recent ?? []).map((n) => n.user_id as string));
   const recipients = (matches ?? []).map((m) => m.user_id as string).filter((id) => !skip.has(id));
 
-  const subject = `New collab: ${post.title}`;
+  const subject = `New project: ${post.title}`;
   for (const id of recipients) {
     const recipient = await recipientFor(admin, id, "collabs", siteUrl);
     if (!recipient) continue;
     const body = simpleEmail({
-      lead: `${author} posted a collab on Peerpop that needs your skills: "${post.title}".`,
-      button: { text: "See the collab", url: `${siteUrl}/collabs/${postId}` },
-      reason: "You're getting this because your Peerpop profile lists a skill this collab needs.",
+      lead: `${author} posted a project on Peerpop that needs your skills: "${post.title}".`,
+      button: { text: "See the project", url: `${siteUrl}/collabs/${postId}` },
+      reason: "You're getting this because your Peerpop profile lists a skill this project needs.",
       unsubscribe: recipient.unsubscribe,
     });
     await sendEmail({ to: recipient.to, subject, ...body });
@@ -140,13 +140,13 @@ export async function emailWaitingCollabReminders(now: number) {
     const who = count === 1 ? "1 creator is" : `${count} creators are`;
     const body = simpleEmail({
       lead: many
-        ? `${who} waiting for your answer on your collabs. Accept to start chatting with them.`
+        ? `${who} waiting for your answer on your projects. Accept to start chatting with them.`
         : `${who} waiting for your answer on "${title}". Accept to start chatting with them.`,
       button: { text: "See who's waiting", url: many ? `${SITE_URL}/collabs?mine=1` : `${SITE_URL}/collabs/${postId}` },
-      reason: "You're getting this because you posted a collab on Peerpop. We email about this at most once a day.",
+      reason: "You're getting this because you posted a project on Peerpop. We email about this at most once a day.",
       unsubscribe: recipient.unsubscribe,
     });
-    await sendEmail({ to: recipient.to, subject: `${who} waiting on your collab`, ...body });
+    await sendEmail({ to: recipient.to, subject: `${who} waiting on your project`, ...body });
     await markSent(admin, authorId, "collab_waiting");
     sent++;
   }

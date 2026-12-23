@@ -42,7 +42,7 @@ async function Chat({ params }: Pick<PageProps<"/brand/chat/[handle]">, "params"
       }}
       initial={thread}
       back="/brand"
-      starters={[`Hi ${first}! Thanks for your interest in our brand collab.`, "Can you share your rates?", "Are you free to shoot this week?"]}
+      starters={[`Hi ${first}! Thanks for your interest in our brand deal.`, "Can you share your rates?", "Are you free to shoot this week?"]}
     />
   );
 }

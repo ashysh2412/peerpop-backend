@@ -73,7 +73,7 @@ async function AccountNav() {
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#22c55e] opacity-75" />
             <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#22c55e] ring-1 ring-ink/30" />
           </span>
-          Live Collabs
+          Live Projects
         </Link>
         <Link href="/login" className="btn-sm btn hidden text-ink hover:bg-black/10 sm:inline-flex">
           Sign in
@@ -158,8 +158,8 @@ function OrganisationNav({ name, logo, handle, unread }: { name: string; logo: s
       <Link href="/creators" className={item} aria-label="Find creators">
         <Search size={17} /> <span className="hidden md:inline">Find creators</span>
       </Link>
-      <Link href="/collabs" className={item} aria-label="Collabs">
-        <Handshake size={17} /> <span className="hidden md:inline">Collabs</span>
+      <Link href="/collabs" className={item} aria-label="Creative Projects">
+        <Handshake size={17} /> <span className="hidden md:inline">Creative Projects</span>
       </Link>
       <Link href={handle ? `/b/${handle}` : "/brand/profile"} className="flex items-center gap-2 rounded-full p-1 text-sm font-semibold text-ink hover:bg-black/10 xl:pl-2" aria-label="Your page">
         <span className="hidden max-w-[140px] truncate xl:inline">{name}</span>
@@ -200,7 +200,7 @@ function SignedIn({
 }) {
   return (
     <>
-      {/* Home, Discover, My Network, Groups, Opportunities (creator collabs + brand collabs). */}
+      {/* Home, Discover, My Network, Groups, Opportunities (creator projects + brand deals). */}
       <nav data-member-nav className="hidden items-center gap-1 md:flex">
         <NavLink href="/home">
           <House size={17} /> <span className="sr-only lg:not-sr-only">Home</span>
@@ -341,13 +341,13 @@ function SignedIn({
             icon={
               <>
                 <BriefcaseBusiness size={22} />
-                {/* Someone waiting on my collab beats the open count. */}
+                {/* Someone waiting on my project beats the open count. */}
                 {imIn > 0 ? (
                   <Badge count={imIn} on="card" />
                 ) : (
                   <CountBadge
                     count={openCollabs}
-                    label={`${openCollabs} open collabs`}
+                    label={`${openCollabs} open projects`}
                     tone="dark"
                     className="absolute -top-1 -right-1 ring-2 ring-card"
                   />

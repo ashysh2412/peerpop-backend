@@ -76,7 +76,7 @@ async function BrandHome({ searchParams }: Pick<PageProps<"/brand">, "searchPara
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted">Creators who tap &quot;I&apos;m in&quot; show up here. Open one to see them and chat.</p>
           <Link href="/brand/new" className="btn-secondary btn-sm">
-            <Plus size={15} /> New brand collab
+            <Plus size={15} /> New brand deal
           </Link>
         </div>
       )}
@@ -102,7 +102,7 @@ async function BrandHome({ searchParams }: Pick<PageProps<"/brand">, "searchPara
             ))}
           </ol>
           <Link href="/brand/new" className="btn-dark btn-lg self-start">
-            <Plus size={18} /> Post a brand collab
+            <Plus size={18} /> Post a brand deal
           </Link>
         </section>
       ) : (
@@ -183,7 +183,7 @@ async function BrandHome({ searchParams }: Pick<PageProps<"/brand">, "searchPara
             initial={initial}
             collabCount={openTotal}
             brandCount={interested}
-            brandsLabel="My brand collabs"
+            brandsLabel="My brand deals"
             feed={feed}
             collabs={<HomeCollabs collabs={open} me={user.id} city={org.city_slug} canPost={false} />}
             brands={own}
@@ -197,7 +197,7 @@ async function BrandHome({ searchParams }: Pick<PageProps<"/brand">, "searchPara
             <p className="text-base font-semibold">Need creators for a campaign?</p>
             <p className="text-sm text-white/75">Post what you need. Creators who fit tap &quot;I&apos;m in&quot; and you chat here on Peerpop.</p>
             <Link href="/brand/new" className="btn-primary btn-sm self-start">
-              <Plus size={15} /> Post a brand collab
+              <Plus size={15} /> Post a brand deal
             </Link>
           </section>
           <PeopleRail people={people} title="New on Peerpop" viewOnly href="/creators?sort=newest" />

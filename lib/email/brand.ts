@@ -35,11 +35,11 @@ export async function emailBrandInterest(collabId: string, creatorId: string, si
   ]);
   if (!creator || !to) return;
   const body = simpleEmail({
-    lead: `${creator.display_name} is interested in your brand collab "${collab.requirement}" on Peerpop.`,
+    lead: `${creator.display_name} is interested in your brand deal "${collab.requirement}" on Peerpop.`,
     button: { text: "See interested creators", url: `${siteUrl}/brand/collabs/${collabId}` },
-    reason: "You're getting this because you posted a brand collab on Peerpop. We email about this at most once a day.",
+    reason: "You're getting this because you posted a brand deal on Peerpop. We email about this at most once a day.",
   });
-  await sendEmail({ to, subject: `${creator.display_name} is interested in your brand collab`, ...body });
+  await sendEmail({ to, subject: `${creator.display_name} is interested in your brand deal`, ...body });
 }
 
 /**
@@ -60,9 +60,9 @@ export async function emailBrandMessage(orgId: string, creatorId: string, sender
     if (!org || !recipient) return;
     await markSent(admin, creatorId, topic);
     const body = simpleEmail({
-      lead: `${org.org_name} sent you a message on Peerpop about their brand collab.`,
+      lead: `${org.org_name} sent you a message on Peerpop about their brand deal.`,
       button: { text: "Read and reply", url: `${siteUrl}/messages/brand/${orgId}` },
-      reason: "You're getting this because you said \"I'm in\" to a brand collab on Peerpop.",
+      reason: "You're getting this because you said \"I'm in\" to a brand deal on Peerpop.",
       unsubscribe: recipient.unsubscribe,
     });
     await sendEmail({ to: recipient.to, subject: `${org.org_name} messaged you on Peerpop`, ...body });

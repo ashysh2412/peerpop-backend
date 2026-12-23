@@ -54,7 +54,7 @@ async function BrandPublic({ params }: Pick<PageProps<"/b/[handle]">, "params">)
                 <Pencil size={15} /> Edit profile
               </Link>
               <Link href="/brand/new" className="btn-dark btn-sm">
-                <Plus size={15} /> Post a brand collab
+                <Plus size={15} /> Post a brand deal
               </Link>
             </>
           ) : undefined
@@ -62,7 +62,7 @@ async function BrandPublic({ params }: Pick<PageProps<"/b/[handle]">, "params">)
       />
       {isMe && (
         <p className="rounded-2xl bg-brand-soft px-4 py-3 text-sm text-brand-ink">
-          This is how creators see your page. They can tap through to it from your brand collabs.
+          This is how creators see your page. They can tap through to it from your brand deals.
         </p>
       )}
       {isCreator ? (
@@ -71,8 +71,8 @@ async function BrandPublic({ params }: Pick<PageProps<"/b/[handle]">, "params">)
         ) : (
           <div className="empty">
             <BriefcaseBusiness size={22} className="text-muted" />
-            <p className="font-semibold text-ink">No open brand collabs right now</p>
-            <p className="text-sm">When this {kind} posts one, it shows up here and in your Brand Collabs tab.</p>
+            <p className="font-semibold text-ink">No open brand deals right now</p>
+            <p className="text-sm">When this {kind} posts one, it shows up here and in your Brand Deals tab.</p>
           </div>
         )
       ) : (

@@ -107,7 +107,7 @@ export function WaitingStrip({ requests, interests }: { requests: Requests; inte
   const total = requests.total + interests.total;
   const first = people[0].person.display_name.split(" ")[0];
   const href = interests.total > requests.total ? "/collabs?mine=1" : "/network?tab=received";
-  const what = requests.total && interests.total ? "waiting for your reply" : requests.total ? (total === 1 ? "wants to connect" : "want to connect") : total === 1 ? "is in on your collab" : "are in on your collab";
+  const what = requests.total && interests.total ? "waiting for your reply" : requests.total ? (total === 1 ? "wants to connect" : "want to connect") : total === 1 ? "is in on your project" : "are in on your project";
   return (
     <Link href={href} className="flex items-center gap-3 rounded-2xl border-2 border-brand bg-card px-3 py-2.5 shadow-sm transition hover:bg-sunken">
       <span className="flex shrink-0 -space-x-2" aria-hidden>

@@ -75,7 +75,7 @@ export function BrandSummary({
           </div>
           <dl className="grid grid-cols-2 border-t border-line">
             <Link href="/brand?tab=brands" className="flex flex-col-reverse py-3 transition-colors hover:bg-sunken">
-              <dt className="text-xs text-muted">Brand collabs</dt>
+              <dt className="text-xs text-muted">Brand deals</dt>
               <dd className="text-lg font-semibold tabular-nums">{collabs}</dd>
             </Link>
             <Link href="/brand#chats" className="flex flex-col-reverse border-l border-line py-3 transition-colors hover:bg-sunken">
@@ -96,7 +96,7 @@ export function BrandSummary({
         </section>
         <nav className="card flex flex-col p-2 text-sm">
           {[
-            ["/brand?tab=brands", BriefcaseBusiness, "My brand collabs"],
+            ["/brand?tab=brands", BriefcaseBusiness, "My brand deals"],
             ["/creators", Search, "Find creators"],
             ["/brand#chats", MessageCircle, "Chats with creators"],
           ].map(([href, Icon, label]) => {

@@ -33,7 +33,7 @@ async function siteUrl() {
 /** Brand/agency: post a brand collab, then open it ("Brand collab posted"). */
 export async function postBrandCollab(_prev: FormState, form: FormData): Promise<FormState> {
   const { supabase, user } = await requireUser("/brand/new");
-  if (!(await getOwnOrganisation(supabase, user.id))) return { message: "Only brand and agency accounts can post brand collabs." };
+  if (!(await getOwnOrganisation(supabase, user.id))) return { message: "Only brand and agency accounts can post brand deals." };
   const checked = validateBrandCollab({ requirement: form.get("requirement"), city: form.get("city"), niche: form.get("niche"), followers: form.get("followers") });
   if (!checked.ok) return { errors: checked.errors, message: "Please fix the highlighted fields." };
   const { count } = await supabase
@@ -42,7 +42,7 @@ export async function postBrandCollab(_prev: FormState, form: FormData): Promise
     .eq("org_id", user.id)
     .eq("status", "open")
     .gt("closes_at", new Date().toISOString());
-  if ((count ?? 0) >= MAX_OPEN) return { message: `You can have up to ${MAX_OPEN} open brand collabs. Close one first.` };
+  if ((count ?? 0) >= MAX_OPEN) return { message: `You can have up to ${MAX_OPEN} open brand deals. Close one first.` };
   const { data, error } = await supabase.from("brand_collabs").insert({ org_id: user.id, ...checked.value }).select("id").single();
   if (error || !data) {
     console.error("brand collab", error);
@@ -68,7 +68,7 @@ export async function brandImIn(_prev: FormState, form: FormData): Promise<FormS
   const { supabase, user } = await requireUser("/home?tab=brands");
   const collabId = str(form, "collab_id");
   if (!UUID.test(collabId)) return { message: TRY_AGAIN };
-  if (await getOwnOrganisation(supabase, user.id)) return { message: "Brand accounts can't apply to brand collabs." };
+  if (await getOwnOrganisation(supabase, user.id)) return { message: "Brand accounts can't apply to brand deals." };
   const gaps = await getCollabGaps(supabase, user.id);
   if (gaps.length) {
     const bits = readProfileBits(form, gaps);
@@ -79,7 +79,7 @@ export async function brandImIn(_prev: FormState, form: FormData): Promise<FormS
   const { error } = await supabase.from("brand_collab_interests").insert({ collab_id: collabId, creator_id: user.id });
   if (error && error.code !== "23505") {
     console.error("brand im in", error);
-    return { message: "This brand collab may have closed. Please refresh." };
+    return { message: "This brand deal may have closed. Please refresh." };
   }
   if (!error) {
     const url = await siteUrl();

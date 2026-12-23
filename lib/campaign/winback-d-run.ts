@@ -114,7 +114,7 @@ export async function sendWinbackRun(now: number, { limit = WINBACK_DAILY, sched
   if (!WINBACK_ON) return { sent: 0, note: "off" };
   if (!resendKey()) return { sent: 0, note: "no email key" };
   const db = createAdminClient();
-  if ((await openCollabCount(db, now)) < WINBACK_MIN_OPEN_COLLABS) return { sent: 0, note: "too few open collabs" };
+  if ((await openCollabCount(db, now)) < WINBACK_MIN_OPEN_COLLABS) return { sent: 0, note: "too few open projects" };
 
   const { eligible, recent } = await winbackAudience(db, now);
   const pick = eligible.filter((c) => !recent.has(c.user_id)).slice(0, limit);

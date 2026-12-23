@@ -33,7 +33,7 @@ export function CollabCall({ collab, mine = false, fits = false, viewOnly = fals
           </p>
         </div>
         <span className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-brand-ink">
-          <CollabIcon size={14} /> {mine ? "Your collab" : "Collab"}
+          <CollabIcon size={14} /> {mine ? "Your project" : "Project"}
         </span>
       </div>
       {collab.collab_type && (

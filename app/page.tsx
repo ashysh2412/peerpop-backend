@@ -59,7 +59,7 @@ const STEPS = [
   },
   { title: "Show your work", text: "Pin your best videos and photos, and verify your YouTube channel for real numbers.", bg: "bg-pop-sky", tilt: "rotate-1" },
   { title: "Find your people", text: "Search creators near you and send a connect request with a short note.", bg: "bg-pop-mint", tilt: "-rotate-1" },
-  { title: "Start a collab", text: "Post what you're planning and who you need, or raise your hand on someone else's.", bg: "bg-pop-pink", tilt: "rotate-2" },
+  { title: "Start a project", text: "Post what you're planning and who you need, or raise your hand on someone else's.", bg: "bg-pop-pink", tilt: "rotate-2" },
 ];
 
 const FAQ = [
@@ -67,7 +67,7 @@ const FAQ = [
     q: "Who can join Peerpop?",
     a: "Any creator in India: YouTubers, Instagram creators, anchors, editors, scriptwriters, videographers, photographers and voiceover artists. You can join from any of 181 cities.",
   },
-  { q: "Is it free?", a: "Yes. Creating a profile, searching, connecting and posting collabs are all free." },
+  { q: "Is it free?", a: "Yes. Creating a profile, searching, connecting and posting projects are all free." },
   {
     q: "How are YouTube stats verified?",
     a: "You add a short code to your channel description, and we confirm you own the channel. After that, subscribers and average views come straight from YouTube and refresh every day.",
@@ -81,7 +81,7 @@ const FAQ = [
     a: "Only creators you've connected with. Your contact details stay hidden until both of you accept the connection.",
   },
   {
-    q: "How do collabs work?",
+    q: "How do projects work?",
     a: "Post an idea, like a Marathi anchor for a food series. Creators with that skill or in your city get an alert, raise a hand, and you pick who to work with.",
   },
 ];
@@ -241,7 +241,7 @@ function CollabMock() {
           <Bell size={16} />
         </span>
         <p className="text-sm">
-          <b>New collab in Pune</b> needs an anchor, like you.
+          <b>New project in Pune</b> needs an anchor, like you.
         </p>
       </div>
     </div>
@@ -326,7 +326,7 @@ export default function LandingPage() {
               Where creators find their{" "}
               <span className="relative inline-block">
                 <span className="animate-shimmer bg-[linear-gradient(90deg,var(--grad-1),var(--grad-2),var(--grad-3),var(--grad-2),var(--grad-1))] bg-[length:200%_auto] bg-clip-text text-transparent">
-                  next collab
+                  next project
                 </span>
                 <Squiggle className="absolute -bottom-3 left-0 h-4 w-full text-pop-yellow" />
                 <Star className="absolute -top-4 -right-7 h-8 w-8 animate-spin-slow text-pop-pink" />
@@ -434,7 +434,7 @@ export default function LandingPage() {
           eyebrow="collabs"
           title="Post an idea, get hands raised"
           text="Say what you're shooting and who you need. Creators with that skill or in your city get an alert and can say they're in with one tap."
-          points={["Alerts go to creators who fit", "Pick from the people who raise a hand", "Collabs that fit you show first on Home"]}
+          points={["Alerts go to creators who fit", "Pick from the people who raise a hand", "Projects that fit you show first on Home"]}
           note="3 hands up!"
           visual={<CollabMock />}
         />
@@ -453,7 +453,7 @@ export default function LandingPage() {
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-14 px-4 py-24">
           <div className="mx-auto flex max-w-2xl flex-col items-center gap-3 text-center">
             <Eyebrow>how it works</Eyebrow>
-            <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">From sign-up to your first collab</h2>
+            <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">From sign-up to your first project</h2>
           </div>
           <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((s, i) => (
@@ -509,7 +509,7 @@ export default function LandingPage() {
           <Star className="absolute top-8 right-10 h-10 w-10 animate-spin-slow text-pop-yellow" aria-hidden />
           <Heart className="absolute top-24 right-36 hidden h-8 w-8 animate-wiggle text-pop-pink sm:block" aria-hidden />
           <div className="relative flex max-w-2xl flex-col gap-5">
-            <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">Your next collab is one connection away.</h2>
+            <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">Your next project is one connection away.</h2>
             <p className="text-lg text-white/85">Set up your profile in two minutes. Free, with Google or email.</p>
             <div className="flex flex-wrap gap-3">
               <Link href="/login" className="btn btn-lg border-2 border-ink bg-white text-ink shadow-[3px_3px_0_var(--ink)] transition hover:-rotate-2">

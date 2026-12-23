@@ -33,7 +33,7 @@ function Post() {
   const { pending } = useFormStatus();
   return (
     <button type="submit" disabled={pending} className="btn-dark btn-lg w-full">
-      {pending ? "Posting…" : "Post brand collab"}
+      {pending ? "Posting…" : "Post brand deal"}
     </button>
   );
 }
@@ -65,7 +65,7 @@ export function BrandCollabForm() {
       <Select name="followers" label="Followers" options={BRAND_FOLLOWERS.filter(([v]) => v !== "any")} any="Any size" error={e.followers} />
       <div className="flex flex-col gap-2">
         <Post />
-        <p className="text-center text-xs text-muted">Your brand collab stays open for 14 days.</p>
+        <p className="text-center text-xs text-muted">Your brand deal stays open for 14 days.</p>
         {state.message && !state.ok && <p className="text-center text-sm font-medium text-danger">{state.message}</p>}
       </div>
     </form>

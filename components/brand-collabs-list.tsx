@@ -45,7 +45,7 @@ export function BrandCollabsList({
           <span className="mb-1 flex h-12 w-12 items-center justify-center rounded-full bg-brand text-ink" aria-hidden>
             <BriefcaseBusiness size={22} />
           </span>
-          <p className="text-base font-semibold">No brand collabs open right now</p>
+          <p className="text-base font-semibold">No brand deals open right now</p>
           <p className="text-sm text-white/75">New ones from brands will show up here.</p>
         </div>
       ) : (

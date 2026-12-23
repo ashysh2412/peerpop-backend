@@ -64,7 +64,7 @@ export function validateStructuredCollab(form: FormData): Result {
   const city = str(form, "city_slug");
   const idea = str(form, "description").replace(/\s+/g, " ");
 
-  if (!type) errors.collab_type = "Select a collab type.";
+  if (!type) errors.collab_type = "Select a project type.";
   if (type !== "helper" && niches.length === 0) errors.niches = "Select a niche.";
   if (niches.length > MAX_PARTNER_NICHES) errors.niches = `Select up to ${MAX_PARTNER_NICHES} niches.`;
   if (type === "helper" && roles.length === 0) errors.roles_needed = "Select who you need.";

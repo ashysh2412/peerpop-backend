@@ -189,7 +189,7 @@ export function ContactsSection({ contacts }: { contacts: Contacts }) {
     <Card
       id="contact"
       title="Contact details"
-      description="Private. Only shown to creators after you accept their connection or collab request."
+      description="Private. Only shown to creators after you accept their connection or project request."
     >
       <form action={action} className="flex flex-col gap-5">
         <Field label="Email" name="contact_email" error={state.errors?.contact_email}>

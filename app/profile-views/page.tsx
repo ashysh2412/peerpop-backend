@@ -100,9 +100,9 @@ async function Views() {
         <div className="empty">
           <EmptyIcon icon={Eye} />
           <p className="font-semibold text-ink">No views yet</p>
-          <p className="max-w-sm text-sm">Post a collab or connect with a few creators. More people will visit your profile.</p>
+          <p className="max-w-sm text-sm">Post a project or connect with a few creators. More people will visit your profile.</p>
           <Link href="/collabs" className="btn-dark btn-sm mt-1">
-            See open collabs
+            See open projects
           </Link>
         </div>
       ) : (

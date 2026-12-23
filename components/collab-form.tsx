@@ -13,7 +13,7 @@ function PostButton() {
   const { pending } = useFormStatus();
   return (
     <button type="submit" disabled={pending} className="btn-dark h-12 w-full text-base">
-      {pending ? "Posting…" : "Post collab"}
+      {pending ? "Posting…" : "Post project"}
     </button>
   );
 }
@@ -22,7 +22,7 @@ function PopupButton() {
   const { pending } = useFormStatus();
   return (
     <button type="submit" data-popup disabled={pending} className="btn-dark h-12 w-full text-base">
-      {pending ? "Posting…" : "Save and post collab"}
+      {pending ? "Posting…" : "Save and post project"}
     </button>
   );
 }
@@ -125,7 +125,7 @@ function TickForm({ missing }: { missing: readonly string[] }) {
       <input type="hidden" name="where" value={!where ? "" : where === "online" ? "online" : "city"} />
       {where && where !== "online" && <input type="hidden" name="city_slug" value={where} />}
 
-      <Select label="Collab type" name="collab_type" value={type} onChange={setType} options={TYPE_OPTIONS} error={e.collab_type} />
+      <Select label="Project type" name="collab_type" value={type} onChange={setType} options={TYPE_OPTIONS} error={e.collab_type} />
       {helper && <Select label="Who do you need?" name="roles_needed" value={role} onChange={setRole} options={ROLE_OPTIONS} error={e.roles_needed} />}
       <Select label={helper ? "City" : "Partner's city"} name="where_pick" value={where} onChange={setWhere} options={WHERE_OPTIONS} error={e.city_slug} />
       <Select label={helper ? "Your niche" : "Partner's niche"} name="niches" value={niche} onChange={setNiche} options={NICHES} error={e.niches} />
@@ -150,7 +150,7 @@ function TickForm({ missing }: { missing: readonly string[] }) {
 
       {ct && (
         <div className="flex flex-col gap-2">
-          <p className="text-sm font-semibold text-muted">Preview of your collab</p>
+          <p className="text-sm font-semibold text-muted">Preview of your project</p>
           <div className="flex flex-col gap-2.5 rounded-2xl border border-dashed border-[#cfcbc3] bg-card p-4">
             <CollabTypeTag type={ct} />
             <p className="text-base leading-snug font-semibold">{collabTitle(ct, niches, finalRoles)}</p>
@@ -190,7 +190,7 @@ function TickForm({ missing }: { missing: readonly string[] }) {
               <p id="profile-first-title" className="text-lg font-semibold">
                 Complete your profile first
               </p>
-              <p className="text-sm text-muted">Add these details and your collab will be posted right away.</p>
+              <p className="text-sm text-muted">Add these details and your project will be posted right away.</p>
             </div>
             {missing.includes("City") && (
               <Select label="Your city" name="p_city" value={pCity} onChange={setPCity} options={CITIES} error={e.p_city} />
