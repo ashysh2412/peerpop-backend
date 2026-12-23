@@ -25,7 +25,7 @@ export function CollabTypeTag({ type, className = "" }: { type: Collab["collab_t
 /** The same rows on every structured project: compensation, platform, partner (or who's needed), where, when. */
 export function collabFacts(c: Structured): [string, string][] {
   // Never guessed: older projects show "Compensation not specified".
-  const facts: [string, string][] = [["Compensation", payLabel(c)]];
+  const facts: [string, string][] = [["Compensation", payLabel(c, "Not specified")]];
   if (c.platform) facts.push(["Platform", labelFor(PLATFORMS, c.platform)]);
   if (c.collab_type === "helper") facts.push(["Needs", c.roles_needed.map((r) => labelFor(SKILLS, r)).join(", ")]);
   else if (c.partner_size) facts.push(["Followers", labelFor(PARTNER_SIZES, c.partner_size)]);

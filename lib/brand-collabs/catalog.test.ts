@@ -29,7 +29,7 @@ describe("post a brand collab form", () => {
   });
   it("shows Compensation, City, Niche and Followers, without guessing pay on old deals", () => {
     expect(brandCollabFacts({ city_slug: null, niche: "tech", followers: "any" })).toEqual([
-      ["Compensation", "Compensation not specified"],
+      ["Compensation", "Not specified"],
       ["City", "Anywhere in India"],
       ["Niche", "Tech"],
       ["Followers", "Any size"],

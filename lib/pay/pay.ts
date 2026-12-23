@@ -36,9 +36,9 @@ export function validatePay(raw: { type?: unknown; amount?: unknown }, required:
 }
 
 /** "Paid · ₹5,000–10,000", "Barter", or "Compensation not specified" for old listings. Never guesses. */
-export function payLabel(p: Partial<Pay> | null | undefined): string {
+export function payLabel(p: Partial<Pay> | null | undefined, missing: string = NOT_SPECIFIED): string {
   const t = p?.pay_type ? PAY_TYPES.find(([v]) => v === p.pay_type)?.[1] : null;
-  if (!t) return NOT_SPECIFIED;
+  if (!t) return missing;
   return p?.pay_amount ? `${t} · ${p.pay_amount}` : t;
 }
 

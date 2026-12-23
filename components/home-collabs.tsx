@@ -153,7 +153,7 @@ export function HomeCollabs({
             Clear all
           </button>
           <button type="button" onClick={() => dialog.current?.close()} className="btn-primary">
-            {shown.length === 0 ? "No matches" : `Show ${shown.length} ${shown.length === 1 ? "collab" : "collabs"}`}
+            {shown.length === 0 ? "No matches" : `Show ${shown.length} ${shown.length === 1 ? "project" : "projects"}`}
           </button>
         </div>
       </dialog>

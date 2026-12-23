@@ -48,7 +48,16 @@ export function InterestFields({ profile, errors }: { profile?: Partial<Profile>
       <ChipPicker label="Skills you offer" name="skills" options={SKILLS} selected={profile?.skills ?? []} />
       <ChipPicker label="Languages" name="languages" options={LANGUAGES} selected={profile?.languages ?? []} />
       <input type="hidden" name="availability_shown" value="1" />
-      <ChipPicker label="I'm open to (pick any)" name="availability" options={AVAILABILITY} selected={profile?.availability ?? []} />
+      {/* Only what the creator ticks shows on their profile and card (at most two on cards). */}
+      <fieldset className="flex flex-col gap-2.5">
+        <legend className="mb-2 text-[15px] font-semibold text-ink">I&apos;m open to (pick any)</legend>
+        {AVAILABILITY.map(([v, label]) => (
+          <label key={v} className="flex items-center gap-3">
+            <input type="checkbox" name="availability" value={v} defaultChecked={profile?.availability?.includes(v) ?? false} className="h-5 w-5 accent-[var(--brand)]" />
+            <span>{label}</span>
+          </label>
+        ))}
+      </fieldset>
     </>
   );
 }

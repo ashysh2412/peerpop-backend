@@ -41,7 +41,7 @@ export function validateBrandCollab(raw: { requirement?: unknown; city?: unknown
 /** The rows under a brand deal: Compensation, City, Niche, Followers. */
 export function brandCollabFacts(c: { city_slug: string | null; niche: string | null; followers: string } & Partial<Pay>): [string, string][] {
   return [
-    ["Compensation", payLabel(c)],
+    ["Compensation", payLabel(c, "Not specified")],
     ["City", c.city_slug ? labelFor(CITIES, c.city_slug) : "Anywhere in India"],
     ["Niche", c.niche ? labelFor(NICHES, c.niche) : "Any niche"],
     ["Followers", labelFor(BRAND_FOLLOWERS, c.followers)],

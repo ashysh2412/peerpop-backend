@@ -79,7 +79,7 @@ async function BrandPublic({ params }: Pick<PageProps<"/b/[handle]">, "params">)
         <div className="card flex items-center gap-3 p-5 text-sm">
           <BriefcaseBusiness size={18} className="shrink-0 text-muted" />
           <span>
-            {brand.open_collabs} open brand {brand.open_collabs === 1 ? "collab" : "collabs"}
+            {brand.open_collabs} open brand {brand.open_collabs === 1 ? "project" : "projects"}
             {isMe && (
               <>
                 {" · "}
