@@ -43,6 +43,10 @@ async function AdminNews() {
   const drafts = items.filter((i) => i.status === "draft");
   const live = items.filter((i) => i.status === "published" && isCurrent(i, now, 14));
   const older = items.filter((i) => i.status !== "draft" && !live.includes(i)).slice(0, 40);
+  // The daily helper runs every morning (7:34 AM). If nothing came for over a day, say so loudly.
+  const lastDaily = items.filter((i) => i.added_by === "daily").map((i) => Date.parse(i.created_at ?? "")).filter(Number.isFinite).sort((a, b) => b - a)[0];
+  const quiet = !lastDaily || now - lastDaily > 30 * 3_600_000;
+  const lastLabel = lastDaily ? new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }).format(lastDaily) : null;
 
   return (
     <>
@@ -63,6 +67,10 @@ async function AdminNews() {
         <p className="card border-brand bg-brand-soft p-4 text-sm">Run SQL 40 in Supabase first, then refresh this page.</p>
       ) : (
         <>
+          <p className={`rounded-2xl px-4 py-3 text-sm ${quiet ? "bg-danger-soft font-semibold text-danger" : "bg-sunken"}`}>
+            {lastLabel ? `Last new draft from the daily helper: ${lastLabel}.` : "The daily helper hasn't added anything yet."}
+            {quiet && " Nothing new for over a day. Tell Claude in the Creator News thread so it can check the daily run."}
+          </p>
           <section className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-3">
               <h2 className="text-lg font-semibold">Waiting for you ({drafts.length})</h2>
