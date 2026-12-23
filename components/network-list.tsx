@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, MessageCircle, MoreHorizontal, Search, UserMinus, UserPlus, UserRound, Users, X } from "lucide-react";
+import { Check, MessageCircle, MoreHorizontal, Search, UserMinus, UserPlus, UserRound, Users, X, LayoutGrid } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { acceptConnection, declineConnection, removeConnection } from "@/app/network/actions";
@@ -80,9 +80,15 @@ export function NetworkList({
               )}
             </p>
           </div>
-          <Link href="/creators" className="btn-secondary btn-sm">
-            <UserPlus size={15} /> Find creators
-          </Link>
+          <div className="flex gap-2">
+            {/* Groups live here on phones (the bottom bar has Home, Discover, Network, Opportunities, Profile). */}
+            <Link href="/groups" className="btn-secondary btn-sm">
+              <LayoutGrid size={15} /> Groups
+            </Link>
+            <Link href="/creators" className="btn-secondary btn-sm">
+              <UserPlus size={15} /> Find creators
+            </Link>
+          </div>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <nav className="flex shrink-0 gap-1.5 overflow-x-auto [scrollbar-width:none]" aria-label="Show">

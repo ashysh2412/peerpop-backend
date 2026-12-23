@@ -58,7 +58,6 @@ export function PostCard({
               {post.author_name}
             </Link>
             {post.is_connection && <span className="chip py-0.5 text-xs">Connection</span>}
-            {(post as { post_type?: string }).post_type && <span className="rounded-full bg-brand px-2 py-0.5 text-xs font-semibold text-ink">{(post as { post_type?: string }).post_type}</span>}
           </p>
           <p className="truncate text-xs text-muted">
             {city && `${city} · `}

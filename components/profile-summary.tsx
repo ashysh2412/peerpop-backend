@@ -17,8 +17,9 @@ export function ProfileSummary({
   stats,
   tip,
 }: {
-  /** MOCKUP ONLY: replaces the stats rows. */
+  /** Home: the four numbers (Connections, Profile views, Portfolio items, Posts) instead of the two rows. */
   stats?: React.ReactNode;
+  /** Home: one profile tip, only while something is missing. */
   tip?: React.ReactNode;
   /** "Who viewed your profile" numbers; the row is left out where a page doesn't pass them. */
   views?: { total: number; fresh: number };
@@ -50,7 +51,8 @@ export function ProfileSummary({
           </div>
           {stats}
           {tip}
-          {!stats && (<>
+          {!stats && (
+            <>
           <dl className="grid grid-cols-2 border-t border-line">
             <Link href="/network" className="flex flex-col-reverse py-3 transition-colors hover:bg-sunken">
               <dt className="text-xs text-muted">Connections</dt>
@@ -69,7 +71,8 @@ export function ProfileSummary({
               <span className="font-semibold tabular-nums">{views.total}</span>
             </Link>
           )}
-          </>)}
+            </>
+          )}
           <div className="border-t border-line p-3">
             <Link href="/settings/profile" className="btn-secondary btn-sm w-full">
               <Pencil size={14} /> Edit profile

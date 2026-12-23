@@ -12,19 +12,21 @@ import { searchByName, searchForGuests, websitePicks } from "@/lib/search/by-nam
 import { createClient } from "@/lib/supabase/server";
 import { getOwnOrganisation } from "@/lib/org/data";
 import { getSessionUser } from "@/lib/supabase/session";
+import { JustJoinedCards } from "@/components/people-you-should-know";
+import { getRecentFilledJoins } from "@/lib/people/data";
 import { CreatorsSkeleton } from "@/components/skeleton";
 
 /** Signed-out visitors see the best first look: up to 48 creators with a photo, biggest audience first. */
 const GUEST_LIMIT = 48;
 const ACTIVE_TAB = "tab bg-brand font-semibold text-ink hover:text-ink";
 
-export const metadata: Metadata = { title: "Find creators · Peerpop" };
+export const metadata: Metadata = { title: "Discover creators · Peerpop" };
 
 export default function CreatorsPage({ searchParams }: PageProps<"/creators">) {
   return (
     <main className="page flex flex-col gap-6">
       <div>
-        <h1 className="page-title">Find creators</h1>
+        <h1 className="page-title">Discover creators</h1>
         <p className="mt-1 text-muted">Search by name, or pick a city and niche.</p>
       </div>
       <Suspense fallback={<CreatorsSkeleton />}>
@@ -60,8 +62,15 @@ async function Search({ searchParams }: Pick<PageProps<"/creators">, "searchPara
   const shown = user ? rows : guestView(rows, official);
   const pages = user ? Math.ceil(total / PAGE_SIZE) : 1;
 
+  // Just joined lives here now (moved from Home, 23 Dec): newest members who filled in their city and what they do.
+  const joiners = user && !isBrand && isPlain(filters) ? await getRecentFilledJoins(supabase, user.id) : [];
   return (
     <div className="flex flex-col gap-5">
+      {joiners.length > 0 && (
+        <section className="card overflow-hidden">
+          <JustJoinedCards people={joiners} />
+        </section>
+      )}
       <CreatorNameSearch q={filters.q} />
       {isBrand && !filters.q && (
         <nav className="tabs self-start border border-line bg-card!" aria-label="Sort creators">

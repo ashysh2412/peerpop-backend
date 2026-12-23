@@ -14,7 +14,6 @@ import {
   User,
   Users,
 } from "lucide-react";
-import { CollabIcon } from "./brand-icons";
 import Link from "next/link";
 import { Suspense } from "react";
 import { looksLikeAdmin } from "@/lib/admin/access";
@@ -28,22 +27,21 @@ import { PROFILE_VIEWS_VISIBLE } from "@/lib/profile/visits";
 import { createClient } from "@/lib/supabase/server";
 import { Avatar } from "./avatar";
 import { CountBadge } from "./count-badge";
-import { CreateMenu } from "./create-menu";
 import { Dropdown } from "./dropdown";
 import { Logo } from "./logo";
 import { NavLink } from "./nav-link";
 import { getSessionUser } from "@/lib/supabase/session";
-import { isV2 } from "@/lib/mock";
-import { Briefcase } from "lucide-react";
 
-function Badge({ count }: { count: number }) {
-  return <CountBadge count={count} className="absolute -top-1 -right-1 ring-2 ring-brand" />;
+function Badge({ count, on = "brand" }: { count: number; on?: "brand" | "card" }) {
+  return <CountBadge count={count} className={`absolute -top-1 -right-1 ring-2 ${on === "card" ? "ring-card" : "ring-brand"}`} />;
 }
 
 // The blur lives on a pseudo-element: a blurred parent would pin the phone tab bar to the header.
+// Signed-in creators get a clean white header (yellow only marks where you are and main actions);
+// signed-out visitors and brand logins keep the yellow one.
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-black/5 before:absolute before:inset-0 before:-z-10 before:bg-brand">
+    <header className="sticky top-0 z-40 border-b border-black/5 before:absolute before:inset-0 before:-z-10 before:bg-brand has-[[data-member-nav]]:border-line has-[[data-member-nav]]:before:bg-card">
       <div className="mx-auto flex h-16 w-full max-w-[1240px] items-center gap-2 px-4 lg:px-6">
         <div className="mr-auto">
           <Logo />
@@ -135,10 +133,8 @@ async function AccountNav() {
     }
   }
 
-  const v2 = await isV2();
   return (
     <SignedIn
-      v2={v2}
       requests={requests}
       imIn={imIn}
       openCollabs={openCollabs ?? 0}
@@ -180,7 +176,6 @@ function OrganisationNav({ name, logo, handle, unread }: { name: string; logo: s
 }
 
 function SignedIn({
-  v2,
   requests,
   imIn,
   openCollabs,
@@ -189,7 +184,6 @@ function SignedIn({
   profile,
   isAdmin,
 }: {
-  v2?: boolean;
   requests: number;
   /** "I'm in" requests waiting for an answer on my collabs. */
   imIn: number;
@@ -204,53 +198,47 @@ function SignedIn({
   } | null;
   isAdmin: boolean;
 }) {
-  if (v2) return <SignedInV2 requests={requests} imIn={imIn} messages={messages} unread={unread} profile={profile} />;
   return (
     <>
-      <nav className="hidden items-center gap-1 md:flex">
+      {/* Home, Discover, My Network, Groups, Opportunities (creator collabs + brand collabs). */}
+      <nav data-member-nav className="hidden items-center gap-1 md:flex">
         <NavLink href="/home">
-          <House size={17} /> Home
+          <House size={17} /> <span className="sr-only lg:not-sr-only">Home</span>
         </NavLink>
-        <NavLink href="/creators">
-          <Search size={17} /> Creators
-        </NavLink>
-        <NavLink href="/collabs">
-          <CollabIcon size={17} /> Collabs
-          <Badge count={imIn} />
-        </NavLink>
-        {/* From laptop width only: on smaller tablets the menu would run out of room (Brand Collabs is on Home). */}
-        <span className="hidden lg:contents">
-          <NavLink href="/brands">
-            <BriefcaseBusiness size={17} /> Brands
-          </NavLink>
-        </span>
-        <NavLink href="/groups">
-          <LayoutGrid size={17} /> Groups
+        <NavLink href="/creators" except={profile ? `/creators/${profile.handle}` : undefined}>
+          <Search size={17} /> <span className="sr-only lg:not-sr-only">Discover</span>
         </NavLink>
         <NavLink href="/network">
-          <Users size={17} /> Network
-          <Badge count={requests} />
+          <Users size={17} /> <span className="sr-only lg:not-sr-only">My Network</span>
+          <Badge count={requests} on="card" />
+        </NavLink>
+        <NavLink href="/groups">
+          <LayoutGrid size={17} /> <span className="sr-only lg:not-sr-only">Groups</span>
+        </NavLink>
+        <NavLink href="/collabs" also={["/brands"]}>
+          <BriefcaseBusiness size={17} /> <span className="sr-only lg:not-sr-only">Opportunities</span>
+          <Badge count={imIn} on="card" />
         </NavLink>
       </nav>
       <Link
         href="/messages"
         aria-label={messages ? `Messages, ${messages} unread` : "Messages"}
-        className="relative ml-1 flex h-10 w-10 items-center justify-center rounded-full text-ink/75 transition hover:bg-black/10 hover:text-ink"
+        className="relative ml-1 flex h-10 w-10 items-center justify-center rounded-full text-ink/75 transition hover:bg-sunken hover:text-ink"
       >
         <MessageCircle size={20} />
-        <Badge count={messages} />
+        <Badge count={messages} on="card" />
       </Link>
       <Link
         href="/notifications"
         aria-label={unread ? `Notifications, ${unread} new` : "Notifications"}
-        className="relative ml-1 flex h-10 w-10 items-center justify-center rounded-full text-ink/75 transition hover:bg-black/10 hover:text-ink"
+        className="relative ml-1 flex h-10 w-10 items-center justify-center rounded-full text-ink/75 transition hover:bg-sunken hover:text-ink"
       >
         <Bell size={20} />
-        <Badge count={unread ?? 0} />
+        <Badge count={unread ?? 0} on="card" />
       </Link>
       <Dropdown
         className="group relative"
-        summaryClassName="flex cursor-pointer list-none items-center rounded-full ring-black/20 transition hover:ring-4 [&::-webkit-details-marker]:hidden"
+        summaryClassName="flex cursor-pointer list-none items-center rounded-full ring-1 ring-line transition hover:ring-4 hover:ring-brand/40 [&::-webkit-details-marker]:hidden"
         summary={
           <span className="relative">
             <Avatar
@@ -258,10 +246,6 @@ function SignedIn({
               name={profile?.display_name ?? "You"}
               size={36}
             />
-            {/* Network lives in this menu on phones, so its waiting requests show here. */}
-            <span className="md:hidden">
-              <Badge count={requests} />
-            </span>
           </span>
         }
       >
@@ -297,13 +281,6 @@ function SignedIn({
             </>
           )}
           <Link
-            href="/network"
-            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm hover:bg-sunken md:hidden"
-          >
-            <Users size={16} className="text-muted" /> Network
-            <CountBadge count={requests} className="ml-auto" />
-          </Link>
-          <Link
             href="/groups"
             className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm hover:bg-sunken md:hidden"
           >
@@ -331,7 +308,7 @@ function SignedIn({
         </div>
       </Dropdown>
 
-      {/* Phones get a bottom bar of easy-reach keys instead of the header links, with Create in the middle. */}
+      {/* Phones: Home, Discover, Network, Opportunities, Profile. Posts start from the box on Home, collabs from Opportunities, Groups from the photo menu. */}
       <nav data-bottom-bar className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card pb-[max(env(safe-area-inset-bottom),6px)] shadow-[0_-4px_16px_rgba(0,0,0,0.04)] md:hidden">
         <div className="mx-auto flex h-16 max-w-md items-center px-1">
           <NavLink href="/home" variant="tab" icon={<House size={22} />}>
@@ -343,18 +320,30 @@ function SignedIn({
             except={profile ? `/creators/${profile.handle}` : undefined}
             icon={<Search size={22} />}
           >
-            Creators
+            Discover
           </NavLink>
-          <CreateMenu />
           <NavLink
-            href="/collabs"
+            href="/network"
             variant="tab"
             icon={
               <>
-                <CollabIcon size={22} />
+                <Users size={22} />
+                <Badge count={requests} on="card" />
+              </>
+            }
+          >
+            Network
+          </NavLink>
+          <NavLink
+            href="/collabs"
+            variant="tab"
+            also={["/brands"]}
+            icon={
+              <>
+                <BriefcaseBusiness size={22} />
                 {/* Someone waiting on my collab beats the open count. */}
                 {imIn > 0 ? (
-                  <Badge count={imIn} />
+                  <Badge count={imIn} on="card" />
                 ) : (
                   <CountBadge
                     count={openCollabs}
@@ -366,7 +355,7 @@ function SignedIn({
               </>
             }
           >
-            Collabs
+            Opportunities
           </NavLink>
           <NavLink
             href={profile ? `/creators/${profile.handle}` : "/settings/profile"}
@@ -380,34 +369,3 @@ function SignedIn({
     </>
   );
 }
-
-/** MOCKUP ONLY: white header, Home / Discover / My Network / Groups / Opportunities; phone bar Home, Discover, Network, Opportunities, Profile. */
-function SignedInV2({ requests, imIn, messages, unread, profile }: { requests: number; imIn: number; messages: number; unread: number; profile: { handle: string; display_name: string; photo_path: string | null } | null }) {
-  const B = ({ count }: { count: number }) => <CountBadge count={count} className="absolute -top-1 -right-1 ring-2 ring-white" />;
-  const icon = "relative ml-1 flex h-10 w-10 items-center justify-center rounded-full text-ink/75 transition hover:bg-sunken hover:text-ink";
-  return (
-    <>
-      <style>{`header.sticky::before{background:#fff!important} header.sticky{border-bottom-color:var(--line)!important} [data-v2nav] a{color:color-mix(in srgb,var(--ink) 70%,transparent)} [data-v2nav] a:hover{background:var(--sunken)} [data-v2nav] a[aria-current=page]{background:var(--brand)!important;color:var(--ink)} [data-bottom-bar] a[aria-current=page] > span:first-child{background:var(--brand)} [data-bottom-bar] a > span:last-child{font-size:11px;letter-spacing:-0.01em}`}</style>
-      <nav data-v2nav className="hidden items-center gap-1 md:flex">
-        <NavLink href="/home"><House size={17} /> Home</NavLink>
-        <NavLink href="/creators"><Search size={17} /> Discover</NavLink>
-        <NavLink href="/network"><Users size={17} /> My Network<B count={requests} /></NavLink>
-        <NavLink href="/groups"><LayoutGrid size={17} /> Groups</NavLink>
-        <NavLink href="/collabs"><Briefcase size={17} /> Opportunities<B count={imIn} /></NavLink>
-      </nav>
-      <Link href="/messages" aria-label="Messages" className={icon}><MessageCircle size={20} /><B count={messages} /></Link>
-      <Link href="/notifications" aria-label="Notifications" className={icon}><Bell size={20} /><B count={unread} /></Link>
-      <span className="ml-1 rounded-full ring-1 ring-line"><Avatar path={profile?.photo_path ?? null} name={profile?.display_name ?? "You"} size={36} /></span>
-      <nav data-bottom-bar className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card pb-[max(env(safe-area-inset-bottom),6px)] shadow-[0_-4px_16px_rgba(0,0,0,0.04)] md:hidden">
-        <div className="mx-auto flex h-16 max-w-md items-center px-1">
-          <NavLink variant="tab" href="/home" icon={<House size={22} />}>Home</NavLink>
-          <NavLink variant="tab" href="/creators" icon={<Search size={22} />}>Discover</NavLink>
-          <NavLink variant="tab" href="/network" icon={<><Users size={22} /><B count={requests} /></>}>Network</NavLink>
-          <NavLink variant="tab" href="/collabs" icon={<><Briefcase size={22} /><B count={imIn} /></>}>Opportunities</NavLink>
-          <NavLink variant="tab" href={profile ? `/creators/${profile.handle}` : "/settings/profile"} icon={<User size={22} />}>Profile</NavLink>
-        </div>
-      </nav>
-    </>
-  );
-}
-

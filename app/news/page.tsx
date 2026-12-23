@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { NewsList } from "@/components/creator-news";
+import { NewsList, type NewsPart } from "@/components/creator-news";
 import { NewsSeen } from "@/components/news-seen";
 import { RowsSkeleton } from "@/components/skeleton";
 import { getCreatorNews } from "@/lib/news/data";
@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
 
 export const metadata: Metadata = {
-  title: "Creator News · Peerpop",
+  title: "Creator Industry · Peerpop",
   description: "Instagram and YouTube updates, creator stories, events and brand deals for creators, every day.",
 };
 
@@ -17,19 +17,21 @@ function currentTime() {
 }
 
 /** Creator News: open to everyone, members and visitors alike (so Google can find it too). */
-export default function NewsPage() {
+export default function NewsPage({ searchParams }: PageProps<"/news">) {
   return (
     <main className="page">
       <div className="mx-auto w-full max-w-[680px]">
         <Suspense fallback={<RowsSkeleton />}>
-          <News />
+          <News searchParams={searchParams} />
         </Suspense>
       </div>
     </main>
   );
 }
 
-async function News() {
+async function News({ searchParams }: Pick<PageProps<"/news">, "searchParams">) {
+  const { show } = await searchParams;
+  const only: NewsPart | null = show === "news" || show === "deals" || show === "events" ? show : null;
   const supabase = await createClient();
   const {
     data: { user },
@@ -43,7 +45,7 @@ async function News() {
   return (
     <>
       <NewsSeen />
-      <NewsList {...bundle} now={now} />
+      <NewsList {...bundle} now={now} only={only} />
     </>
   );
 }

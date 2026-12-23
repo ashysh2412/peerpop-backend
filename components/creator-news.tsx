@@ -34,8 +34,19 @@ function Lead({ item }: { item: NewsItem }) {
 /** The small grey line above each title: what it is and when. One style for all three kinds. */
 function meta(item: NewsItem, now: number) {
   if (item.kind === "event") return [item.place, dateRange(item.item_date, item.end_date)].filter(Boolean).join(" · ");
-  if (item.kind === "deal") return [item.tag, item.place, item.end_date ? `apply by ${shortDate(item.end_date, now)}` : null].filter(Boolean).join(" · ");
+  // The pay type (Paid, Barter, Commission) has its own mark on the row, so it isn't repeated here.
+  if (item.kind === "deal") return [item.place, item.end_date ? `apply by ${shortDate(item.end_date, now)}` : null].filter(Boolean).join(" · ");
   return [item.tag, shortDate(item.item_date, now)].filter(Boolean).join(" · ");
+}
+
+/** Brand deals in Creator Industry come from outside Peerpop: marked External, with the pay type as the source states it. */
+export function DealMarks({ tag }: { tag: string | null }) {
+  return (
+    <>
+      <span className="shrink-0 rounded-full border border-line px-1.5 py-px text-[10px] font-semibold text-ink/70">External</span>
+      {tag && <span className={`shrink-0 rounded-full px-1.5 py-px text-[10px] font-bold ${/barter/i.test(tag) ? "bg-sunken text-ink" : "bg-brand text-ink"}`}>{tag}</span>}
+    </>
+  );
 }
 
 /** One row: square on the left, grey line, title (2 lines max), source. */
@@ -44,7 +55,10 @@ function Row({ item, now }: { item: NewsItem; now: number }) {
     <Link href={`/news#${item.id}`} className="flex items-start gap-3 rounded-xl p-2 transition hover:bg-sunken">
       <Lead item={item} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-xs text-muted">{meta(item, now)}</span>
+        <span className="flex items-center gap-1.5 truncate text-xs text-muted">
+          {item.kind === "deal" && <DealMarks tag={item.tag} />}
+          <span className="truncate">{meta(item, now)}</span>
+        </span>
         <span className="line-clamp-2 text-sm leading-snug font-semibold">{item.title}</span>
         <span className="block truncate text-xs text-muted">{item.kind === "event" ? "Official page" : item.source_name}</span>
       </span>
@@ -60,7 +74,7 @@ function Part({ icon, label, href, first, children }: { icon: ReactNode; label: 
           {icon} {label}
         </h3>
         <Link href={href} className="text-xs font-semibold text-brand-ink hover:underline">
-          More
+          See all
         </Link>
       </div>
       <div className="flex flex-col">{children}</div>
@@ -78,9 +92,9 @@ export function NewsBox({ news, events, deals, fresh, now, phone }: Props & { ph
   // Phones keep it short (one of each), so the feed isn't pushed far down.
   const n = phone ? 1 : 2;
   const parts = [
-    news.length > 0 && { key: "news", icon: <Newspaper size={15} />, label: "News", href: "/news#latest", items: news.slice(0, n) },
-    deals.length > 0 && { key: "deals", icon: <BadgeIndianRupee size={15} />, label: "Brand deals", href: "/news#deals", items: deals.slice(0, 1) },
-    events.length > 0 && { key: "events", icon: <CalendarDays size={15} />, label: "Events", href: "/news#events", items: events.slice(0, n) },
+    news.length > 0 && { key: "news", icon: <Newspaper size={15} />, label: "Industry News", href: "/news?show=news", items: news.slice(0, n) },
+    deals.length > 0 && { key: "deals", icon: <BadgeIndianRupee size={15} />, label: "Brand Deals", href: "/news?show=deals", items: deals.slice(0, n) },
+    events.length > 0 && { key: "events", icon: <CalendarDays size={15} />, label: "Events", href: "/news?show=events", items: events.slice(0, n) },
   ].filter((p) => !!p);
   if (parts.length === 0) return null;
   return (
@@ -90,7 +104,7 @@ export function NewsBox({ news, events, deals, fresh, now, phone }: Props & { ph
           <span className="flex h-6 w-6 items-center justify-center rounded-md bg-brand text-ink">
             <Newspaper size={14} />
           </span>
-          Creator News
+          Creator Industry
           {fresh > 0 && <span className="rounded-full bg-ink px-1.5 text-[10px] font-bold text-brand">{Math.min(fresh, 9)} NEW</span>}
         </h2>
         <Link href="/news" className="text-xs font-semibold text-brand-ink hover:underline">
@@ -121,7 +135,10 @@ function Card({ item, now, link }: { item: NewsItem; now: number; link: string }
     <article id={item.id} className="card flex scroll-mt-24 gap-3 p-4">
       <Lead item={item} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p className="text-xs text-muted">{meta(item, now)}</p>
+        <p className="flex items-center gap-1.5 text-xs text-muted">
+          {item.kind === "deal" && <DealMarks tag={item.tag} />}
+          <span>{meta(item, now)}</span>
+        </p>
         <h3 className="text-base leading-snug font-semibold">{item.title}</h3>
         {item.summary && <p className="text-sm text-muted">{item.summary}</p>}
         <a
@@ -149,7 +166,13 @@ function Section({ id, icon, label, children }: { id: string; icon: ReactNode; l
 }
 
 /** The full /news page: news, brand deals and events in three labelled parts, every card the same shape. */
-export function NewsList({ news, events, deals, now }: Omit<Props, "fresh">) {
+export type NewsPart = "news" | "deals" | "events";
+
+export function NewsList({ news: allNews, events: allEvents, deals: allDeals, now, only }: Omit<Props, "fresh"> & { only?: NewsPart | null }) {
+  // One part only (from Home's News / Brand Deals / Events shortcuts), or all three.
+  const news = !only || only === "news" ? allNews : [];
+  const deals = !only || only === "deals" ? allDeals : [];
+  const events = !only || only === "events" ? allEvents : [];
   const empty = news.length + events.length + deals.length === 0;
   return (
     <div className="flex flex-col gap-3">
@@ -158,11 +181,30 @@ export function NewsList({ news, events, deals, now }: Omit<Props, "fresh">) {
           <Newspaper size={20} />
         </span>
         <div className="min-w-0">
-          <h1 className="text-lg font-semibold">Creator News</h1>
+          <h1 className="text-lg font-semibold">Creator Industry</h1>
           <p className="text-xs text-muted">Instagram and YouTube changes, creator stories, brand deals and events. New every day.</p>
         </div>
       </div>
-      {empty && <p className="empty">Fresh news is on its way. Check back tomorrow.</p>}
+      <nav aria-label="Show" className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
+        {(
+          [
+            [null, "All"],
+            ["news", "News"],
+            ["deals", "Brand Deals"],
+            ["events", "Events"],
+          ] as const
+        ).map(([key, label]) => (
+          <Link
+            key={label}
+            href={key ? `/news?show=${key}` : "/news"}
+            aria-current={(only ?? null) === key ? "page" : undefined}
+            className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-semibold ${(only ?? null) === key ? "border-ink bg-ink text-brand" : "border-line bg-card text-ink/80 hover:bg-sunken"}`}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+      {empty && <p className="empty">{only === "events" ? "No upcoming events right now. Check back soon." : only === "deals" ? "No open brand deals right now. Check back soon." : "Fresh news is on its way. Check back tomorrow."}</p>}
       {news.length > 0 && (
         <Section id="latest" icon={<Newspaper size={15} />} label="News">
           {news.map((n) => (
@@ -171,11 +213,14 @@ export function NewsList({ news, events, deals, now }: Omit<Props, "fresh">) {
         </Section>
       )}
       {deals.length > 0 && (
-        <Section id="deals" icon={<BadgeIndianRupee size={15} />} label="Brand deals">
+        <Section id="deals" icon={<BadgeIndianRupee size={15} />} label="Brand Deals (external)">
           {deals.map((d) => (
             <Card key={d.id} item={d} now={now} link={`See it on ${d.source_name}`} />
           ))}
-          <p className="px-1 text-xs text-muted">Brand deals are posted by others. Peerpop hasn&apos;t checked these brands, so apply on their own page and never pay to apply.</p>
+          <Link href="/brands" className="card flex items-center justify-between gap-3 p-4 text-sm font-semibold hover:bg-sunken">
+            Brand Deals posted on Peerpop <ArrowUpRight size={15} />
+          </Link>
+          <p className="px-1 text-xs text-muted">External brand deals are posted by others. Peerpop hasn&apos;t checked these brands, so apply on their own page and never pay to apply.</p>
         </Section>
       )}
       {events.length > 0 && (
@@ -187,5 +232,30 @@ export function NewsList({ news, events, deals, now }: Omit<Props, "fresh">) {
       )}
       {!empty && <p className="mt-2 text-center text-xs text-muted">Summaries by Team Peerpop. Full stories are on the source sites.</p>}
     </div>
+  );
+}
+
+/**
+ * Phones: three compact shortcuts right under the header, each opening its part of /news.
+ * Counts are of current items only; a part with nothing current still opens the page.
+ */
+export function IndustryShortcuts({ news, deals, events }: { news: NewsItem[]; deals: NewsItem[]; events: NewsItem[] }) {
+  const items = [
+    { href: "/news?show=news", icon: <Newspaper size={16} />, label: "News", n: news.length },
+    { href: "/news?show=deals", icon: <BadgeIndianRupee size={16} />, label: "Brand Deals", n: deals.length },
+    { href: "/news?show=events", icon: <CalendarDays size={16} />, label: "Events", n: events.length },
+  ];
+  return (
+    <nav aria-label="Creator Industry" className="grid grid-cols-3 gap-2">
+      {items.map((i) => (
+        <Link key={i.href} href={i.href} className="relative flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border border-line bg-card px-1.5 py-2.5 text-[13px] font-semibold whitespace-nowrap shadow-sm transition hover:bg-sunken">
+          <span className="shrink-0 text-ink">{i.icon}</span>
+          {i.label}
+          {i.n > 0 && (
+            <span className="absolute -top-1.5 -right-1 min-w-5 rounded-full bg-ink px-1.5 text-center text-[11px] leading-5 font-bold text-brand tabular-nums ring-2 ring-surface">{i.n}</span>
+          )}
+        </Link>
+      ))}
+    </nav>
   );
 }

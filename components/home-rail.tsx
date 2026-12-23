@@ -124,16 +124,14 @@ function NewCollabs({ collabs, fits = [] }: { collabs: Collab[]; fits?: string[]
 }
 
 /**
- * The right-hand column on Home for wide screens: Creator News, your collab Jodi, the newest collabs, then setup.
+ * The right-hand column on Home for wide screens: Creator News, then the newest collabs (all of them live in Opportunities).
  * New creators aren't repeated here: they're in "Just joined".
  */
-export function HomeRail({ steps, collabs, jodi, fits, news }: { steps: StarterSteps; collabs: Collab[]; jodi?: ReactNode; fits?: string[]; news?: ReactNode }) {
+export function HomeRail({ collabs, fits, news }: { collabs: Collab[]; fits?: string[]; news?: ReactNode }) {
   return (
     <aside className="hidden flex-col gap-4 lg:flex">
       {news}
-      {jodi}
       <NewCollabs collabs={collabs} fits={fits} />
-      <GetStarted steps={steps} />
     </aside>
   );
 }

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { OpportunitiesTabs } from "@/components/opportunities-tabs";
 import { Suspense } from "react";
 import { AppShell, loadShell } from "@/components/app-shell";
 import { BrandCollabsList } from "@/components/brand-collabs-list";
@@ -8,7 +8,7 @@ import { RowsSkeleton } from "@/components/skeleton";
 import { requireUser } from "@/lib/profile/data";
 import { getCollabGaps } from "@/lib/collabs/ready";
 
-export const metadata: Metadata = { title: "Brands · Peerpop" };
+export const metadata: Metadata = { title: "Brand Deals · Opportunities · Peerpop" };
 
 /** Brand collabs for creators: what brands and agencies need, with "I'm in". */
 function currentTime() {
@@ -30,19 +30,8 @@ async function Brands() {
   const [shell, collabs, missing] = await Promise.all([loadShell(supabase, user), getOpenBrandCollabs(supabase), getCollabGaps(supabase, user.id)]);
   return (
     <AppShell shell={shell}>
-      {/* Same tabs as the Collabs page, so phones can move between them (laptops use the top menu). */}
-      <nav className="tabs self-start border border-line bg-card! lg:hidden">
-        <Link href="/collabs" className="tab">
-          Browse
-        </Link>
-        <Link href="/collabs?mine=1" className="tab">
-          My collabs
-        </Link>
-        <span className="tab bg-brand font-semibold text-ink" aria-current="page">
-          Brand Collabs
-        </span>
-      </nav>
-      <BrandCollabsList collabs={collabs} now={currentTime()} missing={missing} heading="h1" />
+      <OpportunitiesTabs current="brands" />
+      <BrandCollabsList collabs={collabs} now={currentTime()} missing={missing} heading="h2" title="Brand Deals on Peerpop" />
     </AppShell>
   );
 }
