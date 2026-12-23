@@ -51,15 +51,10 @@ const TYPES: { label: string; who: Who; bg: string }[] = [
 ];
 
 const STEPS = [
-  {
-    title: "Make your profile",
-    text: "Add your skills, niche, city and the languages you shoot in. It takes two minutes.",
-    bg: "bg-pop-yellow",
-    tilt: "-rotate-2",
-  },
-  { title: "Show your work", text: "Pin your best videos and photos, and verify your YouTube channel for real numbers.", bg: "bg-pop-sky", tilt: "rotate-1" },
-  { title: "Find your people", text: "Search creators near you and send a connect request with a short note.", bg: "bg-pop-mint", tilt: "-rotate-1" },
-  { title: "Start a collab", text: "Post what you're planning and who you need, or raise your hand on someone else's.", bg: "bg-pop-pink", tilt: "rotate-2" },
+  { title: "Build your profile", text: "Your skills, niche, city and Instagram or YouTube. Two minutes.", bg: "bg-pop-yellow", tilt: "-rotate-2" },
+  { title: "Show your work", text: "Your best videos and photos, with real follower numbers checked by Peerpop.", bg: "bg-pop-sky", tilt: "rotate-1" },
+  { title: "Meet your people", text: "Find creators by city, niche and skill. Connect with a short note.", bg: "bg-pop-mint", tilt: "-rotate-1" },
+  { title: "Grow together", text: "Chat, team up on a shoot, find brand work. Ek reel. Do audience.", bg: "bg-pop-pink", tilt: "rotate-2" },
 ];
 
 const FAQ = [
@@ -298,7 +293,7 @@ function HeroCollage() {
           </div>
         </div>
       ))}
-      <Bubble className="top-[2%] left-[52%] rotate-3">need an editor! 🎬</Bubble>
+      <Bubble className="top-[2%] left-[52%] rotate-3">let&apos;s shoot Sunday! 📸</Bubble>
       <Bubble className="top-[40%] left-[-2%] -rotate-6">I&apos;m in! 🙋</Bubble>
       <Bubble className="top-[30%] right-[-4%] rotate-6">shoot on Sunday?</Bubble>
       <span className="absolute right-[18%] bottom-[22%] flex rotate-6 items-center gap-1 rounded-full border-2 border-ink bg-card px-3 py-1 text-xs font-bold shadow-[3px_3px_0_var(--ink)]">
@@ -319,35 +314,35 @@ export default function LandingPage() {
           <div className="flex flex-col gap-6">
             <div className="flex flex-wrap items-center gap-3">
               <span className="-rotate-2 self-start rounded-full border-2 border-ink bg-pop-yellow px-3 py-1 text-[13px] font-bold shadow-[3px_3px_0_var(--ink)]">
-                Now live across India · free for creators
+                The professional network for creators
               </span>
             </div>
             <h1 className="text-5xl leading-[1.02] font-semibold tracking-tight sm:text-7xl">
-              Where creators find their{" "}
+              Your talent. Your people.{" "}
               <span className="relative inline-block">
                 <span className="animate-shimmer bg-[linear-gradient(90deg,var(--grad-1),var(--grad-2),var(--grad-3),var(--grad-2),var(--grad-1))] bg-[length:200%_auto] bg-clip-text text-transparent">
-                  next collab
+                  Your future.
                 </span>
                 <Squiggle className="absolute -bottom-3 left-0 h-4 w-full text-pop-yellow" />
                 <Star className="absolute -top-4 -right-7 h-8 w-8 animate-spin-slow text-pop-pink" />
               </span>
             </h1>
             <p className="max-w-xl text-lg leading-relaxed text-muted">
-              Peerpop is the network for Indian creators. Show your best work, prove your numbers, meet creators near you and team up on your next shoot.
+              Build a career around what you love. Meet creators, show your work and find the people who can help you grow.
             </p>
             <div className="relative flex flex-wrap items-center gap-3">
               <Link href="/login" className="btn-primary btn-lg transition hover:-rotate-2">
-                Join Peerpop <ArrowRight size={18} />
+                Build your profile <ArrowRight size={18} />
               </Link>
               <Link href="/creators" className="btn btn-lg border-2 border-ink bg-card shadow-[3px_3px_0_var(--ink)] transition hover:rotate-2">
-                Browse creators
+                Explore the network
               </Link>
               <span className="hidden -rotate-6 items-center font-hand text-2xl font-bold text-brand-ink sm:flex">
                 <Arrow className="h-8 w-10 -scale-x-100 rotate-180" /> takes 2 mins!
               </span>
             </div>
             <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
-              {["Sign in with Google or email", "No fees", "Contact shared only on yes"].map((t) => (
+              {["Free to join", "Open to every kind of creator", "Contact shared only on yes"].map((t) => (
                 <span key={t} className="flex items-center gap-1.5">
                   <Check size={14} className="text-brand-ink" /> {t}
                 </span>
@@ -409,43 +404,43 @@ export default function LandingPage() {
 
       <section id="features" className="mx-auto flex w-full max-w-6xl scroll-mt-20 flex-col gap-28 px-4 py-20">
         <div className="relative mx-auto flex max-w-2xl flex-col items-center gap-3 text-center">
-          <Eyebrow>what you can do on Peerpop</Eyebrow>
-          <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">Built for how creators actually team up</h2>
+          <Eyebrow>why Peerpop</Eyebrow>
+          <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">Everything you need to grow your network</h2>
           <Sparks className="absolute -top-2 -left-10 hidden h-10 w-10 animate-spin-slow text-pop-yellow sm:block" />
         </div>
         <Feature
           eyebrow="your profile"
-          title="A portfolio that proves it"
-          text="Your skills sit right under your name, with your best videos and photos below. Verify your YouTube channel and your numbers carry a badge."
-          points={["Skills, niches and languages at the top", "Videos and photo grid of your work", "Subscribers and average views straight from YouTube"]}
+          title="A profile that opens doors"
+          text="Your skills, your best work and real numbers in one place. The link you send when someone asks what you do."
+          points={["Skills, niches and languages at the top", "Videos and photo grid of your work", "Follower numbers checked by Peerpop"]}
           note="real numbers!"
           visual={<ProfileMock />}
         />
         <Feature
           flip
-          eyebrow="discover"
-          title="Find the right creator in seconds"
-          text="Filter by city, niche, skill, language and audience size. Every result shows real numbers, so you know who you're talking to."
+          eyebrow="your community"
+          title="Meet the creators you should know"
+          text="Search by city, niche, skill and language. Find editors, shooters, collab partners and creators a step ahead of you."
           points={["181 Indian cities, from metros to small towns", "Filter by the language they shoot in", "See who is open to collab right now"]}
           note="found you!"
           visual={<SearchMock />}
         />
         <Feature
-          eyebrow="collabs"
-          title="Post an idea, get hands raised"
-          text="Say what you're shooting and who you need. Creators with that skill or in your city get an alert and can say they're in with one tap."
-          points={["Alerts go to creators who fit", "Pick from the people who raise a hand", "Collabs that fit you show first on Home"]}
-          note="3 hands up!"
-          visual={<CollabMock />}
+          eyebrow="your people"
+          title="Connect, chat, grow together"
+          text="Send a request with a short note and chat inside Peerpop. Your WhatsApp and email unlock only when both of you say yes."
+          points={["Requests with a personal note", "Chat inside Peerpop", "Contact details stay private until accepted"]}
+          note="no spam calls"
+          visual={<NetworkMock />}
         />
         <Feature
           flip
-          eyebrow="your network"
-          title="Connect without giving out your number"
-          text="Send a connect request with a short note. Your WhatsApp and email unlock only when both of you say yes."
-          points={["Requests with a personal note", "Contact details stay private until accepted", "A feed of what your connections are making"]}
-          note="no spam calls"
-          visual={<NetworkMock />}
+          eyebrow="opportunities"
+          title="Collabs and brand work, in one place"
+          text="Post what you're shooting and who you need, say I'm in on other creators' collabs, and find paid work from brands on Peerpop."
+          points={["Creator collabs that swap audiences: Ek reel. Do audience.", "Brand collabs from brands and agencies", "Opportunities that fit you show first"]}
+          note="3 hands up!"
+          visual={<CollabMock />}
         />
       </section>
 
@@ -453,7 +448,7 @@ export default function LandingPage() {
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-14 px-4 py-24">
           <div className="mx-auto flex max-w-2xl flex-col items-center gap-3 text-center">
             <Eyebrow>how it works</Eyebrow>
-            <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">From sign-up to your first collab</h2>
+            <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">From sign-up to your people</h2>
           </div>
           <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((s, i) => (
@@ -509,7 +504,7 @@ export default function LandingPage() {
           <Star className="absolute top-8 right-10 h-10 w-10 animate-spin-slow text-pop-yellow" aria-hidden />
           <Heart className="absolute top-24 right-36 hidden h-8 w-8 animate-wiggle text-pop-pink sm:block" aria-hidden />
           <div className="relative flex max-w-2xl flex-col gap-5">
-            <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">Your next collab is one connection away.</h2>
+            <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">Your next big opportunity is one connection away.</h2>
             <p className="text-lg text-white/85">Set up your profile in two minutes. Free, with Google or email.</p>
             <div className="flex flex-wrap gap-3">
               <Link href="/login" className="btn btn-lg border-2 border-ink bg-white text-ink shadow-[3px_3px_0_var(--ink)] transition hover:-rotate-2">
