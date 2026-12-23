@@ -79,8 +79,8 @@ async function listCollabsWith(supabase: Client, cols: string, f: CollabFilters,
 }
 
 export async function getCollab(supabase: Client, id: string) {
-  let { data, error } = await supabase.from("collab_posts").select(COLUMNS).eq("id", id).maybeSingle();
-  if (error) ({ data } = await supabase.from("collab_posts").select(BASE_COLUMNS).eq("id", id).maybeSingle());
+  const first = await supabase.from("collab_posts").select(COLUMNS).eq("id", id).maybeSingle();
+  const { data } = first.error ? await supabase.from("collab_posts").select(BASE_COLUMNS).eq("id", id).maybeSingle() : first;
   const collab = data as unknown as Collab | null;
   return collab?.author ? collab : null;
 }
@@ -124,8 +124,8 @@ export async function getMyInterest(supabase: Client, postId: string, me: string
 export async function getMyCollabs(supabase: Client, me: string) {
   const read = (cols: string) =>
     supabase.from("collab_posts").select(`${cols}, collab_interests(status)`).eq("author_id", me).order("created_at", { ascending: false }).limit(50);
-  let { data, error } = await read(COLUMNS);
-  if (error) ({ data } = await read(BASE_COLUMNS));
+  const first = await read(COLUMNS);
+  const { data } = first.error ? await read(BASE_COLUMNS) : first;
   return ((data ?? []) as unknown as (Collab & {
     collab_interests: { status: string }[];
   })[]).map(({ collab_interests, ...c }) => ({

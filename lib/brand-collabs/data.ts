@@ -96,8 +96,8 @@ export async function getOwnBrandCollabs(supabase: Client, orgId: string) {
 
 /** One of the signed-in brand's collabs (RLS returns nothing for anyone else's). */
 export async function getOwnBrandCollab(supabase: Client, id: string) {
-  let { data, error } = await supabase.from("brand_collabs").select(COLUMNS).eq("id", id).maybeSingle();
-  if (error) ({ data } = await supabase.from("brand_collabs").select(BASE_COLUMNS).eq("id", id).maybeSingle());
+  const first = await supabase.from("brand_collabs").select(COLUMNS).eq("id", id).maybeSingle();
+  const { data } = first.error ? await supabase.from("brand_collabs").select(BASE_COLUMNS).eq("id", id).maybeSingle() : first;
   return (data as BrandCollab | null) ?? null;
 }
 
