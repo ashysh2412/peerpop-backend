@@ -1,3 +1,4 @@
+import { postTypeTag } from "@/lib/feed/post-types";
 import { Heart, MessageCircle, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { PostClick } from "./post-click";
@@ -64,6 +65,7 @@ export function PostCard({
             <Link href={`/posts/${post.id}`} className="hover:underline">
               {updatedLabel(post.created_at, now)}
             </Link>
+            {postTypeTag(post.post_type) && ` · ${postTypeTag(post.post_type)}`}
           </p>
         </div>
         {me === post.author_id && !post.spotlight && <EditPostButton postId={post.id} />}

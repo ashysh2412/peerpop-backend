@@ -21,6 +21,8 @@ export type FeedPost = {
   video_path?: string | null;
   /** A Peerpop Spotlight post: the featured creators shown as cards. */
   spotlight?: SpotlightBlock | null;
+  /** Optional type picked in the post box (SQL 41); empty = General update. */
+  post_type?: string | null;
   created_at: string;
   author_handle: string;
   author_name: string;
@@ -50,8 +52,9 @@ export const POST_MAX_PHOTOS = 10;
 export async function withMoreImages(supabase: Client, posts: FeedPost[]): Promise<FeedPost[]> {
   const ids = posts.map((p) => p.id);
   if (ids.length === 0) return posts;
-  type Row = { id: string; more_images: string[] | null; video_path?: string | null; spotlight_event_id?: string | null };
-  let res: { data: unknown[] | null; error: unknown } = await supabase.from("posts").select("id, more_images, video_path, spotlight_event_id").in("id", ids);
+  type Row = { id: string; more_images: string[] | null; video_path?: string | null; spotlight_event_id?: string | null; post_type?: string | null };
+  let res: { data: unknown[] | null; error: unknown } = await supabase.from("posts").select("id, more_images, video_path, spotlight_event_id, post_type").in("id", ids);
+  if (res.error) res = await supabase.from("posts").select("id, more_images, video_path, spotlight_event_id").in("id", ids);
   if (res.error) res = await supabase.from("posts").select("id, more_images, video_path").in("id", ids);
   if (res.error) res = await supabase.from("posts").select("id, more_images").in("id", ids);
   if (res.error || !res.data) return posts;
@@ -71,6 +74,7 @@ export async function withMoreImages(supabase: Client, posts: FeedPost[]): Promi
           ...p,
           more_images: e?.more_images ?? [],
           video_path: e?.video_path ?? null,
+          post_type: e?.post_type ?? null,
           spotlight: e?.spotlight_event_id ? (spotlights.get(e.spotlight_event_id) ?? null) : null,
         };
       })

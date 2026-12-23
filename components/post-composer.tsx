@@ -3,6 +3,7 @@
 import { ClipboardPaste, Clapperboard, ImagePlus, PlayCircle, X } from "lucide-react";
 import Image from "next/image";
 import { useActionState, useEffect, useRef, useState } from "react";
+import { POST_TYPES, type PostType } from "@/lib/feed/post-types";
 import { createPost, lookupVideoTitle } from "@/app/posts/actions";
 import { POST_PHOTO_BUCKET, POST_PHOTO_TYPES, uploadPostPhoto } from "@/lib/image/post-photo";
 import { POST_VIDEO_TYPES, postVideoUrl, uploadPostVideo } from "@/lib/image/post-video";
@@ -55,6 +56,9 @@ export function PostComposer({
   const [link, setLink] = useState("");
   const video = link ? parseVideoUrl(link) : null;
   const [error, setError] = useState<string | null>(null);
+  // The post type choices only show once the box is in use, so the compact box stays compact.
+  const [touched, setTouched] = useState(false);
+  const [postType, setPostType] = useState<PostType>("general");
   const form = useRef<HTMLFormElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const text = useRef<HTMLTextAreaElement>(null);
@@ -76,6 +80,8 @@ export function PostComposer({
       setVideoPath(null);
       setShowLink(false);
       setLink("");
+      setTouched(false);
+      setPostType("general");
     }
     return result;
   }, {});
@@ -139,6 +145,7 @@ export function PostComposer({
           required={!link && !videoPath}
           maxLength={3000}
           rows={1}
+          onFocus={() => setTouched(true)}
           onPaste={(e) => {
             // Pasting just a link turns it into the post's video instead of text.
             const pasted = onlyLink(e.clipboardData.getData("text"));
@@ -151,6 +158,21 @@ export function PostComposer({
           className="min-h-[4.5rem] w-full resize-y bg-transparent py-2.5 text-base sm:min-h-11 leading-relaxed outline-none placeholder:text-muted"
         />
       </div>
+      {(touched || images.length > 0 || !!link || !!videoPath) && (
+        <fieldset className="-mx-1 flex flex-col gap-1.5">
+          <legend className="sr-only">Post type (optional)</legend>
+          <div className="flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]">
+            {POST_TYPES.map(([v, label]) => (
+              <label key={v} className="shrink-0 cursor-pointer">
+                <input type="radio" name="post_type" value={v} checked={postType === v} onChange={() => setPostType(v)} className="peer sr-only" />
+                <span className="inline-flex h-8 items-center rounded-full border border-line px-3 text-xs font-medium whitespace-nowrap text-ink/80 transition-colors peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-field hover:border-field">
+                  {label}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
       {showLink && !video && (
         <input
           name="link_url"
