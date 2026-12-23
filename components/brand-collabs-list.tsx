@@ -130,7 +130,7 @@ function BrandCollabCard({ collab: c, now, missing }: { collab: OpenBrandCollab;
           </p>
         </div>
         <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ink px-2.5 py-1 text-xs font-semibold text-brand">
-          <BriefcaseBusiness size={12} /> Brand collab
+          <BriefcaseBusiness size={12} /> Brand Deal
         </span>
       </div>
       <h3 className="text-lg leading-snug font-semibold tracking-tight">{c.requirement}</h3>
