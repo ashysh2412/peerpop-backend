@@ -11,7 +11,7 @@ import {
 import { HomeHeader } from "@/components/home-header";
 import { GetStarted, HomeRail } from "@/components/home-rail";
 import { HomeTabs } from "@/components/home-tabs";
-import { NewsRail, NewsStrip } from "@/components/creator-news";
+import { NewsBox } from "@/components/creator-news";
 import { getCreatorNews } from "@/lib/news/data";
 import { HOME_NEWS_DAYS, SEEN_COOKIE, countNew } from "@/lib/news/rules";
 import { cookies } from "next/headers";
@@ -243,7 +243,7 @@ async function Home({
       {!cursor && (
         // Phones: Creator News under the composer. Laptops: at the top of the right-hand column.
         <div className="empty:hidden lg:hidden">
-          <NewsStrip {...newsProps} />
+          <NewsBox {...newsProps} phone />
         </div>
       )}
       {pinned.map((post) => (
@@ -368,7 +368,7 @@ async function Home({
           steps={steps}
           collabs={[...collabs].sort((a, b) => Number(fits.has(b.id)) - Number(fits.has(a.id))).slice(0, 4)}
           fits={fitIds}
-          news={<NewsRail {...newsProps} />}
+          news={<NewsBox {...newsProps} />}
           jodi={
             locked ? (
               <LockedJodi people={matches} />
