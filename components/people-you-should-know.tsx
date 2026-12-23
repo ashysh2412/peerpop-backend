@@ -106,6 +106,46 @@ export function PeopleYouShouldKnow({ people, title = "People You Should Know" }
   );
 }
 
+/**
+ * Network page with no connections yet (23 Dec brief): no big empty message, just people to connect
+ * with right here: photo, name, profession, city, the true reason, and Connect.
+ */
+export function BuildYourNetwork({ people }: { people: PersonToKnow[] }) {
+  if (people.length === 0) return null;
+  return (
+    <section className="card flex flex-col gap-1 p-4 sm:p-5" aria-labelledby="build-network">
+      <h2 id="build-network" className="text-base font-semibold">
+        Build your network
+      </h2>
+      <ul className="flex flex-col divide-y divide-line">
+        {people.map((p) => {
+          const r = p.reasons[0];
+          const Icon = ICONS[r.kind];
+          return (
+            <li key={p.user_id} className="flex items-center gap-3 py-3">
+              <Link href={`/creators/${p.handle}`} className="group flex min-w-0 flex-1 items-center gap-3">
+                <Avatar path={p.photo_path} name={p.display_name} size={48} />
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-semibold group-hover:underline">{p.display_name}</span>
+                  <span className="block truncate text-xs text-muted">
+                    {[profession(p), p.city_slug ? labelFor(CITIES, p.city_slug) : null].filter(Boolean).join(" · ")}
+                  </span>
+                  <span className="mt-0.5 flex items-center gap-1 text-xs text-ink/80">
+                    <Icon size={12} className="shrink-0" /> <span className="truncate">{r.text}</span>
+                  </span>
+                </span>
+              </Link>
+              <div className="w-[104px] shrink-0">
+                <ConnectPanel otherId={p.user_id} name={p.display_name} state={{ kind: "none" }} compact />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 /** The profile card's four numbers: Connections, Profile views, Portfolio items (profile videos), Posts. */
 export function ProfileStats({
   connections,

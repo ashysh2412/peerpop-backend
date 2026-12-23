@@ -1,6 +1,6 @@
 import "server-only";
 import type { createClient } from "@/lib/supabase/server";
-import { type Candidate, type Me, type PersonToKnow, hasBasics, rankPeople, shortlist } from "./reasons";
+import { type Candidate, type Me, type PersonToKnow, freshFirst, hasBasics, rankPeople, shortlist } from "./reasons";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -26,7 +26,15 @@ function clean(rows: unknown[] | null): Candidate[] {
 }
 
 /** "People You Should Know": up to 6 listed creators with true reasons (mutual connections, city, industry, skill, language, activity). */
-export async function getPeopleToKnow(supabase: Client, me: string, profile: Me, connections: number, now: number): Promise<PersonToKnow[]> {
+export async function getPeopleToKnow(
+  supabase: Client,
+  me: string,
+  profile: Me,
+  connections: number,
+  now: number,
+  opts: { seen?: ReadonlySet<string>; limit?: number } = {},
+): Promise<PersonToKnow[]> {
+  const limit = opts.limit ?? 6;
   const [skip, { data }] = await Promise.all([
     skipList(supabase, me),
     supabase.from("creator_search_rows").select(COLUMNS).order("created_at", { ascending: false }).limit(400),
@@ -44,7 +52,7 @@ export async function getPeopleToKnow(supabase: Client, me: string, profile: Me,
     );
     for (const [id, n] of counts) mutuals[id] = n;
   }
-  return rankPeople(cands, profile, mutuals, now);
+  return freshFirst(rankPeople(cands, profile, mutuals, now, limit * 3), opts.seen ?? new Set(), limit);
 }
 
 export type Joiner = Pick<Candidate, "user_id" | "handle" | "display_name" | "photo_path" | "city_slug" | "niches" | "skills">;

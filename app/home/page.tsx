@@ -6,6 +6,8 @@ import { Fragment, Suspense } from "react";
 import { HomeRail } from "@/components/home-rail";
 import { PeopleRail, PeopleYouShouldKnow, ProfileStats, ProfileTip, ViewsStrip, profileTip } from "@/components/people-you-should-know";
 import { getPeopleToKnow } from "@/lib/people/data";
+import { parseSeen, seenCookie } from "@/lib/people/seen";
+import { SeenPeople } from "@/components/seen-people";
 import { IndustryShortcuts, NewsBox } from "@/components/creator-news";
 import { getCreatorNews } from "@/lib/news/data";
 import { HOME_NEWS_DAYS, SEEN_COOKIE, countNew } from "@/lib/news/rules";
@@ -141,6 +143,8 @@ async function Home({
         { city_slug: profile.city_slug, niches: profile.niches, skills: profile.skills, languages: profile.languages ?? [] },
         steps.connections,
         now,
+        // Faces already suggested this session (here or on Network) go to the back.
+        { seen: parseSeen(jar.get(seenCookie("network"))?.value) },
       );
   // One profile tip, only while something that helps people find you is missing. The Peerpop account never sees it.
   const tip = official.data ? null : profileTip(profile);
@@ -176,6 +180,7 @@ async function Home({
       >
         {/* Laptops: People You Should Know under the profile card (owner, 23 Dec). */}
         {!cursor && <PeopleRail people={people} />}
+        {!cursor && <SeenPeople where="home" ids={people.map((p) => p.user_id)} />}
       </ProfileSummary>
       {/* Centre: the post box and the community feed first (owner, 23 Dec). */}
       <div className="flex min-w-0 flex-col gap-4 lg:gap-5">

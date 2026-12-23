@@ -37,11 +37,14 @@ export function NetworkList({
   connections,
   requests,
   sent,
+  build,
 }: {
   tab: NetworkTab;
   connections: NetworkPerson[];
   requests: NetworkPerson[];
   sent: NetworkPerson[];
+  /** Shown instead of the empty message while I have no connections ("Build your network"). */
+  build?: React.ReactNode;
 }) {
   const [q, setQ] = useState("");
   const needle = q.trim().toLowerCase();
@@ -129,8 +132,7 @@ export function NetworkList({
         </div>
       </header>
 
-      {nothing && <Empty tab={tab} searching={!!needle} />}
-
+      {/* Requests waiting on me come first; with no connections yet, people to connect with follow. */}
       {showRequested && shownRequests.length > 0 && (
         <Section title="Asking to connect with you" count={shownRequests.length}>
           <ul className="card divide-y divide-line overflow-hidden">
@@ -140,6 +142,8 @@ export function NetworkList({
           </ul>
         </Section>
       )}
+
+      {build && !needle && connections.length === 0 && tab !== "requested" ? build : nothing && <Empty tab={tab} searching={!!needle} />}
 
       {showConnected && shownConnections.length > 0 && (
         <Section title="Connected" count={shownConnections.length}>

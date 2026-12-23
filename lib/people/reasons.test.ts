@@ -35,3 +35,13 @@ describe("People You Should Know", () => {
     expect(reasonsFor({ ...base, created_at: "2026-12-21T00:00:00Z" }, me, 0, now).map((r) => r.kind)).toEqual(["new"]);
   });
 });
+
+import { freshFirst } from "./reasons";
+
+describe("freshFirst", () => {
+  const p = (id: string) => ({ user_id: id });
+  it("moves people already shown this session to the back, without dropping anyone", () => {
+    expect(freshFirst([p("a"), p("b"), p("c")], new Set(["a"]), 3).map((x) => x.user_id)).toEqual(["b", "c", "a"]);
+    expect(freshFirst([p("a"), p("b")], new Set(["a", "b"]), 1).map((x) => x.user_id)).toEqual(["a"]);
+  });
+});

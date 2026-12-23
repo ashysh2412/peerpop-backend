@@ -86,6 +86,16 @@ export function rankPeople(cands: Candidate[], me: Me, mutuals: Record<string, n
     .slice(0, limit);
 }
 
+/**
+ * People already shown this browser session go to the back, so the same faces don't follow you
+ * from Home to Network to Discover. Nobody is dropped: if everyone was seen, the order is as ranked.
+ */
+export function freshFirst<T extends { user_id: string }>(people: T[], seen: ReadonlySet<string>, limit: number): T[] {
+  const fresh = people.filter((p) => !seen.has(p.user_id));
+  const old = people.filter((p) => seen.has(p.user_id));
+  return [...fresh, ...old].slice(0, limit);
+}
+
 /** Before mutual connections are known: a rough first pick of who's worth asking the RPC about. */
 export function shortlist(cands: Candidate[], me: Me, now: number, n: number) {
   return rankPeople(cands, me, {}, now, n);
