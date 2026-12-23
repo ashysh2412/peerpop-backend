@@ -234,8 +234,8 @@ function MoreFilters({ filters, close }: { filters: SearchFilters; close: () => 
           <div className="flex flex-wrap gap-2">
             {(
               [
-                ["audience", "Most relevant"],
-                ["followers", "Biggest audience"],
+                ["audience", "Biggest audience"],
+                ["relevant", "Most relevant"],
                 ["views", "Most views"],
                 ["newest", "Newest first"],
               ] as const

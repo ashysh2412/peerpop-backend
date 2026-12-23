@@ -14,7 +14,7 @@ const COLUMNS =
  * blocked people stay out, and it applies the same filters. No database change needed.
  */
 export async function searchByName(supabase: SupabaseClient, f: SearchFilters, opts: { activeFirst?: boolean; relevantFor?: Me } = {}) {
-  if (opts.relevantFor && f.sort === "audience") return searchRelevant(supabase, f, opts.relevantFor);
+  if (opts.relevantFor && f.sort === "relevant") return searchRelevant(supabase, f, opts.relevantFor);
   const { data, count, error } = await tryActive((withActive) => {
     const { query, from } = filtered(supabase, f, withActive);
     // Off on Find creators: the owner wants the biggest creators on top for everyone (18 Dec).
@@ -26,6 +26,8 @@ export async function searchByName(supabase: SupabaseClient, f: SearchFilters, o
       .order("max_followers", { ascending: false, nullsFirst: false })
       .order("photo_path", { ascending: true, nullsFirst: false })
       .order("created_at", { ascending: false })
+      // A last tie-break so the order never shifts between pages.
+      .order("user_id", { ascending: true })
       .range(from, from + PAGE_SIZE - 1);
   });
   const total = count ?? 0;
