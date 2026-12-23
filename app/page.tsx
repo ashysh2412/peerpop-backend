@@ -1,4 +1,4 @@
-import { ArrowRight, BadgeCheck, Bell, Check, ChevronDown, ChevronRight, Eye, Lock, MapPin, UserPlus, Users } from "lucide-react";
+import { ArrowRight, BadgeCheck, Check, ChevronDown, ChevronRight, Eye, Lock, MapPin, UserPlus, Users } from "lucide-react";
 import { InstagramIcon, YouTubeIcon } from "@/components/brand-icons";
 import { CollabIcon } from "@/components/brand-icons";
 import Image from "next/image";
@@ -478,19 +478,31 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* A big moving slogan line before the closing box: plain giant text, unlike the hero's chip marquee. */}
+      <div className="overflow-hidden py-6" aria-hidden>
+        <div className="flex w-max animate-marquee items-center gap-10 [animation-duration:60s]">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <span key={i} className="flex items-center gap-10 text-6xl font-semibold tracking-tight whitespace-nowrap sm:text-8xl">
+              <span>Ek reel. Do audience.</span>
+              <Star className="h-10 w-10 shrink-0 text-brand sm:h-14 sm:w-14" />
+            </span>
+          ))}
+        </div>
+      </div>
+
       <section className="mx-auto w-full max-w-6xl px-4 pt-6 pb-8">
-        <div className="bg-brand-gradient relative overflow-hidden rounded-[2rem] border-[3px] border-ink p-8 pb-0 text-ink shadow-[8px_8px_0_var(--ink)] sm:p-14 sm:pb-0">
-          <Star className="absolute top-8 right-10 h-10 w-10 animate-spin-slow text-pop-yellow" aria-hidden />
+        <div className="relative overflow-hidden rounded-[2rem] border-[3px] border-ink bg-brand p-8 pb-0 text-ink shadow-[8px_8px_0_var(--ink)] sm:p-14 sm:pb-0">
+          <Star className="absolute top-8 right-10 h-10 w-10 animate-spin-slow text-card" aria-hidden />
           <Heart className="absolute top-24 right-36 hidden h-8 w-8 animate-wiggle text-pop-pink sm:block" aria-hidden />
-          <div className="relative flex max-w-2xl flex-col gap-5">
-            <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">Make your creativity your career.</h2>
-            <p className="text-lg text-white/85">Start with a profile. Build your network. See where it takes you.</p>
+          <div className="relative flex max-w-3xl flex-col gap-5">
+            <h2 className="text-5xl leading-[1.02] font-semibold tracking-tight sm:text-7xl">Make your creativity your career.</h2>
+            <p className="text-lg font-medium text-ink/80 sm:text-xl">Start with a profile. Build your network. See where it takes you.</p>
             <div className="flex flex-wrap gap-3">
-              <Link href="/login" className="btn btn-lg border-2 border-ink bg-white text-ink shadow-[3px_3px_0_var(--ink)] transition hover:-rotate-2">
+              <Link href="/login" className="btn-dark btn-lg transition hover:-rotate-2">
                 Join Peerpop <ArrowRight size={18} />
               </Link>
-              <Link href="/creators" className="btn btn-lg border-2 border-white/60 text-white hover:bg-white/10">
-                Browse creators
+              <Link href="/login" className="btn btn-lg border-2 border-ink bg-white text-ink shadow-[3px_3px_0_var(--ink)] transition hover:rotate-2">
+                Sign in
               </Link>
             </div>
           </div>
