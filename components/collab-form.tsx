@@ -6,6 +6,7 @@ import { useFormStatus } from "react-dom";
 import { createCollab } from "@/app/collabs/actions";
 import { CITIES, NICHES, SKILLS } from "@/lib/catalog";
 import { COLLAB_TYPES, PARTNER_GENDERS, PARTNER_SIZES, collabTitle, type CollabType } from "@/lib/collabs/structure";
+import { PAY_AMOUNT_MAX, PAY_TYPES } from "@/lib/pay/pay";
 import type { FormState } from "@/lib/profile/types";
 import { CollabFacts, CollabTypeTag } from "./collab-facts";
 
@@ -97,6 +98,7 @@ function TickForm({ missing }: { missing: readonly string[] }) {
   const [role, setRole] = useState("");
   const [gender, setGender] = useState("");
   const [size, setSize] = useState("");
+  const [pay, setPay] = useState("");
   const [pCity, setPCity] = useState("");
   const [pNiche, setPNiche] = useState("");
   const [pInsta, setPInsta] = useState("");
@@ -147,6 +149,16 @@ function TickForm({ missing }: { missing: readonly string[] }) {
           error={e.partner_size}
         />
       )}
+      <Select label="Compensation (optional)" name="pay_type" value={pay} onChange={setPay} options={PAY_TYPES} placeholder="Not specified" error={e.pay_type} />
+      {pay && pay !== "unpaid" && (
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="pay_amount" className="text-[15px] font-semibold text-ink">
+            Amount or range <span className="font-normal text-muted">(optional)</span>
+          </label>
+          <input id="pay_amount" name="pay_amount" maxLength={PAY_AMOUNT_MAX} placeholder="e.g. ₹2,000 per reel" aria-invalid={!!e.pay_amount} className="input h-12 text-base" />
+          {e.pay_amount && <p className="text-sm text-danger">{e.pay_amount}</p>}
+        </div>
+      )}
 
       {ct && (
         <div className="flex flex-col gap-2">
@@ -163,6 +175,7 @@ function TickForm({ missing }: { missing: readonly string[] }) {
                 timing: null,
                 city_slug: where && where !== "online" ? where : null,
                 roles_needed: finalRoles as never,
+                pay_type: (pay || null) as never,
               }}
             />
           </div>

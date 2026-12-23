@@ -1,4 +1,5 @@
 import "server-only";
+import type { PayType } from "@/lib/pay/pay";
 import type { Language, Niche, Skill } from "@/lib/catalog";
 import type { CollabType, PartnerGender, PartnerSize, Platform, Timing } from "./structure";
 import type { createClient } from "@/lib/supabase/server";
@@ -25,6 +26,9 @@ export type Collab = {
   partner_size: PartnerSize | null;
   timing: Timing | null;
   partner_gender: PartnerGender | null;
+  /** Compensation, after SQL 41. Optional on projects; old ones show "Compensation not specified". */
+  pay_type?: PayType | null;
+  pay_amount?: string | null;
   status: "open" | "closed";
   created_at: string;
   closes_at: string;
@@ -41,8 +45,10 @@ export type Interest = {
   person?: Person | null;
 };
 
-const COLUMNS =
+const BASE_COLUMNS =
   "id, author_id, title, description, city_slug, niches, roles_needed, languages, shoot_date, collab_type, platform, partner_size, timing, partner_gender, status, created_at, closes_at, author:creator_profiles!collab_posts_author_id_fkey(user_id, handle, display_name, photo_path)";
+// Pay columns come with SQL 41; until it runs, reads fall back to the base columns.
+const COLUMNS = `${BASE_COLUMNS}, pay_type, pay_amount`;
 
 export function isOpen(c: Pick<Collab, "status" | "closes_at">, now: number) {
   return c.status === "open" && Date.parse(c.closes_at) > now;
@@ -52,9 +58,14 @@ export type CollabFilters = { city: string | null; niche: Niche | null; role: Sk
 
 /** Open collabs, newest first. Posts by hidden or blocked authors are left out. */
 export async function listCollabs(supabase: Client, f: CollabFilters, page: number, nowIso: string, size = COLLAB_PAGE) {
+  const first = await listCollabsWith(supabase, COLUMNS, f, page, nowIso, size);
+  return first.error ? listCollabsWith(supabase, BASE_COLUMNS, f, page, nowIso, size) : first;
+}
+
+async function listCollabsWith(supabase: Client, cols: string, f: CollabFilters, page: number, nowIso: string, size: number) {
   let q = supabase
     .from("collab_posts")
-    .select(COLUMNS, { count: "exact" })
+    .select(cols, { count: "exact" })
     .eq("status", "open")
     .gt("closes_at", nowIso)
     .order("created_at", { ascending: false })
@@ -63,12 +74,13 @@ export async function listCollabs(supabase: Client, f: CollabFilters, page: numb
   if (f.niche) q = q.contains("niches", [f.niche]);
   if (f.role) q = q.contains("roles_needed", [f.role]);
   if (f.type) q = q.eq("collab_type", f.type);
-  const { data, count } = await q;
-  return { collabs: ((data ?? []) as unknown as Collab[]).filter((c) => c.author), total: count ?? 0 };
+  const { data, count, error } = await q;
+  return { collabs: ((data ?? []) as unknown as Collab[]).filter((c) => c.author), total: count ?? 0, error };
 }
 
 export async function getCollab(supabase: Client, id: string) {
-  const { data } = await supabase.from("collab_posts").select(COLUMNS).eq("id", id).maybeSingle();
+  let { data, error } = await supabase.from("collab_posts").select(COLUMNS).eq("id", id).maybeSingle();
+  if (error) ({ data } = await supabase.from("collab_posts").select(BASE_COLUMNS).eq("id", id).maybeSingle());
   const collab = data as unknown as Collab | null;
   return collab?.author ? collab : null;
 }
@@ -110,12 +122,10 @@ export async function getMyInterest(supabase: Client, postId: string, me: string
 
 /** My collab posts (any status) with how many people are waiting on each. */
 export async function getMyCollabs(supabase: Client, me: string) {
-  const { data } = await supabase
-    .from("collab_posts")
-    .select(`${COLUMNS}, collab_interests(status)`)
-    .eq("author_id", me)
-    .order("created_at", { ascending: false })
-    .limit(50);
+  const read = (cols: string) =>
+    supabase.from("collab_posts").select(`${cols}, collab_interests(status)`).eq("author_id", me).order("created_at", { ascending: false }).limit(50);
+  let { data, error } = await read(COLUMNS);
+  if (error) ({ data } = await read(BASE_COLUMNS));
   return ((data ?? []) as unknown as (Collab & {
     collab_interests: { status: string }[];
   })[]).map(({ collab_interests, ...c }) => ({

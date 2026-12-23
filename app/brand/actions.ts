@@ -34,7 +34,7 @@ async function siteUrl() {
 export async function postBrandCollab(_prev: FormState, form: FormData): Promise<FormState> {
   const { supabase, user } = await requireUser("/brand/new");
   if (!(await getOwnOrganisation(supabase, user.id))) return { message: "Only brand and agency accounts can post brand deals." };
-  const checked = validateBrandCollab({ requirement: form.get("requirement"), city: form.get("city"), niche: form.get("niche"), followers: form.get("followers") });
+  const checked = validateBrandCollab({ requirement: form.get("requirement"), city: form.get("city"), niche: form.get("niche"), followers: form.get("followers"), pay_type: form.get("pay_type"), pay_amount: form.get("pay_amount") });
   if (!checked.ok) return { errors: checked.errors, message: "Please fix the highlighted fields." };
   const { count } = await supabase
     .from("brand_collabs")

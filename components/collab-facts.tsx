@@ -1,10 +1,13 @@
 import { CITIES, SKILLS, labelFor } from "@/lib/catalog";
 import { CollabIcon } from "./brand-icons";
 import type { Collab } from "@/lib/collabs/data";
+import { payLabel } from "@/lib/pay/pay";
 import { PARTNER_GENDERS, PARTNER_SIZES, PLATFORMS, TIMINGS, typeTag } from "@/lib/collabs/structure";
 
 type Structured = Pick<Collab, "collab_type" | "platform" | "partner_size" | "timing" | "city_slug" | "roles_needed"> & {
   partner_gender?: Collab["partner_gender"];
+  pay_type?: Collab["pay_type"];
+  pay_amount?: Collab["pay_amount"];
 };
 
 /** The black "Instagram Collab post" tag (with the Peerpop collab icon) at the top of a structured collab. */
@@ -19,9 +22,10 @@ export function CollabTypeTag({ type, className = "" }: { type: Collab["collab_t
   );
 }
 
-/** The same four rows on every structured collab: platform, partner (or who's needed), where, when. */
+/** The same rows on every structured project: compensation, platform, partner (or who's needed), where, when. */
 export function collabFacts(c: Structured): [string, string][] {
-  const facts: [string, string][] = [];
+  // Never guessed: older projects show "Compensation not specified".
+  const facts: [string, string][] = [["Compensation", payLabel(c)]];
   if (c.platform) facts.push(["Platform", labelFor(PLATFORMS, c.platform)]);
   if (c.collab_type === "helper") facts.push(["Needs", c.roles_needed.map((r) => labelFor(SKILLS, r)).join(", ")]);
   else if (c.partner_size) facts.push(["Followers", labelFor(PARTNER_SIZES, c.partner_size)]);

@@ -37,8 +37,6 @@ export function BrandCollabsList({
       <div className="card p-5 sm:p-6">
         <Title className={heading === "h1" ? "page-title" : "text-lg font-semibold"}>{title}</Title>
         <p className="mt-1 text-sm text-muted">Brands and agencies post what they need. Tap &quot;I&apos;m in&quot; and they can chat with you here on Peerpop.</p>
-        {/* Brands don't enter pay yet, so we never guess paid, unpaid or barter. */}
-        <p className="mt-2 text-xs text-muted">Pay isn&apos;t listed on these yet. Ask the brand in chat before you start.</p>
       </div>
       {collabs.length === 0 ? (
         <div className="card flex flex-col items-center gap-2 bg-ink! px-5 py-8 text-center text-white">
