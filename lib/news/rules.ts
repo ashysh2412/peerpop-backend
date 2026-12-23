@@ -81,6 +81,25 @@ export function countNew(items: NewsItem[], seen: string | undefined, now: numbe
   return items.filter((i) => i.kind !== "event" && i.published_at && Date.parse(i.published_at) > since).length;
 }
 
+/** Per shortcut: items published since the member last opened Creator Industry (no cookie: the last 3 days). */
+export function countFresh(items: NewsItem[], seen: string | undefined, now: number) {
+  const since = seen && !Number.isNaN(Date.parse(seen)) ? Date.parse(seen) : now - 3 * DAY;
+  return items.filter((i) => i.published_at && Date.parse(i.published_at) > since).length;
+}
+
+/** Events that ended in the last `days` days, most recent first: kept on /news as "Past events". */
+export function pastEvents(items: NewsItem[], now: number, days = PAGE_NEWS_DAYS) {
+  const today = indiaToday(now);
+  const from = addDays(today, -days);
+  return items
+    .filter((i) => i.kind === "event")
+    .filter((i) => {
+      const end = lastDay(i);
+      return !!end && end < today && end >= from;
+    })
+    .sort((a, b) => (lastDay(b) ?? "").localeCompare(lastDay(a) ?? ""));
+}
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** "11 Dec", or "11 Dec 2025" when it's not this year. */

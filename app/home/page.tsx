@@ -191,7 +191,7 @@ async function Home({
           <>
             {/* Phones: News, Brand Deals and Events one tap away, right under the header. */}
             <div className="lg:hidden">
-              <IndustryShortcuts {...creatorNews} />
+              <IndustryShortcuts {...creatorNews} seen={jar.get(SEEN_COOKIE)?.value} now={now} />
             </div>
             <WaitingStrip requests={waiting} interests={waitingInterests} />
             <ViewsStrip fresh={views.fresh} />

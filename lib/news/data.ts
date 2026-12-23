@@ -1,14 +1,15 @@
 import "server-only";
 import type { createClient } from "@/lib/supabase/server";
-import { type NewsItem, PAGE_NEWS_DAYS, isCurrent, sortEvents, sortNewest } from "./rules";
+import { type NewsItem, PAGE_NEWS_DAYS, isCurrent, pastEvents, sortEvents, sortNewest } from "./rules";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
 const COLUMNS = "id, kind, title, summary, tag, source_name, url, item_date, end_date, city_slug, place, published_at";
 
-export type NewsBundle = { news: NewsItem[]; events: NewsItem[]; deals: NewsItem[] };
+/** Only current items in news/events/deals: expired deals and finished events never show as open. */
+export type NewsBundle = { news: NewsItem[]; events: NewsItem[]; deals: NewsItem[]; past: NewsItem[] };
 
-const EMPTY: NewsBundle = { news: [], events: [], deals: [] };
+const EMPTY: NewsBundle = { news: [], events: [], deals: [], past: [] };
 
 /**
  * Published Creator News that is still current, for Home and /news. Anyone can read published items.
@@ -30,5 +31,6 @@ export async function getCreatorNews(supabase: Client, now: number, city: string
       city,
     ),
     deals: sortNewest(current.filter((i) => i.kind === "deal")),
+    past: pastEvents(data as NewsItem[], now).slice(0, 10),
   };
 }

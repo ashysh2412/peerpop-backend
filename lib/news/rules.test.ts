@@ -42,3 +42,24 @@ describe("creator news rules", () => {
     expect(dateRange("2027-01-30", "2027-02-02")).toBe("30 Jan - 2 Feb");
   });
 });
+
+import { countFresh, pastEvents } from "./rules";
+
+describe("Creator Industry checks (23 Dec)", () => {
+  const now = Date.parse("2026-12-23T06:00:00Z");
+  const item = (over: Partial<NewsItem>): NewsItem => ({
+    id: "x", kind: "event", title: "t", summary: "", tag: null, source_name: "s", url: "https://x.in", item_date: null, end_date: null,
+    city_slug: null, place: null, published_at: "2026-12-01T00:00:00Z", ...over,
+  });
+  it("counts only items published since the member last looked", () => {
+    const items = [item({ published_at: "2026-12-22T10:00:00Z" }), item({ published_at: "2026-12-10T10:00:00Z" })];
+    expect(countFresh(items, "2026-12-21T00:00:00Z", now)).toBe(1);
+    expect(countFresh(items, "2026-12-23T00:00:00Z", now)).toBe(0);
+  });
+  it("archives finished events and never lists upcoming ones as past", () => {
+    const done = item({ id: "done", item_date: "2026-12-10", end_date: "2026-12-12" });
+    const soon = item({ id: "soon", item_date: "2027-01-08", end_date: "2027-01-10" });
+    const old = item({ id: "old", item_date: "2026-08-01", end_date: "2026-08-02" });
+    expect(pastEvents([done, soon, old], now).map((e) => e.id)).toEqual(["done"]);
+  });
+});

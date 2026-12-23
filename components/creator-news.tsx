@@ -2,7 +2,7 @@ import { ArrowUpRight, BadgeIndianRupee, CalendarDays, Newspaper } from "lucide-
 import type { ReactNode } from "react";
 import { InstagramIcon, YouTubeIcon } from "./brand-icons";
 import Link from "next/link";
-import { type NewsItem, dateBox, dateRange, shortDate } from "@/lib/news/rules";
+import { type NewsItem, countFresh, dateBox, dateRange, shortDate } from "@/lib/news/rules";
 
 /** The square on the left of every row: a date for events, ₹ for brand deals, the platform for news. Same size everywhere. */
 function Lead({ item }: { item: NewsItem }) {
@@ -60,7 +60,7 @@ function Row({ item, now }: { item: NewsItem; now: number }) {
           <span className="truncate">{meta(item, now)}</span>
         </span>
         <span className="line-clamp-2 text-sm leading-snug font-semibold">{item.title}</span>
-        <span className="block truncate text-xs text-muted">{item.kind === "event" ? "Official page" : item.source_name}</span>
+        <span className="block truncate text-xs text-muted">Source: {item.source_name}</span>
       </span>
     </Link>
   );
@@ -168,7 +168,14 @@ function Section({ id, icon, label, children }: { id: string; icon: ReactNode; l
 /** The full /news page: news, brand deals and events in three labelled parts, every card the same shape. */
 export type NewsPart = "news" | "deals" | "events";
 
-export function NewsList({ news: allNews, events: allEvents, deals: allDeals, now, only }: Omit<Props, "fresh"> & { only?: NewsPart | null }) {
+export function NewsList({
+  news: allNews,
+  events: allEvents,
+  deals: allDeals,
+  past = [],
+  now,
+  only,
+}: Omit<Props, "fresh"> & { past?: NewsItem[]; only?: NewsPart | null }) {
   // One part only (from Home's News / Brand Deals / Events shortcuts), or all three.
   const news = !only || only === "news" ? allNews : [];
   const deals = !only || only === "deals" ? allDeals : [];
@@ -230,6 +237,29 @@ export function NewsList({ news: allNews, events: allEvents, deals: allDeals, no
           ))}
         </Section>
       )}
+      {/* Finished events are archived here (Events view only), never shown as upcoming. */}
+      {only === "events" && past.length > 0 && (
+        <section className="flex flex-col gap-1" aria-labelledby="past-events">
+          <h2 id="past-events" className="mt-3 border-b border-line px-1 pb-2 text-sm font-semibold text-muted">
+            Past events
+          </h2>
+          <ul className="flex flex-col divide-y divide-line">
+            {past.map((e) => (
+              <li key={e.id} className="flex items-center justify-between gap-3 px-1 py-2.5 text-sm">
+                <span className="min-w-0">
+                  <span className="block truncate text-ink/80">{e.title}</span>
+                  <span className="block truncate text-xs text-muted">
+                    {[dateRange(e.item_date, e.end_date), e.place].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+                <a href={e.url} target="_blank" rel="noopener noreferrer nofollow" className="shrink-0 text-xs font-semibold text-muted hover:text-ink">
+                  {host(e.url)} <ArrowUpRight size={12} className="inline" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {!empty && <p className="mt-2 text-center text-xs text-muted">Summaries by Team Peerpop. Full stories are on the source sites.</p>}
     </div>
   );
@@ -237,13 +267,14 @@ export function NewsList({ news: allNews, events: allEvents, deals: allDeals, no
 
 /**
  * Phones: three compact shortcuts right under the header, each opening its part of /news.
- * Counts are of current items only; a part with nothing current still opens the page.
+ * Counts are items published since this browser last opened /news; a part with nothing new still opens the page.
  */
-export function IndustryShortcuts({ news, deals, events }: { news: NewsItem[]; deals: NewsItem[]; events: NewsItem[] }) {
+export function IndustryShortcuts({ news, deals, events, seen, now }: { news: NewsItem[]; deals: NewsItem[]; events: NewsItem[]; seen?: string; now: number }) {
+  // Only what's new since this browser last opened Creator Industry, not every current item.
   const items = [
-    { href: "/news?show=news", icon: <Newspaper size={16} />, label: "News", n: news.length },
-    { href: "/news?show=deals", icon: <BadgeIndianRupee size={16} />, label: "Brand Deals", n: deals.length },
-    { href: "/news?show=events", icon: <CalendarDays size={16} />, label: "Events", n: events.length },
+    { href: "/news?show=news", icon: <Newspaper size={16} />, label: "News", n: countFresh(news, seen, now) },
+    { href: "/news?show=deals", icon: <BadgeIndianRupee size={16} />, label: "Brand Deals", n: countFresh(deals, seen, now) },
+    { href: "/news?show=events", icon: <CalendarDays size={16} />, label: "Events", n: countFresh(events, seen, now) },
   ];
   return (
     <nav aria-label="Creator Industry" className="grid grid-cols-3 gap-2">
