@@ -14,5 +14,5 @@ export async function tryActive<T>(
 }
 
 export function isMissingColumn(e: PostgrestError) {
-  return e.code === "42703" || /active_week/.test(e.message ?? "");
+  return e.code === "42703" || /active_week|availability/.test(e.message ?? "");
 }

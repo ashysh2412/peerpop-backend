@@ -6,7 +6,7 @@ import { type Rankable, rankByRelevance } from "./relevance";
 import { FOLLOWER_BUCKETS, PAGE_SIZE, type SearchFilters } from "./params";
 
 const COLUMNS =
-  "user_id, handle, display_name, photo_path, city_slug, niches, open_to_collab, availability, max_followers, max_followers_verified, has_verified, avg_views, avg_views_verified, followers_checked";
+  "user_id, handle, display_name, photo_path, city_slug, niches, open_to_collab, max_followers, max_followers_verified, has_verified, avg_views, avg_views_verified, followers_checked";
 
 /**
  * The Creators page for signed-in members (with or without a name typed). It reads the same creator_search_rows view as the
@@ -71,7 +71,9 @@ export async function searchForGuests(supabase: SupabaseClient, f: SearchFilters
 
 function filtered(supabase: SupabaseClient, f: SearchFilters, withActive = false, extra = "") {
   const bucket = FOLLOWER_BUCKETS.find(([b]) => b === f.followers);
-  const columns: string = (withActive ? `${COLUMNS}, active_week` : COLUMNS) + extra;
+  // The newer columns (active_week, SQL 38; availability, SQL 41) are only asked for on the first try,
+  // so the page still works (without those tags) if a SQL hasn't been run yet.
+  const columns: string = (withActive ? `${COLUMNS}, active_week, availability` : COLUMNS) + extra;
   let query = supabase.from("creator_search_rows").select(columns, { count: "exact" });
   if (f.q) query = query.ilike("display_name", `%${f.q}%`);
   if (f.city) query = query.eq("city_slug", f.city);
@@ -81,7 +83,7 @@ function filtered(supabase: SupabaseClient, f: SearchFilters, withActive = false
   if (bucket?.[2] != null) query = query.gte("max_followers", bucket[2]);
   if (bucket?.[3] != null) query = query.lt("max_followers", bucket[3]);
   // Only creators who ticked it themselves (SQL 41), never the old default-on flag.
-  if (f.collab) query = query.contains("availability", ["collaborations"]);
+  if (f.collab && withActive) query = query.contains("availability", ["collaborations"]);
   if (f.verified) query = query.eq("has_verified", true);
   if (f.sort === "views") query = query.order("avg_views", { ascending: false, nullsFirst: false });
   // Newest first: who just joined (brands and agencies like to see new creators).
