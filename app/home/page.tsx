@@ -11,6 +11,10 @@ import {
 import { HomeHeader } from "@/components/home-header";
 import { GetStarted, HomeRail } from "@/components/home-rail";
 import { HomeTabs } from "@/components/home-tabs";
+import { NewsRail, NewsStrip } from "@/components/creator-news";
+import { getCreatorNews } from "@/lib/news/data";
+import { HOME_NEWS_DAYS, SEEN_COOKIE, countNew } from "@/lib/news/rules";
+import { cookies } from "next/headers";
 import { BrandCollabsList } from "@/components/brand-collabs-list";
 import { getOpenBrandCollabs } from "@/lib/brand-collabs/data";
 import { HomeCollabs } from "@/components/home-collabs";
@@ -102,6 +106,8 @@ async function Home({
     waitingInterests,
     views,
     brandCollabs,
+    creatorNews,
+    jar,
   ] = await Promise.all([
     getFeed(supabase, cursor),
     cursor ? Promise.resolve([]) : getRecentJoins(supabase, user.id),
@@ -130,7 +136,15 @@ async function Home({
       : getWaitingInterests(supabase, user.id),
     PROFILE_VIEWS_VISIBLE ? getVisitSummary(supabase) : Promise.resolve(NO_VIEWS),
     cursor ? Promise.resolve([]) : getOpenBrandCollabs(supabase),
+    cursor ? Promise.resolve({ news: [], events: [], deals: [] }) : getCreatorNews(supabase, now, profile.city_slug, HOME_NEWS_DAYS),
+    cookies(),
   ]);
+  // Creator News: how many stories and deals came out since this member last opened /news.
+  const newsProps = {
+    ...creatorNews,
+    fresh: countNew([...creatorNews.news, ...creatorNews.deals], jar.get(SEEN_COOKIE)?.value, now),
+    now,
+  };
   // "Who viewed your profile": at most one bell a day, only when someone new viewed you (no emails).
   if (!cursor && views.fresh > 0) await ringVisitBell(supabase).catch((err) => console.error("profile view bell", err));
   // "Let's find your next collaboration!": only for creators missing their Instagram/YouTube, category or city.
@@ -225,6 +239,12 @@ async function Home({
           photo={profile.photo_path}
           canUploadVideo={!!official.data}
         />
+      )}
+      {!cursor && (
+        // Phones: Creator News under the composer. Laptops: at the top of the right-hand column.
+        <div className="empty:hidden lg:hidden">
+          <NewsStrip {...newsProps} />
+        </div>
       )}
       {pinned.map((post) => (
         <PostCard key={post.id} post={post} me={user.id} now={now} />
@@ -348,6 +368,7 @@ async function Home({
           steps={steps}
           collabs={[...collabs].sort((a, b) => Number(fits.has(b.id)) - Number(fits.has(a.id))).slice(0, 4)}
           fits={fitIds}
+          news={<NewsRail {...newsProps} />}
           jodi={
             locked ? (
               <LockedJodi people={matches} />
