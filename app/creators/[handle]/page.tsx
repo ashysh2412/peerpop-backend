@@ -15,6 +15,7 @@ import { PostCard } from "@/components/post-card";
 import { SpotlightBadge } from "@/components/spotlight-badge";
 import { getAchievements } from "@/lib/spotlight/data";
 import { avatarUrl } from "@/lib/profile/avatar";
+import { availabilityLabels } from "@/lib/profile/availability";
 import { ConnectPanel } from "@/components/connect-panel";
 import { VideoEmbed } from "@/components/video-embed";
 import { YouTubeStats } from "@/components/youtube-stats";
@@ -235,11 +236,11 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
                 <MapPin size={14} /> {city}
               </span>
             )}
-            {profile.open_to_collab && (
-              <span className="flex items-center gap-1 font-medium text-success">
-                <CircleCheck size={14} /> Open to collab
+            {availabilityLabels(profile.availability).map((t) => (
+              <span key={t} className="flex items-center gap-1 font-medium text-success">
+                <CircleCheck size={14} /> {t}
               </span>
-            )}
+            ))}
             {isMe && profile.is_private && (
               <span className="flex items-center gap-1">
                 <Lock size={14} /> Private

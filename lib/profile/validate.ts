@@ -1,9 +1,10 @@
 import { CITIES, LANGUAGES, NICHES, SKILLS } from "@/lib/catalog";
+import { AVAILABILITY } from "./availability";
 import type { Contacts, Profile } from "./types";
 
 type Result<T> = { ok: true; data: T } | { ok: false; errors: Record<string, string> };
 
-export type ProfileInput = Omit<Profile, "user_id" | "photo_path">;
+export type ProfileInput = Omit<Profile, "user_id" | "photo_path" | "open_to_collab">;
 
 const HANDLE_RE = /^[a-z0-9_]{3,30}$/;
 
@@ -50,7 +51,8 @@ export function validateProfile(form: FormData, { nichesOptional = false } = {})
       niches,
       skills: pick(form, "skills", SKILLS),
       languages: pick(form, "languages", LANGUAGES),
-      open_to_collab: form.get("open_to_collab") === "on",
+      // Only what the creator ticked (SQL 41). The old default-on "open to collab" box is no longer edited.
+      ...(form.has("availability_shown") && { availability: pick(form, "availability", AVAILABILITY) }),
       // Settings sends a hidden "off" plus "on" when ticked; onboarding sends neither.
       is_listed: form.has("is_listed") ? form.getAll("is_listed").includes("on") : true,
       ...(form.has("is_private") && { is_private: form.getAll("is_private").includes("on") }),

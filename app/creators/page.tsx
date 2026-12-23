@@ -51,7 +51,7 @@ async function Search({ searchParams }: Pick<PageProps<"/creators">, "searchPara
     ? { data: picks, error: null }
     : !user
     ? await searchForGuests(supabase, filters, GUEST_LIMIT + 4)
-    : await searchByName(supabase, filters);
+    : await searchByName(supabase, filters, { relevantFor: isBrand ? undefined : await myBasics(supabase, user.id) });
   const rows = (data ?? []) as Row[];
   const official = user ? [] : ((await supabase.from("official_accounts").select("user_id")).data ?? []).map((o) => o.user_id as string);
   const others = rows.map((r) => r.user_id).filter((id) => id !== user?.id);
@@ -161,4 +161,15 @@ function guestView(rows: Row[], official: string[]) {
 
 function isPlain(f: SearchFilters) {
   return !f.q && !f.city && !f.niches.length && !f.skills.length && !f.langs.length && !f.followers && !f.collab && !f.verified && f.sort === "audience";
+}
+
+/** What Discover ranks against for a signed-in creator: their city, niches, skills and languages. */
+async function myBasics(supabase: Awaited<ReturnType<typeof createClient>>, me: string) {
+  const { data } = await supabase.from("creator_profiles").select("city_slug, niches, skills, languages").eq("user_id", me).maybeSingle();
+  return {
+    city_slug: (data?.city_slug as string | null) ?? null,
+    niches: (data?.niches as string[] | null) ?? [],
+    skills: (data?.skills as string[] | null) ?? [],
+    languages: (data?.languages as string[] | null) ?? [],
+  };
 }

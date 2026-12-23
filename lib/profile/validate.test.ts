@@ -19,7 +19,10 @@ describe("validateProfile", () => {
         ["niches", "bogus"],
         ["skills", "anchor"],
         ["languages", "marathi"],
-        ["open_to_collab", "on"],
+        ["availability_shown", "1"],
+        ["availability", "networking"],
+        ["availability", "freelance"],
+        ["availability", "bogus"],
       ]),
     );
     expect(r).toEqual({
@@ -32,7 +35,7 @@ describe("validateProfile", () => {
         niches: ["food"],
         skills: ["anchor"],
         languages: ["marathi"],
-        open_to_collab: true,
+        availability: ["networking", "freelance"],
         is_listed: true,
       },
     });

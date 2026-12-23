@@ -12,6 +12,8 @@ export type Profile = {
   skills: Skill[];
   languages: Language[];
   open_to_collab: boolean;
+  /** What they are open to, picked by them (SQL 41). Empty until they pick. */
+  availability?: string[];
   is_listed: boolean;
   /** Only connections see posts, videos and channels. */
   is_private?: boolean;

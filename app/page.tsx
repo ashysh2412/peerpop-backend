@@ -194,7 +194,7 @@ function SearchMock() {
         <Search size={16} /> Anchors in Pune who shoot in Marathi
       </div>
       <div className="flex flex-wrap gap-1.5">
-        {["Pune", "Anchor", "Marathi", "Open to collab"].map((c, i) => (
+        {["Pune", "Anchor", "Marathi", "Open to collaborations"].map((c, i) => (
           <span key={c} className={`rounded-full border-2 border-ink px-3 py-0.5 text-xs font-bold ${i < 3 ? "bg-ink text-white" : "bg-card"}`}>
             {c}
           </span>
@@ -426,7 +426,7 @@ export default function LandingPage() {
           eyebrow="discover"
           title="Find the right creator in seconds"
           text="Filter by city, niche, skill, language and audience size. Every result shows real numbers, so you know who you're talking to."
-          points={["181 Indian cities, from metros to small towns", "Filter by the language they shoot in", "See who is open to collab right now"]}
+          points={["181 Indian cities, from metros to small towns", "Filter by the language they shoot in", "See who is open to collaborations right now"]}
           note="found you!"
           visual={<SearchMock />}
         />

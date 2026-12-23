@@ -52,7 +52,7 @@ export function CreatorFilters({ filters }: { filters: SearchFilters }) {
         onPick={(v) => go({ followers: v as SearchFilters["followers"] })}
       />
       <button type="button" onClick={() => go({ collab: !filters.collab })} className={pill(filters.collab)} aria-pressed={filters.collab}>
-        Open to collab
+        Open to collaborations
       </button>
 
       <MoreButton count={more} filters={filters} />
@@ -234,7 +234,8 @@ function MoreFilters({ filters, close }: { filters: SearchFilters; close: () => 
           <div className="flex flex-wrap gap-2">
             {(
               [
-                ["audience", "Biggest audience"],
+                ["audience", "Most relevant"],
+                ["followers", "Biggest audience"],
                 ["views", "Most views"],
                 ["newest", "Newest first"],
               ] as const

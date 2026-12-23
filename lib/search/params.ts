@@ -19,7 +19,8 @@ export type SearchFilters = {
   followers: (typeof FOLLOWER_BUCKETS)[number][0] | null;
   collab: boolean;
   verified: boolean;
-  sort: "audience" | "views" | "newest";
+  /** "audience" is the default: most relevant for signed-in creators, biggest audience for everyone else. */
+  sort: "audience" | "followers" | "views" | "newest";
   page: number;
 };
 
@@ -57,7 +58,7 @@ export function parseFilters(query: Query): SearchFilters {
     followers: FOLLOWER_BUCKETS.find(([b]) => b === followers)?.[0] ?? null,
     collab: one(query.collab) === "1",
     verified: one(query.verified) === "1",
-    sort: one(query.sort) === "views" ? "views" : one(query.sort) === "newest" ? "newest" : "audience",
+    sort: one(query.sort) === "views" ? "views" : one(query.sort) === "newest" ? "newest" : one(query.sort) === "followers" ? "followers" : "audience",
     page: Number.isInteger(page) && page > 1 ? Math.min(page, 1000) : 1,
   };
 }
