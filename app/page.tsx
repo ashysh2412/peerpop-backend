@@ -264,7 +264,7 @@ function HeroCollage() {
       ))}
       <Bubble className="top-[2%] left-[52%] rotate-3">let&apos;s shoot Sunday! 📸</Bubble>
       <Bubble className="top-[40%] left-[-2%] -rotate-6">I&apos;m in! 🙋</Bubble>
-      <Bubble className="top-[30%] right-[-4%] rotate-6">shoot on Sunday?</Bubble>
+      <Bubble className="top-[30%] right-[-4%] rotate-6">still editing at 1 a.m. 😴</Bubble>
       <span className="absolute right-[18%] bottom-[22%] flex rotate-6 items-center gap-1 rounded-full border-2 border-ink bg-card px-3 py-1 text-xs font-bold shadow-[3px_3px_0_var(--ink)]">
         <BadgeCheck size={14} className="text-brand-ink" /> 128K verified
       </span>
@@ -297,7 +297,8 @@ export default function LandingPage() {
               </span>
             </h1>
             <p className="max-w-xl text-lg leading-relaxed text-muted">
-              Build a career around what you love. Meet creators, show your work and find the people who can help you grow.
+              Picture a food creator in Pune. She films all day and edits alone till 1 a.m. Then she meets an editor who lives ten minutes away.{" "}
+              <span className="font-semibold text-ink">Tonight, she&apos;s asleep by 11.</span>
             </p>
             <div className="relative flex flex-wrap items-center gap-3">
               <Link href="/login" className="btn-primary btn-lg transition hover:-rotate-2">
