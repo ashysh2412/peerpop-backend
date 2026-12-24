@@ -4,8 +4,10 @@ import { createClient } from "@/lib/supabase/server";
 import type { AccountStats, Contacts, OwnYouTube, PlatformAccount, Profile, ProfileVideo } from "./types";
 import { getSessionUser } from "@/lib/supabase/session";
 
-const PROFILE_COLUMNS =
+const BASE_PROFILE_COLUMNS =
   "user_id, handle, display_name, photo_path, bio, city_slug, niches, skills, languages, open_to_collab, is_listed, is_private";
+// availability comes with SQL 41; until it runs, profiles are read without it.
+const PROFILE_COLUMNS = `${BASE_PROFILE_COLUMNS}, availability`;
 
 /** The signed-in user, or a redirect to sign in. */
 export async function requireUser(next = "/home") {
@@ -20,17 +22,17 @@ export async function requireUser(next = "/home") {
 type Client = Awaited<ReturnType<typeof createClient>>;
 
 export async function getProfileById(supabase: Client, userId: string) {
-  const { data } = await supabase.from("creator_profiles").select(PROFILE_COLUMNS).eq("user_id", userId).maybeSingle();
-  return data as Profile | null;
+  const read = (cols: string) => supabase.from("creator_profiles").select(cols).eq("user_id", userId).maybeSingle();
+  const first = await read(PROFILE_COLUMNS);
+  const { data } = first.error ? await read(BASE_PROFILE_COLUMNS) : first;
+  return data as unknown as Profile | null;
 }
 
 export async function getProfileByHandle(supabase: Client, handle: string) {
-  const { data } = await supabase
-    .from("creator_profiles")
-    .select(PROFILE_COLUMNS)
-    .eq("handle", handle.toLowerCase())
-    .maybeSingle();
-  return data as Profile | null;
+  const read = (cols: string) => supabase.from("creator_profiles").select(cols).eq("handle", handle.toLowerCase()).maybeSingle();
+  const first = await read(PROFILE_COLUMNS);
+  const { data } = first.error ? await read(BASE_PROFILE_COLUMNS) : first;
+  return data as unknown as Profile | null;
 }
 
 const PLATFORM_COLUMNS = "id, user_id, platform, handle, url, source, self_followers, self_avg_views, self_updated_at, checked_at";

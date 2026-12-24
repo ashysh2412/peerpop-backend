@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest";
 import { BRAND_FOLLOWERS, brandCollabFacts, validateBrandCollab } from "./catalog";
 
 describe("post a brand collab form", () => {
-  const good = { requirement: "  Unboxing reels   for our new phone ", city: "mumbai", niche: "tech", followers: "10k_25k" };
+  const good = { requirement: "  Unboxing reels   for our new phone ", city: "mumbai", niche: "tech", followers: "10k_25k", pay_type: "paid", pay_amount: "₹5,000 per reel" };
   it("accepts a good form and tidies it", () => {
     const r = validateBrandCollab(good);
-    expect(r.ok && r.value).toEqual({ requirement: "Unboxing reels for our new phone", city_slug: "mumbai", niche: "tech", followers: "10k_25k" });
+    expect(r.ok && r.value).toEqual({ requirement: "Unboxing reels for our new phone", city_slug: "mumbai", niche: "tech", followers: "10k_25k", pay_type: "paid", pay_amount: "₹5,000 per reel" });
+  });
+  it("needs a compensation type on new brand deals", () => {
+    const r = validateBrandCollab({ ...good, pay_type: "", pay_amount: "" });
+    expect(!r.ok && Object.keys(r.errors)).toEqual(["pay_type"]);
   });
   it("treats empty or 'any' city and niche as any", () => {
     const r = validateBrandCollab({ ...good, city: "", niche: "any", followers: "" });
@@ -23,8 +27,9 @@ describe("post a brand collab form", () => {
   it("has no 'Similar to mine' for brands", () => {
     expect(BRAND_FOLLOWERS.map(([v]) => v)).not.toContain("similar");
   });
-  it("shows City, Niche and Followers", () => {
+  it("shows Compensation, City, Niche and Followers, without guessing pay on old deals", () => {
     expect(brandCollabFacts({ city_slug: null, niche: "tech", followers: "any" })).toEqual([
+      ["Compensation", "Compensation not specified"],
       ["City", "Anywhere in India"],
       ["Niche", "Tech"],
       ["Followers", "Any size"],

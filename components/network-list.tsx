@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, MessageCircle, MoreHorizontal, Search, UserMinus, UserPlus, UserRound, Users, X } from "lucide-react";
+import { Check, MessageCircle, MoreHorizontal, Search, UserMinus, UserPlus, UserRound, Users, X, LayoutGrid } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { acceptConnection, declineConnection, removeConnection } from "@/app/network/actions";
@@ -37,11 +37,14 @@ export function NetworkList({
   connections,
   requests,
   sent,
+  build,
 }: {
   tab: NetworkTab;
   connections: NetworkPerson[];
   requests: NetworkPerson[];
   sent: NetworkPerson[];
+  /** Shown instead of the empty message while I have no connections ("Build your network"). */
+  build?: React.ReactNode;
 }) {
   const [q, setQ] = useState("");
   const needle = q.trim().toLowerCase();
@@ -80,9 +83,15 @@ export function NetworkList({
               )}
             </p>
           </div>
-          <Link href="/creators" className="btn-secondary btn-sm">
-            <UserPlus size={15} /> Find creators
-          </Link>
+          <div className="flex gap-2">
+            {/* Groups live here on phones (the bottom bar has Home, Discover, Network, Opportunities, Profile). */}
+            <Link href="/groups" className="btn-secondary btn-sm">
+              <LayoutGrid size={15} /> Groups
+            </Link>
+            <Link href="/creators" className="btn-secondary btn-sm">
+              <UserPlus size={15} /> Find creators
+            </Link>
+          </div>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <nav className="flex shrink-0 gap-1.5 overflow-x-auto [scrollbar-width:none]" aria-label="Show">
@@ -123,8 +132,7 @@ export function NetworkList({
         </div>
       </header>
 
-      {nothing && <Empty tab={tab} searching={!!needle} />}
-
+      {/* Requests waiting on me come first; with no connections yet, people to connect with follow. */}
       {showRequested && shownRequests.length > 0 && (
         <Section title="Asking to connect with you" count={shownRequests.length}>
           <ul className="card divide-y divide-line overflow-hidden">
@@ -134,6 +142,8 @@ export function NetworkList({
           </ul>
         </Section>
       )}
+
+      {build && !needle && connections.length === 0 && tab !== "requested" ? build : nothing && <Empty tab={tab} searching={!!needle} />}
 
       {showConnected && shownConnections.length > 0 && (
         <Section title="Connected" count={shownConnections.length}>

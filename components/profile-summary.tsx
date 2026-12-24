@@ -14,7 +14,13 @@ export function ProfileSummary({
   platforms,
   views,
   children,
+  stats,
+  tip,
 }: {
+  /** Home: the four numbers (Connections, Profile views, Portfolio items, Posts) instead of the two rows. */
+  stats?: React.ReactNode;
+  /** Home: one profile tip, only while something is missing. */
+  tip?: React.ReactNode;
   /** "Who viewed your profile" numbers; the row is left out where a page doesn't pass them. */
   views?: { total: number; fresh: number };
   profile: Profile;
@@ -43,6 +49,10 @@ export function ProfileSummary({
             {profile.bio && <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-ink/80">{profile.bio}</p>}
             <SocialIcons platforms={platforms} addHref="/settings/profile#platforms" className="mt-3 justify-center" />
           </div>
+          {stats}
+          {tip}
+          {!stats && (
+            <>
           <dl className="grid grid-cols-2 border-t border-line">
             <Link href="/network" className="flex flex-col-reverse py-3 transition-colors hover:bg-sunken">
               <dt className="text-xs text-muted">Connections</dt>
@@ -60,6 +70,8 @@ export function ProfileSummary({
               {views.fresh > 0 && <span className="rounded-full bg-ink px-1.5 py-0.5 text-xs leading-none font-semibold text-brand">{views.fresh} new</span>}
               <span className="font-semibold tabular-nums">{views.total}</span>
             </Link>
+          )}
+            </>
           )}
           <div className="border-t border-line p-3">
             <Link href="/settings/profile" className="btn-secondary btn-sm w-full">

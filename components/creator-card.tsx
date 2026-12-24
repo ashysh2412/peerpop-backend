@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CITIES, NICHES, labelFor, type Niche } from "@/lib/catalog";
 import type { ConnectionState } from "@/lib/connections/data";
 import { compactNumber } from "@/lib/format";
+import { CARD_MAX, availabilityLabels } from "@/lib/profile/availability";
 import { avatarUrl } from "@/lib/profile/avatar";
 import { tintFor } from "@/lib/tint";
 import { ConnectPanel } from "./connect-panel";
@@ -16,6 +17,8 @@ export type CreatorRow = {
   city_slug: string | null;
   niches: Niche[];
   open_to_collab: boolean;
+  /** What they picked as open to (SQL 41); cards show at most two. */
+  availability?: string[] | null;
   max_followers: number | null;
   max_followers_verified: boolean;
   has_verified: boolean;
@@ -38,6 +41,8 @@ export function CreatorCard({ row, viewer }: { row: CreatorRow; viewer: Connecti
   const audience =
     row.max_followers === null ? null : `${compactNumber(row.max_followers)} ${row.max_followers_verified ? "subs" : "followers"}`;
   const niches = row.niches.map((n) => labelFor(NICHES, n)).join(" · ");
+  // At most two, so a card never fills with badges; "Active this week" counts as one.
+  const open = availabilityLabels(row.availability, viewer && viewer !== "me" && row.active_week ? 1 : CARD_MAX);
   return (
     <div className="card flex flex-col overflow-hidden transition-shadow hover:shadow-[0_8px_24px_rgba(16,15,25,0.08)]">
       <Link href={`/creators/${row.handle}`} className="group relative block aspect-[4/5] overflow-hidden">
@@ -56,11 +61,13 @@ export function CreatorCard({ row, viewer }: { row: CreatorRow; viewer: Connecti
         )}
         {/* Dark fade only over a photo; on the plain colour tile the text is dark instead. */}
         {url && <span className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/75 via-black/30 to-transparent" />}
-        {(row.open_to_collab || (viewer && viewer !== "me" && row.active_week)) && (
+        {(open.length > 0 || (viewer && viewer !== "me" && row.active_week)) && (
           <span className="absolute top-2.5 left-2.5 flex flex-col items-start gap-1.5">
-            {row.open_to_collab && (
-              <span className="rounded-full bg-card/95 px-2.5 py-1 text-xs font-semibold text-success shadow-sm">Open to collab</span>
-            )}
+            {open.map((t) => (
+              <span key={t} className="rounded-full bg-card/95 px-2.5 py-1 text-xs font-semibold text-success shadow-sm">
+                {t}
+              </span>
+            ))}
             {/* Signed-in members only: who's likely to answer. Never an "inactive" label. */}
             {viewer && viewer !== "me" && row.active_week && <ActiveThisWeek />}
           </span>

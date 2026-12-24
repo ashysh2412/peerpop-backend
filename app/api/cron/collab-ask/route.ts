@@ -13,6 +13,6 @@ export async function GET(request: Request) {
     return Response.json(await sendCollabAskToAll(Date.now()));
   } catch (err) {
     console.error("collab ask cron", err);
-    return new Response("Collab ask failed", { status: 500 });
+    return new Response("Project ask failed", { status: 500 });
   }
 }

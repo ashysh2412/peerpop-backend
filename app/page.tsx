@@ -56,7 +56,7 @@ const STEPS = [
   { title: "Build your profile", text: "Your skills, niche, city and Instagram or YouTube. Two minutes.", bg: "bg-pop-yellow", tilt: "-rotate-2" },
   { title: "Show your work", text: "Your best videos and photos, with real follower numbers checked by Peerpop.", bg: "bg-pop-sky", tilt: "rotate-1" },
   { title: "Meet your people", text: "Find creators by city, niche and skill. Connect with a short note.", bg: "bg-pop-mint", tilt: "-rotate-1" },
-  { title: "Grow together", text: "Chat, team up on a shoot, find brand work. Ek reel. Do audience.", bg: "bg-pop-pink", tilt: "rotate-2" },
+  { title: "Grow together", text: "Chat, team up on a project, find brand deals. Ek reel. Do audience.", bg: "bg-pop-pink", tilt: "rotate-2" },
 ];
 
 const FAQ = [
@@ -64,7 +64,7 @@ const FAQ = [
     q: "Who can join Peerpop?",
     a: "Any creator in India: YouTubers, Instagram creators, anchors, editors, scriptwriters, videographers, photographers and voiceover artists. You can join from any of 181 cities.",
   },
-  { q: "Is it free?", a: "Yes. Creating a profile, searching, connecting and posting collabs are all free." },
+  { q: "Is it free?", a: "Yes. Creating a profile, searching, connecting and posting projects are all free." },
   {
     q: "How are YouTube stats verified?",
     a: "You add a short code to your channel description, and we confirm you own the channel. After that, subscribers and average views come straight from YouTube and refresh every day.",
@@ -78,7 +78,7 @@ const FAQ = [
     a: "Only creators you've connected with. Your contact details stay hidden until both of you accept the connection.",
   },
   {
-    q: "How do collabs work?",
+    q: "How do projects work?",
     a: "Post an idea, like a Marathi anchor for a food series. Creators with that skill or in your city get an alert, raise a hand, and you pick who to work with.",
   },
 ];
@@ -180,7 +180,7 @@ function ProfileMock() {
           <YouTubeIcon color size={16} /> YouTube
         </span>
         <span className="flex items-center gap-1.5 rounded-full border-2 border-ink bg-pop-yellow px-3 py-0.5 text-xs font-bold">
-          <CollabIcon size={14} /> Collabs done
+          <CollabIcon size={14} /> Projects done
         </span>
       </div>
       <div className="grid grid-cols-3 gap-2" aria-hidden>
@@ -205,7 +205,7 @@ function NetworkKitMock() {
   return (
     <div className="relative flex flex-col gap-4">
       <div className="rounded-2xl border-2 border-ink bg-card p-4 shadow-[4px_4px_0_var(--ink)]">
-        <p className="font-semibold">Your network</p>
+        <p className="font-semibold">My Network</p>
         <p className="mb-2 text-xs text-muted">Everyone you know on Peerpop, in one place</p>
         {[
           [UserPlus, "Connect requests"],
@@ -371,8 +371,8 @@ export default function LandingPage() {
         <Feature
           eyebrow="your profile"
           title="Be known for what you do."
-          text="One professional profile for everything you do: your best work, your skills, your Instagram and YouTube, and the collabs you've done. So creators and brands can see why they should work with you."
-          points={["Your best videos and photos, front and centre", "A Verified badge once Peerpop has checked your numbers", "Skills, niches, languages and collabs in one place"]}
+          text="One professional profile for everything you do: your best work, your skills, your Instagram and YouTube, and the projects you've done. So creators and brands can see why they should work with you."
+          points={["Your best videos and photos, front and centre", "A Verified badge once Peerpop has checked your numbers", "Skills, niches, languages and projects in one place"]}
           note="real numbers!"
           visual={<ProfileMock />}
         />
@@ -402,7 +402,7 @@ export default function LandingPage() {
             <Eyebrow>where your network leads</Eyebrow>
             <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">Open your next door.</h2>
             <p className="max-w-xl text-lg leading-relaxed text-muted">
-              Collabs with creators and paid work from brands, all on Peerpop. Say you&apos;re in with the profile and network you already have.
+              Creative projects with other creators and paid brand deals, all on Peerpop. Say you&apos;re in with the profile and network you already have.
             </p>
             <div className="flex flex-wrap gap-3 pt-1">
               <Link href={`/login?next=${encodeURIComponent("/collabs")}`} className="btn-primary btn-lg transition hover:-rotate-2">
@@ -415,7 +415,7 @@ export default function LandingPage() {
           </div>
           <div className="flex rotate-1 flex-col gap-2 rounded-2xl border-2 border-ink bg-pop-yellow p-5 shadow-[4px_4px_0_var(--ink)]">
             <p className="font-semibold">For brands and agencies</p>
-            <p className="text-sm text-ink/80">Post a Brand Collab with your city, niche and audience size. Creators say I&apos;m in, you see their profiles and chat on Peerpop.</p>
+            <p className="text-sm text-ink/80">Post a Brand Deal with your city, niche and audience size. Creators say I&apos;m in, you see their profiles and chat on Peerpop.</p>
           </div>
         </div>
         <Suspense fallback={null}>

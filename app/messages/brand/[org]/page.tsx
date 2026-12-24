@@ -40,7 +40,7 @@ async function Chat({ params }: Pick<PageProps<"/messages/brand/[org]">, "params
       other={{ name: org.org_name, photo: null, sub: `${orgTypeLabel(org.org_type)} · ${labelFor(INDUSTRIES, org.industry)}` }}
       initial={thread}
       back="/messages"
-      starters={["Hi! I'm interested in your brand collab.", "Happy to share my rates and past work."]}
+      starters={["Hi! I'm interested in your brand deal.", "Happy to share my rates and past work."]}
     />
   );
 }

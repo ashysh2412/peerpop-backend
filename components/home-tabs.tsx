@@ -18,7 +18,7 @@ export function HomeTabs({
   collabs,
   brands,
   base = "/home",
-  brandsLabel = "Brand Collabs",
+  brandsLabel = "Brand Deals",
 }: {
   /** Where the tabs live: /home for creators, /brand for brands and agencies. */
   base?: string;

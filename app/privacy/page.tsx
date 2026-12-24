@@ -21,7 +21,7 @@ export default function PrivacyPage() {
           public data through the YouTube API and never get access to your YouTube account.
         </li>
         <li>Your connection requests and connections, and the notifications we send you about them.</li>
-        <li>Your posts, comments, collab posts, and the messages you send and receive on Peerpop.</li>
+        <li>Your posts, comments, project posts, and the messages you send and receive on Peerpop.</li>
       </ul>
       <h2>How we use it</h2>
       <ul>

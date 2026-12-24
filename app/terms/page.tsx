@@ -39,7 +39,7 @@ export default function TermsPage() {
       </p>
       <h2>Collaborations</h2>
       <p>
-        Peerpop helps creators meet. Any collab, payment or agreement is between the creators involved, and Peerpop is
+        Peerpop helps creators meet. Any project, payment or agreement is between the creators involved, and Peerpop is
         not a party to it.
       </p>
       <h2>The service</h2>

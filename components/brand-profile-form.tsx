@@ -104,7 +104,7 @@ export function BrandProfileForm({ userId, brand }: { userId: string; brand: Bra
                 }}
               />
             </div>
-            <p className="text-xs text-muted sm:max-w-[220px] sm:text-right">A square logo works best. Creators see it on your brand collabs and your page.</p>
+            <p className="text-xs text-muted sm:max-w-[220px] sm:text-right">A square logo works best. Creators see it on your brand deals and your page.</p>
           </div>
         </section>
 
@@ -247,7 +247,7 @@ export function BrandProfileForm({ userId, brand }: { userId: string; brand: Bra
               </li>
             ))}
           </ul>
-          <p className="text-xs text-white/60">A full profile helps creators trust your brand collab.</p>
+          <p className="text-xs text-white/60">A full profile helps creators trust your brand deal.</p>
         </section>
       </aside>
     </div>

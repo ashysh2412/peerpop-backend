@@ -15,6 +15,7 @@ import { PostCard } from "@/components/post-card";
 import { SpotlightBadge } from "@/components/spotlight-badge";
 import { getAchievements } from "@/lib/spotlight/data";
 import { avatarUrl } from "@/lib/profile/avatar";
+import { availabilityLabels } from "@/lib/profile/availability";
 import { ConnectPanel } from "@/components/connect-panel";
 import { VideoEmbed } from "@/components/video-embed";
 import { YouTubeStats } from "@/components/youtube-stats";
@@ -235,11 +236,11 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
                 <MapPin size={14} /> {city}
               </span>
             )}
-            {profile.open_to_collab && (
-              <span className="flex items-center gap-1 font-medium text-success">
-                <CircleCheck size={14} /> Open to collab
+            {availabilityLabels(profile.availability).map((t) => (
+              <span key={t} className="flex items-center gap-1 font-medium text-success">
+                <CircleCheck size={14} /> {t}
               </span>
-            )}
+            ))}
             {isMe && profile.is_private && (
               <span className="flex items-center gap-1">
                 <Lock size={14} /> Private
@@ -418,7 +419,7 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
           <p className="flex items-center gap-2 font-semibold">
             <Lock size={18} /> Join Peerpop to see {firstName}&apos;s work
           </p>
-          <p className="text-sm text-muted">Videos, posts and open collabs are for Peerpop members. Sign up in 2 minutes to see them and connect.</p>
+          <p className="text-sm text-muted">Videos, posts and open projects are for Peerpop members. Sign up in 2 minutes to see them and connect.</p>
           <Link href={`/login?next=${encodeURIComponent(`/creators/${profile.handle}`)}`} className="btn-primary">
             Join Peerpop
           </Link>
@@ -426,7 +427,7 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
       )}
 
       {collabs.length > 0 && !guest && (
-        <Panel title={`Open collabs · ${collabs.length}`} flush>
+        <Panel title={`Open projects · ${collabs.length}`} flush>
           <ul className="-mx-5 divide-y divide-line border-t border-line sm:-mx-6">
             {collabs.map((c) => (
               <li key={c.id}>
@@ -480,7 +481,7 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
       {!locked && !guest && !isMe && videos.length === 0 && posts.length === 0 && collabs.length === 0 && (
         <div className="empty">
           <p className="font-semibold text-ink">{firstName} hasn&apos;t shared any work yet</p>
-          <p className="max-w-sm text-sm">Their videos, posts and open collabs will show up here.</p>
+          <p className="max-w-sm text-sm">Their videos, posts and open projects will show up here.</p>
         </div>
       )}
     </div>

@@ -19,8 +19,9 @@ import { MyInterests } from "@/components/my-interests";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { CollabsSkeleton } from "@/components/skeleton";
+import { OpportunitiesTabs } from "@/components/opportunities-tabs";
 
-export const metadata: Metadata = { title: "Collabs · Peerpop" };
+export const metadata: Metadata = { title: "Creative Projects · Peerpop" };
 
 // Same tabs as Home: white bar, the chosen one in brand yellow.
 const TAB_ON = "tab bg-brand font-semibold text-ink hover:text-ink";
@@ -64,16 +65,18 @@ async function Collabs({ searchParams }: Pick<PageProps<"/collabs">, "searchPara
   const frame = (children: React.ReactNode) => (
     <div className="mx-auto w-full max-w-[1240px]">
       <div className="flex min-w-0 flex-col gap-5">
+        {/* Creators: Opportunities, with creator and brand deals as two tabs. Brands keep the plain Collabs page. */}
+        {user && !brand && <OpportunitiesTabs current="collabs" brandNew={brandNew} />}
         <div className="flex flex-wrap items-end gap-4">
           <div className="mr-auto">
-            <h1 className="page-title">Collabs</h1>
+            {user && !brand ? <h2 className="text-lg font-semibold">Creative Projects</h2> : <h1 className="page-title">Creative Projects</h1>}
             <p className="mt-1 text-muted">
               {brand ? "What creators are making together right now. Tap one to see who's in it." : "Find a shoot to join, or post an idea and pick who joins you."}
             </p>
           </div>
           {brand ? (
             <Link href="/brand/new" className="btn-dark">
-              Post a brand collab
+              Post a brand deal
             </Link>
           ) : (
             <PostCollabButton city={myCity} missing={missing} signedIn={!!user} />
@@ -90,18 +93,11 @@ async function Collabs({ searchParams }: Pick<PageProps<"/collabs">, "searchPara
         Browse
       </Link>
       <Link href="/collabs?mine=1" className={mine ? TAB_ON : "tab"}>
-        My collabs
+        My projects
       </Link>
       {/* Where your own "I'm in" stand: accepted, waiting, or not this time (owner, 18 Dec). */}
       <Link href="/collabs?tab=in" className={joined ? TAB_ON : "tab"}>
-        My I&apos;m in
-      </Link>
-      {/* Phones have no Brands in the top menu (and the bottom bar stays as it is), so Brand Collabs is a tab here too. */}
-      <Link href="/brands" className="tab inline-flex items-center gap-1.5">
-        Brand Collabs
-        {brandNew > 0 && (
-          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1.5 text-xs font-bold text-brand tabular-nums">{brandNew}</span>
-        )}
+        My Applications
       </Link>
     </nav>
   );
@@ -121,7 +117,7 @@ async function Collabs({ searchParams }: Pick<PageProps<"/collabs">, "searchPara
         <MyInterests interests={mineIn} now={now} />
         {more.length > 0 && (
           <section className="flex flex-col gap-3">
-            <h2 className="text-lg font-semibold">{mineIn.some((i) => i.status === "pending") ? "Jab tak wait, yeh bhi dekho" : "Ye collabs bhi dekho"}</h2>
+            <h2 className="text-lg font-semibold">{mineIn.some((i) => i.status === "pending") ? "Jab tak wait, yeh bhi dekho" : "Ye projects bhi dekho"}</h2>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {more.map((c) => (
                 <CollabCard key={c.id} collab={c} now={now} fast={speeds.get(c.id) === "fast"} fits={fits.has(c.id)} />
@@ -141,10 +137,10 @@ async function Collabs({ searchParams }: Pick<PageProps<"/collabs">, "searchPara
         {posts.length === 0 ? (
           <div className="empty">
             <EmptyIcon icon={Clapperboard} />
-            <p className="font-semibold text-ink">You haven&apos;t posted a collab yet</p>
+            <p className="font-semibold text-ink">You haven&apos;t posted a project yet</p>
             <p className="text-sm">Describe your idea and who you need. Creators who are interested will raise a hand.</p>
             <PostCollabButton city={myCity} missing={missing} signedIn={!!user} className="btn-primary btn-sm mt-1">
-              Post a collab
+              Post a project
             </PostCollabButton>
           </div>
         ) : (
@@ -191,22 +187,22 @@ async function Collabs({ searchParams }: Pick<PageProps<"/collabs">, "searchPara
       {user && one(params.from) === "profile" && (
         <p role="status" className="rounded-2xl bg-brand px-4 py-3 text-sm font-medium text-ink">
           Saved to your profile.{" "}
-          {fits.size > 0 ? "Collabs that fit you are marked \u201cFits you\u201d and shown first." : "Here are the open collabs on Peerpop right now."}
+          {fits.size > 0 ? "Projects that fit you are marked \u201cFits you\u201d and shown first." : "Here are the open projects on Peerpop right now."}
         </p>
       )}
       <div className="flex flex-col gap-2">
         <FilterPills filters={filters} />
         <p className="text-sm text-muted tabular-nums">
-          {total} open {total === 1 ? "collab" : "collabs"}
+          {total} open {total === 1 ? "project" : "projects"}
         </p>
       </div>
       {collabs.length === 0 ? (
         <div className="empty">
           <EmptyIcon icon={Handshake} />
-          <p className="font-semibold text-ink">No open collabs here yet</p>
+          <p className="font-semibold text-ink">No open projects here yet</p>
           <p className="text-sm">Try removing a filter, or be the first to post one.</p>
           <PostCollabButton city={myCity} missing={missing} signedIn={!!user} className="btn-primary btn-sm mt-1">
-            Post a collab
+            Post a project
           </PostCollabButton>
         </div>
       ) : (

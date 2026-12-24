@@ -12,7 +12,7 @@ export default function NotFound() {
       <div className="empty w-full">
         <EmptyIcon icon={SearchX} />
         <p className="text-lg font-semibold text-ink">We couldn&apos;t find that page</p>
-        <p className="max-w-sm text-sm">The link may be old, or the creator, collab or group may have been removed.</p>
+        <p className="max-w-sm text-sm">The link may be old, or the creator, project or group may have been removed.</p>
         <div className="mt-2 flex flex-wrap justify-center gap-2">
           <Link href="/home" className="btn-primary">
             Go to Home

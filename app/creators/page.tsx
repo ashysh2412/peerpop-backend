@@ -12,19 +12,21 @@ import { searchByName, searchForGuests, websitePicks } from "@/lib/search/by-nam
 import { createClient } from "@/lib/supabase/server";
 import { getOwnOrganisation } from "@/lib/org/data";
 import { getSessionUser } from "@/lib/supabase/session";
+import { JustJoinedCards } from "@/components/people-you-should-know";
+import { getRecentFilledJoins } from "@/lib/people/data";
 import { CreatorsSkeleton } from "@/components/skeleton";
 
 /** Signed-out visitors see the best first look: up to 48 creators with a photo, biggest audience first. */
 const GUEST_LIMIT = 48;
 const ACTIVE_TAB = "tab bg-brand font-semibold text-ink hover:text-ink";
 
-export const metadata: Metadata = { title: "Find creators · Peerpop" };
+export const metadata: Metadata = { title: "Discover creators · Peerpop" };
 
 export default function CreatorsPage({ searchParams }: PageProps<"/creators">) {
   return (
     <main className="page flex flex-col gap-6">
       <div>
-        <h1 className="page-title">Find creators</h1>
+        <h1 className="page-title">Discover creators</h1>
         <p className="mt-1 text-muted">Search by name, or pick a city and niche.</p>
       </div>
       <Suspense fallback={<CreatorsSkeleton />}>
@@ -49,7 +51,7 @@ async function Search({ searchParams }: Pick<PageProps<"/creators">, "searchPara
     ? { data: picks, error: null }
     : !user
     ? await searchForGuests(supabase, filters, GUEST_LIMIT + 4)
-    : await searchByName(supabase, filters);
+    : await searchByName(supabase, filters, { relevantFor: isBrand ? undefined : await myBasics(supabase, user.id) });
   const rows = (data ?? []) as Row[];
   const official = user ? [] : ((await supabase.from("official_accounts").select("user_id")).data ?? []).map((o) => o.user_id as string);
   const others = rows.map((r) => r.user_id).filter((id) => id !== user?.id);
@@ -60,8 +62,15 @@ async function Search({ searchParams }: Pick<PageProps<"/creators">, "searchPara
   const shown = user ? rows : guestView(rows, official);
   const pages = user ? Math.ceil(total / PAGE_SIZE) : 1;
 
+  // Just joined lives here now (moved from Home, 23 Dec): newest members who filled in their city and what they do.
+  const joiners = user && !isBrand && isPlain(filters) ? await getRecentFilledJoins(supabase, user.id) : [];
   return (
     <div className="flex flex-col gap-5">
+      {joiners.length > 0 && (
+        <section className="card overflow-hidden">
+          <JustJoinedCards people={joiners} />
+        </section>
+      )}
       <CreatorNameSearch q={filters.q} />
       {isBrand && !filters.q && (
         <nav className="tabs self-start border border-line bg-card!" aria-label="Sort creators">
@@ -152,4 +161,15 @@ function guestView(rows: Row[], official: string[]) {
 
 function isPlain(f: SearchFilters) {
   return !f.q && !f.city && !f.niches.length && !f.skills.length && !f.langs.length && !f.followers && !f.collab && !f.verified && f.sort === "audience";
+}
+
+/** What Discover ranks against for a signed-in creator: their city, niches, skills and languages. */
+async function myBasics(supabase: Awaited<ReturnType<typeof createClient>>, me: string) {
+  const { data } = await supabase.from("creator_profiles").select("city_slug, niches, skills, languages").eq("user_id", me).maybeSingle();
+  return {
+    city_slug: (data?.city_slug as string | null) ?? null,
+    niches: (data?.niches as string[] | null) ?? [],
+    skills: (data?.skills as string[] | null) ?? [],
+    languages: (data?.languages as string[] | null) ?? [],
+  };
 }

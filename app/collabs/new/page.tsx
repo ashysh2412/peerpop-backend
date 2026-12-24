@@ -7,13 +7,13 @@ import { requireUser } from "@/lib/profile/data";
 import { ensureProfile } from "@/lib/profile/ensure";
 import { recordFormVisit } from "@/lib/collabs/track-visit";
 
-export const metadata: Metadata = { title: "Post a collab · Peerpop" };
+export const metadata: Metadata = { title: "Post a project · Peerpop" };
 
 export default function NewCollabPage() {
   return (
     <main className="page-narrow flex flex-col gap-6">
       <div>
-        <h1 className="page-title">Post a collab</h1>
+        <h1 className="page-title">Post a project</h1>
         <p className="mt-1 text-muted">Choose a few options and we&apos;ll find you a collab partner.</p>
       </div>
       <div className="card p-5 sm:p-7">

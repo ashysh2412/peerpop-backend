@@ -69,13 +69,13 @@ export function HomeCollabs({
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search collabs"
-            aria-label="Search collabs"
+            placeholder="Search projects"
+            aria-label="Search projects"
             className="h-10 w-full rounded-full border border-line bg-card pr-4 pl-10 text-sm text-ink outline-none placeholder:text-muted focus:border-field"
           />
         </label>
         {groups.length > 0 && (
-          <button type="button" onClick={() => dialog.current?.showModal()} className="btn-secondary relative w-10 px-0 sm:w-auto sm:px-4" aria-label="Filter collabs">
+          <button type="button" onClick={() => dialog.current?.showModal()} className="btn-secondary relative w-10 px-0 sm:w-auto sm:px-4" aria-label="Filter projects">
             <SlidersHorizontal size={16} /> <span className="hidden sm:inline">Filter</span>
             {active.length > 0 && (
               <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-xs font-semibold text-ink tabular-nums sm:static sm:h-auto sm:min-w-0">
@@ -85,8 +85,8 @@ export function HomeCollabs({
           </button>
         )}
         {canPost && (
-          <PostCollabButton city={city} missing={missing} signedIn className="btn-secondary w-10 px-0 sm:w-auto sm:px-4" ariaLabel="Post a collab">
-            <Plus size={16} /> <span className="hidden sm:inline">Post a collab</span>
+          <PostCollabButton city={city} missing={missing} signedIn className="btn-secondary w-10 px-0 sm:w-auto sm:px-4" ariaLabel="Post a project">
+            <Plus size={16} /> <span className="hidden sm:inline">Post a project</span>
           </PostCollabButton>
         )}
       </div>
@@ -111,7 +111,7 @@ export function HomeCollabs({
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <h2 id="collab-filter-title" className="text-lg font-semibold">
-            Filter collabs
+            Filter projects
           </h2>
           <button type="button" onClick={() => dialog.current?.close()} aria-label="Close" className="btn-ghost h-9 w-9 px-0">
             <X size={18} />
@@ -153,7 +153,7 @@ export function HomeCollabs({
             Clear all
           </button>
           <button type="button" onClick={() => dialog.current?.close()} className="btn-primary">
-            {shown.length === 0 ? "No matches" : `Show ${shown.length} ${shown.length === 1 ? "collab" : "collabs"}`}
+            {shown.length === 0 ? "No matches" : `Show ${shown.length} ${shown.length === 1 ? "project" : "projects"}`}
           </button>
         </div>
       </dialog>
@@ -161,13 +161,13 @@ export function HomeCollabs({
       {collabs.length === 0 ? (
         <div className="empty">
           <EmptyIcon icon={Handshake} />
-          <p className="font-semibold text-ink">No open collabs yet</p>
+          <p className="font-semibold text-ink">No open projects yet</p>
           <p className="max-w-sm text-sm">Be the first: post what you&apos;re planning and who you need.</p>
         </div>
       ) : shown.length === 0 ? (
         <div className="empty">
           <EmptyIcon icon={SlidersHorizontal} />
-          <p className="font-semibold text-ink">No collabs match</p>
+          <p className="font-semibold text-ink">No projects match</p>
           <button type="button" onClick={() => { setF(NONE); setQ(""); }} className="btn-secondary btn-sm">
             Clear filters
           </button>
@@ -176,7 +176,7 @@ export function HomeCollabs({
         shown.map((c) => <CollabCall key={c.id} collab={c} mine={c.author_id === me} fits={fits.includes(c.id)} viewOnly={!canPost} />)
       )}
       <Link href="/collabs" className="btn-secondary self-center">
-        Search all collabs
+        Search all projects
       </Link>
     </>
   );

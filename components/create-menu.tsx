@@ -45,7 +45,7 @@ export function CreateMenu() {
           <PenLine size={20} className="text-brand-ink" /> Post an update
         </Link>
         <Link href="/collabs/new" className={item}>
-          <CollabIcon size={20} className="text-brand-ink" /> Start a collab
+          <CollabIcon size={20} className="text-brand-ink" /> Start a project
         </Link>
         <Link href="/groups/new" className={item}>
           <LayoutGrid size={20} className="text-brand-ink" /> Create a group

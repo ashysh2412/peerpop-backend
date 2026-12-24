@@ -93,3 +93,34 @@ export function WaitingRequests({ requests, interests }: { requests: Requests; i
     </section>
   );
 }
+
+/**
+ * Home: everyone waiting on you as ONE tappable strip (faces + "Sneha and 2 others are waiting"),
+ * instead of a box of rows. Accept/Decline happen on Network (or My collabs for "I'm in").
+ */
+export function WaitingStrip({ requests, interests }: { requests: Requests; interests: Interests }) {
+  const people = [
+    ...requests.requests.map((r) => ({ key: `c-${r.id}`, person: r.profile, at: r.created_at })),
+    ...interests.interests.map((i) => ({ key: `i-${i.id}`, person: i.person, at: i.created_at })),
+  ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  if (people.length === 0) return null;
+  const total = requests.total + interests.total;
+  const first = people[0].person.display_name.split(" ")[0];
+  const href = interests.total > requests.total ? "/collabs?mine=1" : "/network?tab=received";
+  const what = requests.total && interests.total ? "waiting for your reply" : requests.total ? (total === 1 ? "wants to connect" : "want to connect") : total === 1 ? "is in on your project" : "are in on your project";
+  return (
+    <Link href={href} className="flex items-center gap-3 rounded-2xl border-2 border-brand bg-card px-3 py-2.5 shadow-sm transition hover:bg-sunken">
+      <span className="flex shrink-0 -space-x-2" aria-hidden>
+        {people.slice(0, 3).map((p) => (
+          <span key={p.key} className="rounded-full ring-2 ring-card">
+            <Avatar path={p.person.photo_path} name={p.person.display_name} size={28} />
+          </span>
+        ))}
+      </span>
+      <span className="min-w-0 flex-1 truncate text-sm">
+        <span className="font-semibold">{total === 1 ? first : `${first} and ${total - 1} other${total === 2 ? "" : "s"}`}</span> {what}
+      </span>
+      <span className="shrink-0 rounded-full bg-brand px-3 py-1 text-xs font-semibold text-ink">Review</span>
+    </Link>
+  );
+}

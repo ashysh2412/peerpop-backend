@@ -1,5 +1,6 @@
 import "server-only";
 import { getBrandFaces } from "@/lib/org/data";
+import type { PayType } from "@/lib/pay/pay";
 import type { createClient } from "@/lib/supabase/server";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
@@ -13,6 +14,9 @@ export type BrandCollab = {
   status: "open" | "closed";
   closes_at: string;
   created_at: string;
+  /** Compensation, after SQL 41. Null on older brand deals: shown as "Compensation not specified". */
+  pay_type?: PayType | null;
+  pay_amount?: string | null;
 };
 
 /** An open brand collab as creators see it, with the brand's public name and links. */
@@ -58,7 +62,9 @@ export type BrandChat = {
 
 export type BrandMessage = { id: string; sender_id: string; body: string; created_at: string };
 
-const COLUMNS = "id, requirement, city_slug, niche, followers, status, closes_at, created_at";
+const BASE_COLUMNS = "id, requirement, city_slug, niche, followers, status, closes_at, created_at";
+// Pay columns come with SQL 41; until it runs, reads fall back to the base columns.
+const COLUMNS = `${BASE_COLUMNS}, pay_type, pay_amount`;
 export const BRAND_MESSAGE_COLUMNS = "id, sender_id, body, created_at";
 
 /** Open brand collabs for creators (empty until SQL 33 is run). */
@@ -77,22 +83,21 @@ export async function getOpenBrandCollabs(supabase: Client): Promise<OpenBrandCo
 
 /** The signed-in brand's own collabs, newest first, with how many creators said "I'm in". */
 export async function getOwnBrandCollabs(supabase: Client, orgId: string) {
-  const { data, error } = await supabase
-    .from("brand_collabs")
-    .select(`${COLUMNS}, brand_collab_interests(count)`)
-    .eq("org_id", orgId)
-    .order("created_at", { ascending: false })
-    .limit(100);
+  const read = (cols: string) =>
+    supabase.from("brand_collabs").select(`${cols}, brand_collab_interests(count)`).eq("org_id", orgId).order("created_at", { ascending: false }).limit(100);
+  let { data, error } = await read(COLUMNS);
+  if (error) ({ data, error } = await read(BASE_COLUMNS));
   if (error) return [];
   return (data ?? []).map((row) => {
-    const { brand_collab_interests: n, ...c } = row as BrandCollab & { brand_collab_interests: { count: number }[] };
+    const { brand_collab_interests: n, ...c } = row as unknown as BrandCollab & { brand_collab_interests: { count: number }[] };
     return { ...c, interested: n?.[0]?.count ?? 0 };
   });
 }
 
 /** One of the signed-in brand's collabs (RLS returns nothing for anyone else's). */
 export async function getOwnBrandCollab(supabase: Client, id: string) {
-  const { data } = await supabase.from("brand_collabs").select(COLUMNS).eq("id", id).maybeSingle();
+  const first = await supabase.from("brand_collabs").select(COLUMNS).eq("id", id).maybeSingle();
+  const { data } = first.error ? await supabase.from("brand_collabs").select(BASE_COLUMNS).eq("id", id).maybeSingle() : first;
   return (data as BrandCollab | null) ?? null;
 }
 

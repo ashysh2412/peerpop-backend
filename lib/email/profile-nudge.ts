@@ -19,7 +19,7 @@ export function profileNudgeEmail({ name, gaps, unsubscribe }: { name: string | 
     "Thanks for joining Peerpop! Right now your profile is missing a few things, so other creators can't find you yet.",
     "It takes 1 minute to add:",
   ];
-  const after = "Creators search by city and skill, so a filled-in profile is how you get collab requests.";
+  const after = "Creators search by city and skill, so a filled-in profile is how you get project requests.";
   const sign = "See you on Peerpop,\n– Team Peerpop\nEk reel. Do audience.";
   const text = [hi, "", ...lines, ...missing.map((m) => `- ${m}`), "", after, "", `Finish my profile: ${url}`, "", sign, "", `Turn off these emails: ${unsubscribe}`].join("\n");
   const html = `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.5;color:#18181b;max-width:480px">

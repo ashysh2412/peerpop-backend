@@ -14,6 +14,7 @@ import {
   type Platform,
   type Timing,
 } from "./structure";
+import { type PayType, validatePay } from "@/lib/pay/pay";
 
 export type CollabInput = {
   title: string;
@@ -28,6 +29,9 @@ export type CollabInput = {
   partner_size?: PartnerSize;
   timing?: Timing | null;
   partner_gender?: PartnerGender;
+  /** Optional on projects. Left out entirely when not picked. */
+  pay_type?: PayType;
+  pay_amount?: string;
 };
 
 type Result = { ok: true; data: CollabInput } | { ok: false; errors: Record<string, string> };
@@ -64,7 +68,7 @@ export function validateStructuredCollab(form: FormData): Result {
   const city = str(form, "city_slug");
   const idea = str(form, "description").replace(/\s+/g, " ");
 
-  if (!type) errors.collab_type = "Select a collab type.";
+  if (!type) errors.collab_type = "Select a project type.";
   if (type !== "helper" && niches.length === 0) errors.niches = "Select a niche.";
   if (niches.length > MAX_PARTNER_NICHES) errors.niches = `Select up to ${MAX_PARTNER_NICHES} niches.`;
   if (type === "helper" && roles.length === 0) errors.roles_needed = "Select who you need.";
@@ -72,8 +76,10 @@ export function validateStructuredCollab(form: FormData): Result {
   if (where !== "online" && where !== "city") errors.city_slug = "Select a city.";
   else if (where === "city" && !CITIES.some(([c]) => c === city)) errors.city_slug = "Select a city.";
   if (idea.length > IDEA_MAX) errors.description = `Keep it under ${IDEA_MAX} characters.`;
+  const pay = validatePay({ type: form.get("pay_type"), amount: form.get("pay_amount") }, false);
+  if (!pay.ok) Object.assign(errors, pay.errors);
 
-  if (Object.keys(errors).length || !type) return { ok: false, errors };
+  if (Object.keys(errors).length || !type || !pay.ok) return { ok: false, errors };
   const finalRoles: Skill[] = type === "helper" ? roles : ["content_creator"];
   return {
     ok: true,
@@ -90,6 +96,8 @@ export function validateStructuredCollab(form: FormData): Result {
       partner_size: type === "helper" ? "any" : size!,
       timing,
       partner_gender: gender,
+      ...(pay.value.pay_type ? { pay_type: pay.value.pay_type } : {}),
+      ...(pay.value.pay_amount ? { pay_amount: pay.value.pay_amount } : {}),
     },
   };
 }

@@ -6,6 +6,7 @@ import { useFormStatus } from "react-dom";
 import { createCollab } from "@/app/collabs/actions";
 import { CITIES, NICHES, SKILLS } from "@/lib/catalog";
 import { COLLAB_TYPES, PARTNER_GENDERS, PARTNER_SIZES, collabTitle, type CollabType } from "@/lib/collabs/structure";
+import { PAY_AMOUNT_MAX, PAY_TYPES } from "@/lib/pay/pay";
 import type { FormState } from "@/lib/profile/types";
 import { CollabFacts, CollabTypeTag } from "./collab-facts";
 
@@ -13,7 +14,7 @@ function PostButton() {
   const { pending } = useFormStatus();
   return (
     <button type="submit" disabled={pending} className="btn-dark h-12 w-full text-base">
-      {pending ? "Posting…" : "Post collab"}
+      {pending ? "Posting…" : "Post project"}
     </button>
   );
 }
@@ -22,7 +23,7 @@ function PopupButton() {
   const { pending } = useFormStatus();
   return (
     <button type="submit" data-popup disabled={pending} className="btn-dark h-12 w-full text-base">
-      {pending ? "Posting…" : "Save and post collab"}
+      {pending ? "Posting…" : "Save and post project"}
     </button>
   );
 }
@@ -97,6 +98,7 @@ function TickForm({ missing }: { missing: readonly string[] }) {
   const [role, setRole] = useState("");
   const [gender, setGender] = useState("");
   const [size, setSize] = useState("");
+  const [pay, setPay] = useState("");
   const [pCity, setPCity] = useState("");
   const [pNiche, setPNiche] = useState("");
   const [pInsta, setPInsta] = useState("");
@@ -125,7 +127,7 @@ function TickForm({ missing }: { missing: readonly string[] }) {
       <input type="hidden" name="where" value={!where ? "" : where === "online" ? "online" : "city"} />
       {where && where !== "online" && <input type="hidden" name="city_slug" value={where} />}
 
-      <Select label="Collab type" name="collab_type" value={type} onChange={setType} options={TYPE_OPTIONS} error={e.collab_type} />
+      <Select label="Project type" name="collab_type" value={type} onChange={setType} options={TYPE_OPTIONS} error={e.collab_type} />
       {helper && <Select label="Who do you need?" name="roles_needed" value={role} onChange={setRole} options={ROLE_OPTIONS} error={e.roles_needed} />}
       <Select label={helper ? "City" : "Partner's city"} name="where_pick" value={where} onChange={setWhere} options={WHERE_OPTIONS} error={e.city_slug} />
       <Select label={helper ? "Your niche" : "Partner's niche"} name="niches" value={niche} onChange={setNiche} options={NICHES} error={e.niches} />
@@ -147,10 +149,20 @@ function TickForm({ missing }: { missing: readonly string[] }) {
           error={e.partner_size}
         />
       )}
+      <Select label="Compensation (optional)" name="pay_type" value={pay} onChange={setPay} options={PAY_TYPES} placeholder="Not specified" error={e.pay_type} />
+      {pay && pay !== "unpaid" && (
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="pay_amount" className="text-[15px] font-semibold text-ink">
+            Amount or range <span className="font-normal text-muted">(optional)</span>
+          </label>
+          <input id="pay_amount" name="pay_amount" maxLength={PAY_AMOUNT_MAX} placeholder="e.g. ₹2,000 per reel" aria-invalid={!!e.pay_amount} className="input h-12 text-base" />
+          {e.pay_amount && <p className="text-sm text-danger">{e.pay_amount}</p>}
+        </div>
+      )}
 
       {ct && (
         <div className="flex flex-col gap-2">
-          <p className="text-sm font-semibold text-muted">Preview of your collab</p>
+          <p className="text-sm font-semibold text-muted">Preview of your project</p>
           <div className="flex flex-col gap-2.5 rounded-2xl border border-dashed border-[#cfcbc3] bg-card p-4">
             <CollabTypeTag type={ct} />
             <p className="text-base leading-snug font-semibold">{collabTitle(ct, niches, finalRoles)}</p>
@@ -163,6 +175,7 @@ function TickForm({ missing }: { missing: readonly string[] }) {
                 timing: null,
                 city_slug: where && where !== "online" ? where : null,
                 roles_needed: finalRoles as never,
+                pay_type: (pay || null) as never,
               }}
             />
           </div>
@@ -190,7 +203,7 @@ function TickForm({ missing }: { missing: readonly string[] }) {
               <p id="profile-first-title" className="text-lg font-semibold">
                 Complete your profile first
               </p>
-              <p className="text-sm text-muted">Add these details and your collab will be posted right away.</p>
+              <p className="text-sm text-muted">Add these details and your project will be posted right away.</p>
             </div>
             {missing.includes("City") && (
               <Select label="Your city" name="p_city" value={pCity} onChange={setPCity} options={CITIES} error={e.p_city} />

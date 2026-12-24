@@ -13,7 +13,7 @@ import { requireOrg } from "@/lib/brand-collabs/require";
 import { closesLabel } from "@/lib/collabs/open-days";
 import { compactNumber } from "@/lib/format";
 
-export const metadata: Metadata = { title: "Brand collab · Peerpop", robots: { index: false } };
+export const metadata: Metadata = { title: "Brand deal · Peerpop", robots: { index: false } };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -50,22 +50,22 @@ async function BrandCollab({ params, searchParams }: PageProps<"/brand/collabs/[
       <div>
         {!justPosted && (
           <Link href="/brand" className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink">
-            <ArrowLeft size={16} /> All brand collabs
+            <ArrowLeft size={16} /> All brand deals
           </Link>
         )}
-        <h1 className="page-title">{justPosted ? "Brand collab posted" : "Your brand collab"}</h1>
+        <h1 className="page-title">{justPosted ? "Brand deal posted" : "Your brand deal"}</h1>
         <p className="mt-1 text-muted">{justPosted ? "Sit back. Creators come to you." : "Creators who are interested show up below."}</p>
       </div>
 
       <section className="card flex flex-col gap-4 p-5 sm:p-6">
         {justPosted && (
           <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-ink px-3 py-1.5 text-sm font-semibold text-brand">
-            <Check size={15} strokeWidth={3} /> Brand collab posted
+            <Check size={15} strokeWidth={3} /> Brand deal posted
           </span>
         )}
         <div className="flex flex-col gap-3 rounded-2xl border border-line p-4">
           <span className="inline-flex items-center gap-1 self-start rounded-full bg-brand px-2.5 py-1 text-xs font-semibold text-ink">
-            <BriefcaseBusiness size={12} /> Brand collab
+            <BriefcaseBusiness size={12} /> Brand deal
           </span>
           <p className="text-lg leading-snug font-semibold">{collab.requirement}</p>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
@@ -80,13 +80,13 @@ async function BrandCollab({ params, searchParams }: PageProps<"/brand/collabs/[
         <p className="text-sm text-muted">
           {open
             ? `Creators who fit can now apply. We'll let you know when they do. ${closes ?? ""}.`
-            : "This brand collab is closed. Creators can't apply any more, but you can still chat with those who did."}
+            : "This brand deal is closed. Creators can't apply any more, but you can still chat with those who did."}
         </p>
 
         <div className="flex flex-col gap-2">
           <h2 className="text-sm font-semibold text-muted">Interested creators · {applicants.length}</h2>
           {applicants.length === 0 ? (
-            <p className="rounded-2xl bg-sunken px-4 py-5 text-center text-sm text-muted">No one yet. Creators see your brand collab on their Home under Brand Collabs.</p>
+            <p className="rounded-2xl bg-sunken px-4 py-5 text-center text-sm text-muted">No one yet. Creators see your brand deal on their Home under Brand Deals.</p>
           ) : (
             <ul className="flex flex-col gap-2">
               {applicants.map((a) => {
@@ -127,20 +127,20 @@ async function BrandCollab({ params, searchParams }: PageProps<"/brand/collabs/[
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/brand/new" className="btn-secondary">
-          Post another brand collab
+          Post another brand deal
         </Link>
         {open && (
           <form action={closeBrandCollab}>
             <input type="hidden" name="id" value={collab.id} />
             <button type="submit" className="text-sm font-medium text-muted hover:text-ink">
-              Close this brand collab
+              Close this brand deal
             </button>
           </form>
         )}
       </div>
       {justPosted && (
         <Link href="/brand" className="text-center text-sm font-semibold text-ink hover:underline">
-          Go to all brand collabs
+          Go to all brand deals
         </Link>
       )}
     </>

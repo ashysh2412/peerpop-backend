@@ -7,7 +7,7 @@ const LINES: Record<(typeof DIGEST_KINDS)[number] | "messages" | "new_member" | 
   messages: ["unread message", "unread messages"],
   post_like: ["new like on your posts", "new likes on your posts"],
   post_comment: ["new comment on your posts", "new comments on your posts"],
-  collab_new: ["new collab call that may suit you", "new collab calls that may suit you"],
+  collab_new: ["new project call that may suit you", "new project calls that may suit you"],
   new_member: ["new creator near you or in your niche", "new creators near you or in your niche"],
   group_request: ["request to join your group", "requests to join your groups"],
   group_accepted: ["group accepted you", "groups accepted you"],

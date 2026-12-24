@@ -24,7 +24,7 @@ import { canExtend, closesLabel } from "@/lib/collabs/open-days";
 import { getSessionUser } from "@/lib/supabase/session";
 import { CollabSkeleton } from "@/components/skeleton";
 
-export const metadata: Metadata = { title: "Collab · Peerpop" };
+export const metadata: Metadata = { title: "Project · Peerpop" };
 
 function currentTime() {
   return Date.now();
@@ -78,18 +78,18 @@ async function CollabDetail({ params }: Pick<PageProps<"/collabs/[id]">, "params
   const right = (
     <>
       {fromAuthor.length > 0 && <CollabsRail collabs={fromAuthor} title={`More from ${author.display_name.split(" ")[0]}`} />}
-      <CollabsRail collabs={others} title="Other open collabs" />
+      <CollabsRail collabs={others} title="Other open projects" />
     </>
   );
 
   return (
     <AppShell shell={shell} brand={brand} right={right}>
-      <BackLink href="/collabs">All collabs</BackLink>
+      <BackLink href="/collabs">All projects</BackLink>
       <article className="card flex flex-col gap-6 p-5 sm:p-7">
         <div className="flex flex-col gap-3">
           <p className={`flex items-center gap-1.5 text-sm font-semibold ${open ? "text-success" : "text-muted"}`}>
             <span className={`h-2 w-2 rounded-full ${open ? "bg-success" : "bg-field"}`} aria-hidden />
-            {open ? "Open collab" : "Closed"}
+            {open ? "Open project" : "Closed"}
             {open && closesLabel(collab.closes_at, now) && <span className="font-normal text-muted">· {closesLabel(collab.closes_at, now)}</span>}
           </p>
           <CollabTypeTag type={collab.collab_type} className="text-sm" />
@@ -163,9 +163,9 @@ async function CollabDetail({ params }: Pick<PageProps<"/collabs/[id]">, "params
         </Link>
       ) : brand ? (
         <p className="rounded-2xl bg-sunken px-4 py-3 text-sm text-muted">
-          This is a collab between creators. To find creators for your {brand.org.org_type === "agency" ? "agency" : "brand"},{" "}
+          This is a project between creators. To find creators for your {brand.org.org_type === "agency" ? "agency" : "brand"},{" "}
           <Link href="/brand/new" className="font-semibold text-ink underline">
-            post a brand collab
+            post a brand deal
           </Link>
           .
         </p>
@@ -224,7 +224,7 @@ async function VisitorPanel({
       </section>
     );
   }
-  if (!open) return <p className="card p-5 text-muted">This collab is closed.</p>;
+  if (!open) return <p className="card p-5 text-muted">This project is closed.</p>;
   return (
     <section className="card flex flex-col gap-3 p-5 sm:p-6">
       <h2 className="text-lg font-semibold">Want in?</h2>
@@ -264,7 +264,7 @@ async function AuthorPanel({ postId, open, now, extend }: { postId: string; open
         {open && (
           <form action={closeCollab}>
             <input type="hidden" name="id" value={postId} />
-            <button className="btn-secondary btn-sm">Close collab</button>
+            <button className="btn-secondary btn-sm">Close project</button>
           </form>
         )}
         <ConfirmForm action={deleteCollab} message="Delete this collab? Everyone who replied will lose it too. This can't be undone.">

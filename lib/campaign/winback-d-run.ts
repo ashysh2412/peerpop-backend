@@ -114,7 +114,7 @@ export async function sendWinbackRun(now: number, { limit = WINBACK_DAILY, sched
   if (!WINBACK_ON) return { sent: 0, note: "off" };
   if (!resendKey()) return { sent: 0, note: "no email key" };
   const db = createAdminClient();
-  if ((await openCollabCount(db, now)) < WINBACK_MIN_OPEN_COLLABS) return { sent: 0, note: "too few open collabs" };
+  if ((await openCollabCount(db, now)) < WINBACK_MIN_OPEN_COLLABS) return { sent: 0, note: "too few open projects" };
 
   const { eligible, recent } = await winbackAudience(db, now);
   const pick = eligible.filter((c) => !recent.has(c.user_id)).slice(0, limit);
@@ -244,12 +244,14 @@ export async function winbackRows(db: Db) {
   return (data ?? []) as WinbackRow[];
 }
 
-/** Counts a click on the email button (first click only) and says the person came back. */
+/** Counts a click on any campaign email's button (first click only), says the person came back, and returns the campaign. */
 export async function recordWinbackClick(sendId: string) {
   const db = createAdminClient();
   const at = new Date().toISOString();
   await db.from("campaign_sends").update({ clicked_at: at }).eq("id", sendId).is("clicked_at", null);
   await db.from("campaign_sends").update({ returned_at: at }).eq("id", sendId).is("returned_at", null);
+  const { data } = await db.from("campaign_sends").select("campaign").eq("id", sendId).maybeSingle();
+  return (data?.campaign as string | undefined) ?? null;
 }
 
 /** "Send a test to me": the real email for one real eligible creator, sent only to the admin. */

@@ -1,5 +1,6 @@
 "use server";
 
+import { postTypeToSave } from "@/lib/feed/post-types";
 import { refresh } from "next/cache";
 import { POST_IMAGE_BUCKET, POST_MAX_PHOTOS, POST_VIDEO_BUCKET, getComments } from "@/lib/feed/data";
 import { isOwnAvatarPath } from "@/lib/profile/avatar";
@@ -65,6 +66,9 @@ export async function createPost(_prev: FormState, form: FormData): Promise<Form
   if (videoPath && !isOwnAvatarPath(videoPath, user.id)) return { message: "That upload isn't yours." };
 
   const row: Record<string, unknown> = { author_id: user.id, body, link_url: link, image_path: image, group_id: group };
+  // Optional post type (SQL 41). General update is saved as empty, like every older post.
+  const postType = postTypeToSave(form.get("post_type"));
+  if (postType) row.post_type = postType;
   // video_path is only sent with a video, so posts work the same before the database change is run.
   if (videoPath) row.video_path = videoPath;
   // more_images is only sent when there is more than one photo, so one-photo posts work the same as before.

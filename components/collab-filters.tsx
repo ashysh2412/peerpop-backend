@@ -25,7 +25,7 @@ export function CollabFilters({ filters }: { filters: F }) {
   const any = filters.type || filters.city || filters.role || filters.niche;
   return (
     <div className={`-mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 ${pending ? "opacity-60" : ""}`}>
-      <OptionPill label="Collab type" anyLabel="Any type" options={TYPE_OPTIONS} value={filters.type ?? null} onPick={(v) => go({ type: v })} />
+      <OptionPill label="Project type" anyLabel="Any type" options={TYPE_OPTIONS} value={filters.type ?? null} onPick={(v) => go({ type: v })} />
       <OptionPill label="City" anyLabel="Anywhere" options={CITIES} value={filters.city} onPick={(v) => go({ city: v })} />
       <OptionPill label="Role needed" anyLabel="Any role" options={SKILLS} value={filters.role} onPick={(v) => go({ role: v })} />
       <OptionPill label="Niche" anyLabel="Any niche" options={NICHES} value={filters.niche} onPick={(v) => go({ niche: v })} />

@@ -49,7 +49,7 @@ export async function createCollab(_prev: FormState, form: FormData): Promise<Fo
     supabase.from("official_accounts").select("user_id").eq("user_id", user.id).maybeSingle(),
   ]);
   if (!official && (open ?? 0) >= MAX_OPEN_COLLABS)
-    return { message: `You already have ${MAX_OPEN_COLLABS} open collabs. Close one in My collabs to post a new one.` };
+    return { message: `You already have ${MAX_OPEN_COLLABS} open collabs. Close one in My projects to post a new one.` };
   // Missing city, niche or Insta page: the popup sends them with the collab. Save them, then post.
   const gaps = await getCollabGaps(supabase, user.id);
   if (gaps.length) {
@@ -129,7 +129,7 @@ export async function expressInterest(_prev: FormState, form: FormData): Promise
   const { error } = await supabase.from("collab_interests").insert({ post_id: postId, user_id: user.id, message });
   if (error) {
     if (error.code === "23505") return { ok: true, message: "You've already shown interest." };
-    if (error.message.includes("closed")) return { message: "This collab is closed." };
+    if (error.message.includes("closed")) return { message: "This project is closed." };
     if (error.message.includes("own post")) return { message: "This is your own collab." };
     if (error.message.includes("cannot respond")) return { message: "You can't respond to this collab." };
     return { message: TRY_AGAIN };

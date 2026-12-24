@@ -61,7 +61,7 @@ export function GetStarted({ steps, compact }: { steps: StarterSteps; compact?: 
         <div className="bg-brand-gradient h-full rounded-full" style={{ width: `${(done / items.length) * 100}%` }} />
       </div>
       <p className="text-xs text-muted">
-        {done} of {items.length} done. Complete profiles get more collab requests.
+        {done} of {items.length} done. Complete profiles get more project requests.
       </p>
       <ul className="-mx-2 flex flex-col">
         {items.map((i) => (
@@ -87,13 +87,13 @@ function NewCollabs({ collabs, fits = [] }: { collabs: Collab[]; fits?: string[]
   return (
     <section className="card flex flex-col gap-3 p-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold">New collabs</h2>
+        <h2 className="text-sm font-semibold">New projects</h2>
         <Link href="/collabs" className="text-xs font-semibold text-brand-ink hover:underline">
           See all
         </Link>
       </div>
       {collabs.length === 0 ? (
-        <p className="text-sm text-muted">No open collabs right now. Start one and creators will hear about it.</p>
+        <p className="text-sm text-muted">No open projects right now. Start one and creators will hear about it.</p>
       ) : (
         <ul className="flex flex-col gap-1">
           {collabs.map((c) => (
@@ -117,22 +117,21 @@ function NewCollabs({ collabs, fits = [] }: { collabs: Collab[]; fits?: string[]
         </ul>
       )}
       <Link href="/collabs/new" className="btn-secondary btn-sm">
-        <Plus size={15} /> Post a collab
+        <Plus size={15} /> Post a project
       </Link>
     </section>
   );
 }
 
 /**
- * The right-hand column on Home for wide screens: your collab Jodi, the newest collabs, then setup.
+ * The right-hand column on Home for wide screens: Creator News, then the newest collabs (all of them live in Opportunities).
  * New creators aren't repeated here: they're in "Just joined".
  */
-export function HomeRail({ steps, collabs, jodi, fits }: { steps: StarterSteps; collabs: Collab[]; jodi?: ReactNode; fits?: string[] }) {
+export function HomeRail({ collabs, fits, news }: { collabs: Collab[]; fits?: string[]; news?: ReactNode }) {
   return (
     <aside className="hidden flex-col gap-4 lg:flex">
-      {jodi}
+      {news}
       <NewCollabs collabs={collabs} fits={fits} />
-      <GetStarted steps={steps} />
     </aside>
   );
 }

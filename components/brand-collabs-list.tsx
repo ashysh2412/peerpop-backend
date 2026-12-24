@@ -21,7 +21,10 @@ export function BrandCollabsList({
   now,
   missing = [],
   heading = "h2",
+  title = "Brand Collaborations",
 }: {
+  /** Opportunities → Brand Deals calls them "Brand Deals on Peerpop". */
+  title?: string;
   collabs: OpenBrandCollab[];
   now: number;
   /** Profile details still missing (city, niche, Insta page): asked for in a popup before "I'm in". */
@@ -32,7 +35,7 @@ export function BrandCollabsList({
   return (
     <section className="flex flex-col gap-4">
       <div className="card p-5 sm:p-6">
-        <Title className={heading === "h1" ? "page-title" : "text-lg font-semibold"}>Brand Collaborations</Title>
+        <Title className={heading === "h1" ? "page-title" : "text-lg font-semibold"}>{title}</Title>
         <p className="mt-1 text-sm text-muted">Brands and agencies post what they need. Tap &quot;I&apos;m in&quot; and they can chat with you here on Peerpop.</p>
       </div>
       {collabs.length === 0 ? (
@@ -40,7 +43,7 @@ export function BrandCollabsList({
           <span className="mb-1 flex h-12 w-12 items-center justify-center rounded-full bg-brand text-ink" aria-hidden>
             <BriefcaseBusiness size={22} />
           </span>
-          <p className="text-base font-semibold">No brand collabs open right now</p>
+          <p className="text-base font-semibold">No brand deals open right now</p>
           <p className="text-sm text-white/75">New ones from brands will show up here.</p>
         </div>
       ) : (
@@ -125,7 +128,7 @@ function BrandCollabCard({ collab: c, now, missing }: { collab: OpenBrandCollab;
           </p>
         </div>
         <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ink px-2.5 py-1 text-xs font-semibold text-brand">
-          <BriefcaseBusiness size={12} /> Brand collab
+          <BriefcaseBusiness size={12} /> Brand Deal
         </span>
       </div>
       <h3 className="text-lg leading-snug font-semibold tracking-tight">{c.requirement}</h3>

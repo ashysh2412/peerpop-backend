@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { loadShell } from "@/components/app-shell";
-import { PeopleRail } from "@/components/rail";
+import { BuildYourNetwork, PeopleRail } from "@/components/people-you-should-know";
+import { SeenPeople } from "@/components/seen-people";
+import { getPeopleToKnow } from "@/lib/people/data";
+import { parseSeen, seenCookie } from "@/lib/people/seen";
+import { cookies } from "next/headers";
 import { StickyRail } from "@/components/sticky-rail";
 import { type NetworkPerson, NetworkList } from "@/components/network-list";
 import { parseNetworkTab } from "@/lib/network/href";
@@ -9,7 +13,6 @@ import { updatedLabel } from "@/components/youtube-stats";
 import { NetworkSkeleton } from "@/components/skeleton";
 import { CITIES, NICHES, SKILLS, labelFor } from "@/lib/catalog";
 import { getNetwork } from "@/lib/connections/data";
-import { getMatches, getSuggestions } from "@/lib/feed/data";
 import { requireUser } from "@/lib/profile/data";
 
 export const metadata: Metadata = { title: "My network · Peerpop" };
@@ -31,19 +34,21 @@ function currentTime() {
 async function Network({ searchParams }: Pick<PageProps<"/network">, "searchParams">) {
   const { supabase, user } = await requireUser("/network");
   const shell = await loadShell(supabase, user);
-  const [{ tab: rawTab }, network, nearby] = await Promise.all([
-    searchParams,
-    getNetwork(supabase, user.id),
-    getSuggestions(supabase, shell.profile, 12),
-  ]);
-  // Nobody new nearby: fall back to Jodi matches, which always has someone (newest members at worst).
-  const pool = nearby.length > 0 ? nearby : (await getMatches(supabase, shell.profile, null)).slice(0, 12);
-  // Peerpop's own account isn't someone to "know".
-  const { data: official } = await supabase.from("official_accounts").select("user_id");
-  const skip = new Set((official ?? []).map((o) => o.user_id));
-  const people = pool.filter((p) => !skip.has(p.user_id)).slice(0, 8);
-  const tab = parseNetworkTab(rawTab);
   const now = currentTime();
+  const [{ tab: rawTab }, network, jar] = await Promise.all([searchParams, getNetwork(supabase, user.id), cookies()]);
+  const p = shell.profile;
+  // Same people and true reasons as Home (no one I'm connected to, waiting on, blocked, or me).
+  // With no connections yet they fill the page ("Build your network"); otherwise they sit on the right.
+  const none = network.connections.length === 0;
+  const people = await getPeopleToKnow(
+    supabase,
+    user.id,
+    { city_slug: p.city_slug, niches: p.niches, skills: p.skills, languages: p.languages ?? [] },
+    network.connections.length,
+    now,
+    { seen: parseSeen(jar.get(seenCookie("home"))?.value), limit: none ? 8 : 4 },
+  );
+  const tab = parseNetworkTab(rawTab);
 
   type Row = (typeof network.connections)[number];
   const person = (r: Row, since: string): NetworkPerson => {
@@ -67,8 +72,9 @@ async function Network({ searchParams }: Pick<PageProps<"/network">, "searchPara
   return (
     // No profile card or quick links here: the list gets the room, and suggestions sit on the right.
     <div className="mx-auto grid w-full max-w-[1240px] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]">
-      <NetworkList tab={tab} connections={connections} requests={requests} sent={sent} />
-      {people.length > 0 && (
+      <SeenPeople where="network" ids={people.map((x) => x.user_id)} />
+      <NetworkList tab={tab} connections={connections} requests={requests} sent={sent} build={none ? <BuildYourNetwork people={people} /> : undefined} />
+      {!none && people.length > 0 && (
         <StickyRail>
           <aside className="flex min-w-0 flex-col gap-4">
             <PeopleRail people={people} />

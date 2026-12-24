@@ -17,10 +17,10 @@ export function MyInterests({ interests, now }: { interests: MyInterest[]; now: 
     return (
       <div className="empty">
         <EmptyIcon icon={Handshake} />
-        <p className="font-semibold text-ink">You haven&apos;t joined a collab yet</p>
-        <p className="text-sm">Tap &ldquo;I&apos;m in&rdquo; on a collab you like. You&apos;ll see the answer here.</p>
+        <p className="font-semibold text-ink">You haven&apos;t joined a project yet</p>
+        <p className="text-sm">Tap &ldquo;I&apos;m in&rdquo; on a project you like. You&apos;ll see the answer here.</p>
         <Link href="/collabs" className="btn-primary btn-sm mt-1">
-          Browse collabs
+          Browse projects
         </Link>
       </div>
     );

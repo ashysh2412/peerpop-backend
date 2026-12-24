@@ -46,9 +46,9 @@ export async function LiveCollabs({ header = true, more = true, board = false }:
       <div className="flex flex-col items-center gap-2 text-center">
         <p className="flex items-center gap-2.5 rounded-full border-2 border-ink bg-card px-4 py-1.5 text-sm font-bold shadow-[3px_3px_0_var(--ink)]">
           <Dot />
-          Live Collabs
+          Live Projects
         </p>
-        <h3 className="text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">Open collabs right now</h3>
+        <h3 className="text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">Open projects right now</h3>
         <p className="text-muted">Real posts from creators looking for a partner. Join Peerpop to say you&apos;re in.</p>
       </div>
       )}
@@ -84,7 +84,7 @@ export async function LiveCollabs({ header = true, more = true, board = false }:
       {more && (
       <div className="flex justify-center">
         <Link href={`/login?next=${encodeURIComponent("/collabs")}`} className="btn btn-lg border-2 border-ink bg-card shadow-[3px_3px_0_var(--ink)] transition hover:rotate-2">
-          See all collabs <ArrowRight size={18} />
+          See all projects <ArrowRight size={18} />
         </Link>
       </div>
       )}
