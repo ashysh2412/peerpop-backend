@@ -102,7 +102,7 @@ function LiveBoard({ collabs, now }: { collabs: Collabs; now: number }) {
         <span className="flex items-center gap-2.5 text-sm font-bold tracking-wide">
           <Dot /> OPEN RIGHT NOW
         </span>
-        <span className="text-xs text-white/70">Real collabs posted on Peerpop</span>
+        <span className="text-xs text-white/70">Real projects posted on Peerpop</span>
       </div>
       <ul className="divide-y-2 divide-dashed divide-line">
         {collabs.map((c, i) => {
