@@ -105,7 +105,7 @@ function Feature({
   flip?: boolean;
 }) {
   return (
-    <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-12 lg:grid-cols-2 lg:gap-16">
       <Reveal from={flip ? "right" : "left"} className={`flex flex-col gap-4 ${flip ? "lg:order-2" : ""}`}>
         <Eyebrow>{eyebrow}</Eyebrow>
         <h3 className="text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">{title}</h3>
