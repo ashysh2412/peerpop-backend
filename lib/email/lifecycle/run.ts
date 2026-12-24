@@ -151,11 +151,41 @@ export async function sendWelcomeEmail(userId: string, now: number) {
     return false;
   }
   if ((await doneFor(db, WELCOME_CAMPAIGN, now)).has(userId)) return false;
-  const settings = await settingsFor(db, [userId]);
-  const { sent } = await sendCampaign(db, WELCOME_CAMPAIGN, [{ user_id: userId, email, first_name: firstName(profile.display_name as string | null) }], (r) =>
-    welcomeEmail(r.first_name, { cta: track(r.id), preferences: PREFERENCES_URL, unsubscribe: unsubLink(settings.get(userId)?.token, r.id) }),
-  );
-  return sent > 0;
+  const first_name = firstName(profile.display_name as string | null);
+  try {
+    const settings = await settingsFor(db, [userId]);
+    const { sent } = await sendCampaign(db, WELCOME_CAMPAIGN, [{ user_id: userId, email, first_name }], (r) =>
+      welcomeEmail(r.first_name, { cta: track(r.id), preferences: PREFERENCES_URL, unsubscribe: unsubLink(settings.get(userId)?.token, r.id) }),
+    );
+    return sent > 0;
+  } catch (err) {
+    // Leave a "failed" row with the reason, so Admin → Emails shows it and the hourly run tries again.
+    const reason = err instanceof Error ? err.message : String(err);
+    await db
+      .from("campaign_sends")
+      .upsert({ campaign: WELCOME_CAMPAIGN, user_id: userId, email, first_name, status: "failed", last_event: `error: ${reason.slice(0, 140)}` }, { onConflict: "campaign,user_id" });
+    throw err;
+  }
+}
+
+/**
+ * Backup for the welcome email (hourly): anyone whose profile was made in the last 2 days and who has no sent
+ * welcome email yet gets it now. sendWelcomeEmail checks everything again, so it's still once per account.
+ */
+export async function runWelcomeBackup(now: number) {
+  if (LIFECYCLE_MODE.welcome === "off") return 0;
+  const db = createAdminClient();
+  const since = new Date(now - 2 * DAY).toISOString();
+  const [{ data: fresh }, done] = await Promise.all([
+    db.from("creator_profiles").select("user_id").gte("created_at", since).limit(2000),
+    doneFor(db, WELCOME_CAMPAIGN, now),
+  ]);
+  let sent = 0;
+  for (const p of fresh ?? []) {
+    if (done.has(p.user_id as string)) continue;
+    if (await sendWelcomeEmail(p.user_id as string, now).catch((err) => console.error("welcome backup", err))) sent++;
+  }
+  return sent;
 }
 
 /**
