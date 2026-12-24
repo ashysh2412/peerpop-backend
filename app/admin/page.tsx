@@ -95,6 +95,9 @@ async function Admin({ searchParams }: Pick<PageProps<"/admin">, "searchParams">
         <Link href="/admin/campaign" className="btn-secondary">
           <Mail size={16} /> Email campaign
         </Link>
+        <Link href="/admin/emails" className="btn-secondary">
+          <Mail size={16} /> Welcome &amp; weekly emails
+        </Link>
         <Link href="/admin/jodi" className="btn-secondary">
           <HeartHandshake size={16} /> Auto Jodi
         </Link>

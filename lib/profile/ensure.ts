@@ -2,6 +2,7 @@ import "server-only";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { getOwnOrganisation } from "@/lib/org/data";
+import { sendWelcomeEmail } from "@/lib/email/lifecycle/run";
 import { welcomeNewMember } from "@/lib/jodi/auto";
 import type { createClient } from "@/lib/supabase/server";
 import type { SessionUser } from "@/lib/supabase/session";
@@ -49,8 +50,12 @@ export async function ensureProfile(supabase: Client, user: SessionUser) {
   if (!profile) throw new Error("Couldn't create a profile");
   // The Peerpop welcome chat, sent before the page opens (sending it "after" the page sometimes never happened).
   // A slow moment never holds the page up for long; Home sends it on the next visit if this one didn't.
+  // The welcome email goes out at the same time (once per account; lib/email/lifecycle).
   await Promise.race([
-    welcomeNewMember(user.id, Date.now()).catch((err) => console.error("instant welcome", err)),
+    Promise.all([
+      welcomeNewMember(user.id, Date.now()).catch((err) => console.error("instant welcome", err)),
+      sendWelcomeEmail(user.id, Date.now()).catch((err) => console.error("welcome email", err)),
+    ]),
     new Promise((resolve) => setTimeout(resolve, WELCOME_WAIT_MS)),
   ]);
   return { profile, created: true };

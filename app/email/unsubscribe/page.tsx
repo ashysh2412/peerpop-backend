@@ -18,7 +18,7 @@ export default function UnsubscribePage({ searchParams }: PageProps<"/email/unsu
 
 /** Asks before turning emails off, so link checkers in some inboxes can't do it by just opening the link. */
 async function Unsubscribe({ searchParams }: Pick<PageProps<"/email/unsubscribe">, "searchParams">) {
-  const { t, topic, done, error } = await searchParams;
+  const { t, topic, done, error, s } = await searchParams;
   const settings = (
     <p className="mt-4 text-sm text-muted">
       You can turn any email back on in{" "}
@@ -54,6 +54,7 @@ async function Unsubscribe({ searchParams }: Pick<PageProps<"/email/unsubscribe"
       <form action={unsubscribe} className="mt-5">
         <input type="hidden" name="t" value={t} />
         <input type="hidden" name="topic" value={topic} />
+        {typeof s === "string" && <input type="hidden" name="s" value={s} />}
         <button className="btn-primary">Turn off these emails</button>
       </form>
       {settings}
