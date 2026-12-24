@@ -1,5 +1,6 @@
 import "server-only";
 import { io } from "next/cache";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { getOwnOrganisation } from "@/lib/org/data";
 import { sendWelcomeEmail } from "@/lib/email/lifecycle/run";
@@ -50,13 +51,14 @@ export async function ensureProfile(supabase: Client, user: SessionUser) {
   if (!profile) throw new Error("Couldn't create a profile");
   // The Peerpop welcome chat, sent before the page opens (sending it "after" the page sometimes never happened).
   // A slow moment never holds the page up for long; Home sends it on the next visit if this one didn't.
-  // The welcome email goes out at the same time (once per account; lib/email/lifecycle).
   await Promise.race([
-    Promise.all([
-      welcomeNewMember(user.id, Date.now()).catch((err) => console.error("instant welcome", err)),
-      sendWelcomeEmail(user.id, Date.now()).catch((err) => console.error("welcome email", err)),
-    ]),
+    welcomeNewMember(user.id, Date.now()).catch((err) => console.error("instant welcome", err)),
     new Promise((resolve) => setTimeout(resolve, WELCOME_WAIT_MS)),
   ]);
+  // The welcome email (once per account; lib/email/lifecycle). after() keeps the server running until it's sent,
+  // even once the page has opened; sending it inside the race above sometimes stopped halfway (24 Dec test).
+  // The hourly run (/api/cron/lifecycle-emails) is the backup.
+  const joinedAt = Date.now();
+  after(() => sendWelcomeEmail(user.id, joinedAt).catch((err) => console.error("welcome email", err)));
   return { profile, created: true };
 }
