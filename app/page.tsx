@@ -14,7 +14,7 @@ import { NICHES, POPULAR_NICHES, SKILLS } from "@/lib/catalog";
 
 // The characters in /public/characters are Open Peeps by Pablo Stanley (CC0), drawn with DiceBear.
 // Names and numbers on this page are made-up examples, not real accounts.
-type Who = "riya" | "arjun" | "sana" | "kabir" | "neha" | "om" | "isha" | "rohan" | "dev" | "meera";
+type Who = "riya" | "arjun" | "sana" | "kabir" | "neha" | "om" | "isha" | "rohan" | "dev" | "meera" | "riya-tired" | "riya-asleep" | "kabir-smile";
 
 function Peep({ who, size, className = "" }: { who: Who; size: number; className?: string }) {
   return <Image src={`/characters/${who}.svg`} alt="" width={size} height={size} unoptimized className={className} />;
@@ -95,7 +95,7 @@ function ProfileMock() {
         </div>
       </div>
       <div className="flex flex-wrap gap-1.5">
-        {["Anchor", "Editor", "Scriptwriter"].map((s, i) => (
+        {["Anchor", "Food stylist", "Scriptwriter"].map((s, i) => (
           <span key={s} className={`rounded-full border-2 border-ink px-3 py-0.5 text-xs font-bold ${["bg-pop-pink", "bg-pop-sky", "bg-pop-mint"][i]}`}>
             {s}
           </span>
@@ -127,7 +127,7 @@ function ProfileMock() {
       <div className="grid grid-cols-3 gap-2" aria-hidden>
         {["bg-pop-sky", "bg-pop-mint", "bg-pop-pink"].map((bg, i) => (
           <div key={bg} className={`flex aspect-[4/5] items-end justify-center overflow-hidden rounded-xl border-2 border-ink ${bg}`}>
-            <Peep who={(["arjun", "isha", "kabir"] as Who[])[i]} size={90} className="h-auto w-full" />
+            <Peep who={(["arjun", "isha", "kabir-smile"] as Who[])[i]} size={90} className="h-auto w-full" />
           </div>
         ))}
       </div>
@@ -164,7 +164,7 @@ function NetworkKitMock() {
         })}
       </div>
       <div className="-mt-2 ml-6 flex rotate-2 items-center gap-3 rounded-2xl border-2 border-ink bg-card p-3 shadow-[4px_4px_0_var(--ink)]">
-        <Face who="kabir" size={44} bg="bg-pop-mint" />
+        <Face who="kabir-smile" size={44} bg="bg-pop-mint" />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold">An editor, 10 min away</p>
           <p className="truncate text-xs text-muted">&ldquo;I edit food reels. Chai and a plan?&rdquo;</p>
@@ -194,7 +194,7 @@ function NightMock() {
           <span className="ml-3 truncate font-mono text-xs text-white/60">final_v7_REAL_final.mp4</span>
         </div>
         <div className="flex aspect-video items-end justify-center overflow-hidden rounded-lg bg-pop-yellow">
-          <Peep who="riya" size={170} className="h-[90%] w-auto" />
+          <Peep who="riya-tired" size={170} className="h-[90%] w-auto" />
         </div>
         <div className="relative mt-3 flex flex-col gap-1.5">
           <div className="flex gap-1"><span className="h-3 w-1/3 rounded bg-pop-sky" /><span className="h-3 w-1/4 rounded bg-pop-sky/70" /><span className="h-3 w-1/3 rounded bg-pop-sky" /></div>
@@ -224,7 +224,7 @@ function ShootMock() {
         </span>
         <p className="text-xl leading-snug font-semibold tracking-tight">Street food reel, Sunday morning</p>
         <div className="flex items-end justify-center gap-4">
-          {([["riya", "bg-pop-yellow", "Food creator"], ["kabir", "bg-pop-mint", "Editor"]] as [Who, string, string][]).map(([w, bg, role]) => (
+          {([["riya", "bg-pop-yellow", "Food creator"], ["kabir-smile", "bg-pop-mint", "Editor"]] as [Who, string, string][]).map(([w, bg, role]) => (
             <div key={w} className="flex flex-col items-center gap-2">
               <span className={`overflow-hidden rounded-2xl border-2 border-ink ${bg}`}>
                 <Peep who={w} size={120} className="h-auto w-28" />
@@ -249,12 +249,12 @@ function SleepMock() {
       <p className="flex items-center gap-2 font-hand text-4xl font-bold text-brand"><Clock size={26} /> 10:58 p.m.</p>
       <div className="relative">
         <span className="flex items-end justify-center overflow-hidden rounded-full border-2 border-white/80 bg-pop-lilac">
-          <Peep who="riya" size={140} className="h-auto w-32" />
+          <Peep who="riya-asleep" size={140} className="h-auto w-32" />
         </span>
         <span className="absolute -top-2 -right-8 font-hand text-3xl font-bold text-white/80">z z z</span>
       </div>
       <div className="flex w-full items-center gap-3 rounded-2xl border-2 border-ink bg-card p-3 text-ink">
-        <Face who="kabir" size={40} bg="bg-pop-mint" />
+        <Face who="kabir-smile" size={40} bg="bg-pop-mint" />
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1 text-xs font-semibold text-muted"><MessageCircle size={12} /> Peerpop chat</p>
           <p className="text-sm font-semibold">Final cut is done ✓ Sleep, I&apos;ll send it.</p>
@@ -296,7 +296,7 @@ function StoryScene({ n, time, title, visual, flip = false }: { n: number; time:
       <span className="absolute top-1/2 left-1/2 hidden h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-ink bg-brand lg:block" aria-hidden />
       <Reveal from={flip ? "right" : "left"} className={`flex flex-col gap-3 ${flip ? "lg:order-2" : "lg:items-end lg:text-right"}`}>
         <span className="font-hand text-2xl font-bold text-brand-ink">scene {n}</span>
-        <span className="flex items-center gap-1.5 self-start rounded-full bg-ink px-3 py-1 text-sm font-semibold text-brand lg:self-auto">
+        <span className="flex w-fit items-center gap-1.5 rounded-full bg-ink px-3 py-1 text-sm font-semibold text-brand">
           <Clock size={14} /> {time}
         </span>
         <h3 className="max-w-md text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">{title}</h3>
@@ -412,13 +412,13 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="mx-auto flex w-full max-w-6xl flex-col items-center gap-5 px-4 pt-20 pb-6 text-center">
+      <section className="mx-auto flex w-full max-w-6xl flex-col items-center gap-5 px-4 pt-12 pb-6 text-center sm:pt-20">
         <Eyebrow>whatever you create, you belong here</Eyebrow>
         <div className="flex max-w-3xl flex-wrap justify-center gap-2">
           {SKILLS.map(([v, l], i) => (
             <span
               key={v}
-              className={`rounded-full border-2 border-ink px-4 py-1.5 text-sm font-bold ${["bg-pop-yellow", "bg-pop-sky", "bg-pop-mint", "bg-pop-pink", "bg-pop-lilac"][i % 5]} ${i % 2 ? "rotate-2" : "-rotate-2"}`}
+              className={`rounded-full border-2 border-ink px-4 py-1.5 text-sm font-bold ${i >= 8 ? "hidden sm:inline-block" : ""} ${["bg-pop-yellow", "bg-pop-sky", "bg-pop-mint", "bg-pop-pink", "bg-pop-lilac"][i % 5]} ${i % 2 ? "rotate-2" : "-rotate-2"}`}
             >
               {l}s
             </span>
@@ -426,7 +426,7 @@ export default function LandingPage() {
           {NICHES.filter(([v]) => (POPULAR_NICHES as readonly string[]).includes(v)).map(([v, l], i) => (
             <span
               key={v}
-              className={`rounded-full border-2 border-ink bg-card px-4 py-1.5 text-sm font-semibold ${i % 3 === 0 ? "rotate-1" : i % 3 === 1 ? "-rotate-1" : ""}`}
+              className={`hidden rounded-full border-2 border-ink bg-card px-4 py-1.5 text-sm font-semibold sm:inline-block ${i % 3 === 0 ? "rotate-1" : i % 3 === 1 ? "-rotate-1" : ""}`}
             >
               {l}
             </span>
