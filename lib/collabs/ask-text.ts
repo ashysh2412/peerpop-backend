@@ -57,7 +57,7 @@ You are now part of a growing community of creators.
 
 No matter how many followers you have, you belong here.
 
-Complete your profile and start building your network.
+Start building your network today.
 
 Get Started: www.peerpop.in/start
 
