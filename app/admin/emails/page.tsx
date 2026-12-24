@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { BackLink } from "@/components/back-link";
 import { RowsSkeleton } from "@/components/skeleton";
 import { isConfirmedAdmin } from "@/lib/admin/access";
-import { lifecycleStats, recentLifecycleSends, type LifecycleStats } from "@/lib/email/lifecycle/run";
+import { lifecycleStats, recentLifecycleSends, recentSignupsWelcome, type LifecycleStats } from "@/lib/email/lifecycle/run";
 import { LIFECYCLE_MODE, type LifecycleKind } from "@/lib/email/lifecycle/rules";
 import { requireUser } from "@/lib/profile/data";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -20,6 +20,10 @@ const ABOUT: Record<LifecycleKind, [string, string]> = {
 };
 const MODE_TEXT = { off: "Off", test: "Test: only your own emails", live: "Live: all members" } as const;
 
+function currentTime() {
+  return Date.now();
+}
+
 export default function EmailsPage() {
   return (
     <main className="page flex max-w-3xl flex-col gap-6">
@@ -34,7 +38,7 @@ async function Emails() {
   const { supabase } = await requireUser("/admin/emails");
   if (!(await isConfirmedAdmin(supabase))) notFound();
   const db = createAdminClient();
-  const [stats, recent] = await Promise.all([lifecycleStats(db), recentLifecycleSends(db)]);
+  const [signups, stats, recent] = await Promise.all([recentSignupsWelcome(db, currentTime()), lifecycleStats(db), recentLifecycleSends(db)]);
   const when = (t: string) => new Date(t).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
   return (
     <>
@@ -45,6 +49,23 @@ async function Emails() {
           No two of these (or any email campaign) reach a member within 48 hours. Members who turned off &quot;Peerpop updates&quot; or the daily summary get none.
         </p>
       </div>
+      <section className="card flex flex-col gap-3 p-5">
+        <h2 className="text-lg font-semibold">Sign-ups in the last 2 days: welcome email</h2>
+        {signups.length === 0 ? (
+          <p className="text-sm text-muted">No sign-ups in the last 2 days.</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-line text-sm">
+            {signups.map((r) => (
+              <li key={`${r.email}-${r.joined}`} className="flex flex-col gap-0.5 py-2">
+                <span className="break-all font-medium">
+                  {r.email} <span className="font-normal text-muted">· joined {when(r.joined)}</span>
+                </span>
+                <span className="text-muted">{r.status}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       {stats.map((s) => (
         <Card key={s.kind} s={s} />
       ))}

@@ -136,21 +136,33 @@ async function sendCampaign(db: Db, campaign: string, people: Person[], render: 
 const track = (id: string, to?: string) => `${SITE_URL}/c/${id}${to ? `?to=${to}` : ""}`;
 const unsubLink = (token: string | undefined, id: string) => (token ? `${SITE_URL}/email/unsubscribe?t=${token}&topic=updates&s=${id}` : undefined);
 
+/** Why a member would NOT get the welcome email right now, or null when it should go. Shared by sending and Admin. */
+function welcomeBlock(x: { email: string | null | undefined; authCreated: string | null | undefined; official: boolean; hasProfile: boolean; done: boolean }, now: number) {
+  if (!x.email) return "no email address";
+  if (!x.hasProfile) return "no profile yet";
+  if (x.official) return "Peerpop account";
+  if (x.done) return "already sent";
+  if (!x.authCreated || !welcomeAllowed(x.authCreated, now)) return `account is older than 2 days (made ${x.authCreated?.slice(0, 10) ?? "?"})`;
+  if (!allowed("welcome", x.email)) return LIFECYCLE_MODE.welcome === "off" ? "welcome email is off" : "test mode: not one of your own emails";
+  return null;
+}
+
 /** 2. Welcome email, right after sign-up (called when a brand-new profile is made). Once per account, never for older accounts. */
 export async function sendWelcomeEmail(userId: string, now: number) {
   if (LIFECYCLE_MODE.welcome === "off") return false;
   const db = createAdminClient();
-  const [{ data: auth }, { data: profile }, officials] = await Promise.all([
+  const [{ data: auth }, { data: profile }, officials, done] = await Promise.all([
     db.auth.admin.getUserById(userId),
     db.from("creator_profiles").select("display_name").eq("user_id", userId).maybeSingle(),
     officialIds(db),
+    doneFor(db, WELCOME_CAMPAIGN, now),
   ]);
   const email = auth?.user?.email;
-  if (!email || !auth.user || !profile || officials.has(userId) || !welcomeAllowed(auth.user.created_at, now) || !allowed("welcome", email)) {
-    console.log(`welcome email skipped: ${!email ? "no email" : !profile ? "no profile" : !allowed("welcome", email) ? "test mode" : "not a new account"}`);
+  const block = welcomeBlock({ email, authCreated: auth?.user?.created_at, official: officials.has(userId), hasProfile: !!profile, done: done.has(userId) }, now);
+  if (block || !email || !profile) {
+    console.log(`welcome email skipped: ${block}`);
     return false;
   }
-  if ((await doneFor(db, WELCOME_CAMPAIGN, now)).has(userId)) return false;
   const first_name = firstName(profile.display_name as string | null);
   try {
     const settings = await settingsFor(db, [userId]);
@@ -166,6 +178,32 @@ export async function sendWelcomeEmail(userId: string, now: number) {
       .upsert({ campaign: WELCOME_CAMPAIGN, user_id: userId, email, first_name, status: "failed", last_event: `error: ${reason.slice(0, 140)}` }, { onConflict: "campaign,user_id" });
     throw err;
   }
+}
+
+/** Admin → Emails: everyone whose profile was made in the last 2 days, and what happens with their welcome email. */
+export async function recentSignupsWelcome(db: Db, now: number) {
+  const since = new Date(now - 2 * DAY).toISOString();
+  const [{ data: fresh }, { data: rows }, officials] = await Promise.all([
+    db.from("creator_profiles").select("user_id, display_name, created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(30),
+    db.from("campaign_sends").select("user_id, status, last_event").eq("campaign", WELCOME_CAMPAIGN).limit(50000),
+    officialIds(db),
+  ]);
+  const sendOf = new Map((rows ?? []).map((r) => [r.user_id as string, r]));
+  const out = [];
+  for (const p of fresh ?? []) {
+    const { data: auth } = await db.auth.admin.getUserById(p.user_id as string);
+    const send = sendOf.get(p.user_id as string);
+    const block = welcomeBlock(
+      { email: auth?.user?.email, authCreated: auth?.user?.created_at, official: officials.has(p.user_id as string), hasProfile: true, done: send?.status === "sent" },
+      now,
+    );
+    out.push({
+      email: auth?.user?.email ?? "(no email)",
+      joined: p.created_at as string,
+      status: send ? `${send.status}${send.last_event ? ` (${send.last_event})` : ""}` : block ? `not sent: ${block}` : "not sent yet: will go in the next hourly run",
+    });
+  }
+  return out;
 }
 
 /**
