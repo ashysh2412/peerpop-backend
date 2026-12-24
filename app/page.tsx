@@ -264,7 +264,7 @@ function HeroCollage() {
       ))}
       <Bubble className="top-[2%] left-[52%] rotate-3">let&apos;s shoot Sunday! 📸</Bubble>
       <Bubble className="top-[40%] left-[-2%] -rotate-6">I&apos;m in! 🙋</Bubble>
-      <Bubble className="top-[30%] right-[-4%] rotate-6">still editing at 1 a.m. 😴</Bubble>
+      <Bubble className="right-0 -bottom-[6%] rotate-3 sm:top-[30%] sm:right-[-4%] sm:bottom-auto sm:rotate-6">still editing at 1 a.m. 😴</Bubble>
       <span className="absolute right-[18%] bottom-[22%] flex rotate-6 items-center gap-1 rounded-full border-2 border-ink bg-card px-3 py-1 text-xs font-bold shadow-[3px_3px_0_var(--ink)]">
         <BadgeCheck size={14} className="text-brand-ink" /> 128K verified
       </span>
