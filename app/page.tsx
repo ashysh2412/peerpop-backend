@@ -415,7 +415,7 @@ export default function LandingPage() {
           </div>
           <div className="flex rotate-1 flex-col gap-2 rounded-2xl border-2 border-ink bg-pop-yellow p-5 shadow-[4px_4px_0_var(--ink)]">
             <p className="font-semibold">For brands and agencies</p>
-            <p className="text-sm text-ink/80">Post a Brand Deal with your city, niche and audience size. Creators say I&apos;m in, you see their profiles and chat on Peerpop.</p>
+            <p className="text-sm text-ink/80">Post what you need, with the city, niche and audience size you want. Creators say I&apos;m in, you see their profiles and chat on Peerpop.</p>
           </div>
         </div>
         <Suspense fallback={null}>
