@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { NewsItem } from "@/lib/news/rules";
-import { firstName, inQuietGap, pickDigest, reminderWindow, weekKey, weeklyRunNow, welcomeAllowed } from "./rules";
+import { firstName, shortLine, inQuietGap, pickDigest, reminderWindow, weekKey, weeklyRunNow, welcomeAllowed } from "./rules";
 
 const H = 3_600_000;
 const now = Date.parse("2026-12-28T05:15:00Z"); // Monday 10:45 AM IST
@@ -69,5 +69,15 @@ describe("pickDigest", () => {
   });
   it("sends nothing when there's too little", () => {
     expect(pickDigest({ news: [item("news", "A")], deals: [], events: [item("event", "E")] }, { city: null, niches: [], platforms: [] }, now)).toBeNull();
+  });
+});
+
+describe("shortLine", () => {
+  it("keeps only a short first sentence, never cut halfway", () => {
+    expect(shortLine("A one-day conference on growing a YouTube channel.")).toBe("A one-day conference on growing a YouTube channel.");
+    expect(shortLine("Myntra's programme is for nano creators. You earn about 8-12% on sales.")).toBe("Myntra's programme is for nano creators.");
+    expect(shortLine("No fixed minimum, e.g. 1.5 lakh views. Then more.")).toBe("No fixed minimum, e.g. 1.5 lakh views.");
+    expect(shortLine(`${"word ".repeat(30)}end. Second.`)).toBeNull();
+    expect(shortLine("")).toBeNull();
   });
 });

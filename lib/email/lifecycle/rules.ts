@@ -133,3 +133,25 @@ export type Section = keyof typeof SECTION_PATH;
 export function isSection(s: string | null): s is Section {
   return !!s && s in SECTION_PATH;
 }
+
+/** Longest one-line summary the weekly email shows under a headline. */
+export const SHORT_LINE_MAX = 90;
+
+/**
+ * The weekly email keeps each item short (owner, 24 Dec): only the summary's first sentence, and only when it's
+ * short enough. Never a sentence cut halfway: a long first sentence means no line at all (the headline says enough).
+ */
+export function shortLine(summary: string | null | undefined) {
+  const text = (summary ?? "").replace(/\s+/g, " ").trim();
+  if (!text) return null;
+  // A sentence ends at . ! ? before a space and a capital, number or quote, but not after e.g., i.e., vs., Rs. and the like.
+  const ends = /[.!?](?=\s+[A-Z0-9"'₹]|$)/g;
+  let first = text;
+  for (let m = ends.exec(text); m; m = ends.exec(text)) {
+    const before = text.slice(0, m.index + 1);
+    if (/(\b(e\.g|i\.e|etc|vs|rs|approx|no|st|dr|mr|mrs|ms)|\b[A-Z])\.$/i.test(before)) continue;
+    first = before;
+    break;
+  }
+  return first.length <= SHORT_LINE_MAX ? first : null;
+}

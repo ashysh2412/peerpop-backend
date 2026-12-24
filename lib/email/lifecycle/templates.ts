@@ -1,7 +1,7 @@
 // The three emails from the owner's 24 Dec brief, word for word. Pure, so they can be tested and previewed.
 import { escapeHtml } from "@/lib/email/templates";
 import { type NewsItem, dateRange, shortDate } from "@/lib/news/rules";
-import type { Digest } from "./rules";
+import { type Digest, shortLine } from "./rules";
 
 export const LOGO_URL = "https://www.peerpop.in/email-logo.png";
 const YELLOW = "#f0b100";
@@ -120,9 +120,9 @@ export function weeklyEmail(
     { title: "Upcoming Events", key: "events" as const, items: digest.events },
   ].filter((s) => s.items.length > 0);
 
-  const item = (i: NewsItem, url: string) => `<tr><td style="padding:0 0 16px">
+  const item = (i: NewsItem, url: string) => `<tr><td style="padding:0 0 14px">
 <a href="${url}" style="font-size:16px;font-weight:700;line-height:1.4;color:${INK};text-decoration:none">${escapeHtml(i.title)}</a>
-${i.summary ? `<div style="font-size:15px;line-height:1.5;color:${INK};margin-top:4px">${escapeHtml(i.summary)}</div>` : ""}
+${shortLine(i.summary) ? `<div style="font-size:15px;line-height:1.5;color:${INK};margin-top:4px">${escapeHtml(shortLine(i.summary)!)}</div>` : ""}
 <div style="font-size:13px;line-height:1.4;color:${MUTED};margin-top:4px">${escapeHtml(meta(i, now))}${meta(i, now) ? " · " : ""}<a href="${url}" style="color:${INK};font-weight:600">Read more</a></div>
 </td></tr>`;
 
@@ -138,7 +138,7 @@ ${i.summary ? `<div style="font-size:15px;line-height:1.5;color:${INK};margin-to
     hey,
     "",
     intro,
-    ...parts.flatMap((s) => ["", s.title.toUpperCase(), ...s.items.flatMap((i) => [`- ${i.title}`, ...(i.summary ? [`  ${i.summary}`] : []), `  ${meta(i, now)}`, `  ${links.section(s.key)}`])]),
+    ...parts.flatMap((s) => ["", s.title.toUpperCase(), ...s.items.flatMap((i) => [`- ${i.title}`, ...(shortLine(i.summary) ? [`  ${shortLine(i.summary)}`] : []), `  ${meta(i, now)}`, `  ${links.section(s.key)}`])]),
     "",
     `Explore Creator Industry: ${links.cta}`,
     "",
