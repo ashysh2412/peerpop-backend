@@ -68,7 +68,7 @@ export function welcomeEmail(name: string | null, links: Links): Rendered {
     "Welcome to Peerpop — a network built for creators like you!",
     "Connect with other creators, share your work, discover brand deals and creative projects, and stay updated with creator news and events.",
     "Whether you have 100 followers or 100,000, you belong here.",
-    "Let's start by building your creator profile.",
+    "Let's find your people.",
   ];
   const reason = "You're getting this once because you just joined Peerpop.";
   const body = [
