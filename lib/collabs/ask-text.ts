@@ -49,8 +49,6 @@ export function welcomeText(name: string | null): string {
   return `Welcome to Peerpop${first ? `, ${first}` : ""}! 👋
 You are now part of a growing community of creators.
 
-Here's what you can do on Peerpop:
-
 • Meet and connect with other creators.
 • Share your work and celebrate your achievements.
 • Find brand deals and creative projects.
@@ -59,9 +57,9 @@ Here's what you can do on Peerpop:
 
 No matter how many followers you have, you belong here.
 
-Complete your profile, let other creators discover you, and start building your network.
+Complete your profile and start building your network.
 
-Get started on Peerpop: www.peerpop.in/start
+Get Started: www.peerpop.in/start
 
 ${WELCOME_2412_MARKER}
 Team Peerpop`;
