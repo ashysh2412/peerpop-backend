@@ -1,4 +1,4 @@
-import { ArrowRight, BadgeCheck, Check, ChevronDown, ChevronRight, Eye, Lock, MapPin, UserPlus, Users } from "lucide-react";
+import { ArrowRight, BadgeCheck, BriefcaseBusiness, Check, ChevronDown, ChevronRight, Clock, Eye, Lock, MapPin, MessageCircle, UserPlus, Users } from "lucide-react";
 import { InstagramIcon, YouTubeIcon } from "@/components/brand-icons";
 import { CollabIcon } from "@/components/brand-icons";
 import Image from "next/image";
@@ -52,13 +52,6 @@ const TYPES: { label: string; who: Who; bg: string }[] = [
   { label: "Voiceover artists", who: "meera", bg: "bg-pop-lilac" },
 ];
 
-const STEPS = [
-  { title: "Build your profile", text: "Your skills, niche, city and Instagram or YouTube. Two minutes.", bg: "bg-pop-yellow", tilt: "-rotate-2" },
-  { title: "Show your work", text: "Your best videos and photos, with real follower numbers checked by Peerpop.", bg: "bg-pop-sky", tilt: "rotate-1" },
-  { title: "Meet your people", text: "Find creators by city, niche and skill. Connect with a short note.", bg: "bg-pop-mint", tilt: "-rotate-1" },
-  { title: "Grow together", text: "Chat, team up on a project, find brand deals. Ek reel. Do audience.", bg: "bg-pop-pink", tilt: "rotate-2" },
-];
-
 const FAQ = [
   {
     q: "Who can join Peerpop?",
@@ -85,58 +78,6 @@ const FAQ = [
 
 function Eyebrow({ children }: { children: ReactNode }) {
   return <p className="font-hand text-2xl font-bold text-brand-ink">{children}</p>;
-}
-
-function Feature({
-  eyebrow,
-  title,
-  text,
-  points,
-  visual,
-  note,
-  flip = false,
-}: {
-  eyebrow: string;
-  title: string;
-  text: string;
-  points: string[];
-  visual: ReactNode;
-  note: string;
-  flip?: boolean;
-}) {
-  return (
-    <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-12 lg:grid-cols-2 lg:gap-16">
-      <Reveal from={flip ? "right" : "left"} className={`flex flex-col gap-4 ${flip ? "lg:order-2" : ""}`}>
-        <Eyebrow>{eyebrow}</Eyebrow>
-        <h3 className="text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">{title}</h3>
-        <p className="text-lg leading-relaxed text-muted">{text}</p>
-        <ul className="flex flex-col gap-2.5 pt-1">
-          {points.map((p) => (
-            <li key={p} className="flex items-start gap-3 text-[15px]">
-              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-pop-mint">
-                <Check size={11} strokeWidth={3.5} />
-              </span>
-              {p}
-            </li>
-          ))}
-        </ul>
-      </Reveal>
-      <Reveal from={flip ? "left" : "right"} delay={120} className={`relative ${flip ? "lg:order-1" : ""}`}>
-        <div aria-hidden className="relative">
-          <div className={`absolute inset-0 rounded-[2rem] border-2 border-ink ${flip ? "rotate-2 bg-pop-yellow" : "-rotate-2 bg-pop-lilac"}`} />
-          <div className="relative rounded-[2rem] border-2 border-ink bg-card p-5 transition duration-300 hover:-translate-y-1 hover:rotate-[-0.5deg] sm:p-7">
-            {visual}
-          </div>
-          <p
-            className={`absolute -top-9 flex items-center gap-1 font-hand text-2xl font-bold text-ink ${flip ? "-left-2 sm:-left-6" : "-right-2 sm:-right-6"}`}
-          >
-            {note}
-            <Arrow className={`h-8 w-12 text-brand-ink ${flip ? "" : "-scale-x-100"}`} />
-          </p>
-        </div>
-      </Reveal>
-    </div>
-  );
 }
 
 function ProfileMock() {
@@ -223,10 +164,10 @@ function NetworkKitMock() {
         })}
       </div>
       <div className="-mt-2 ml-6 flex rotate-2 items-center gap-3 rounded-2xl border-2 border-ink bg-card p-3 shadow-[4px_4px_0_var(--ink)]">
-        <Face who="sana" size={44} bg="bg-pop-pink" />
+        <Face who="kabir" size={44} bg="bg-pop-mint" />
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold">New connect request</p>
-          <p className="truncate text-xs text-muted">&ldquo;Loved your food reels. Shoot together?&rdquo;</p>
+          <p className="text-sm font-semibold">An editor, 10 min away</p>
+          <p className="truncate text-xs text-muted">&ldquo;I edit food reels. Chai and a plan?&rdquo;</p>
         </div>
         <span className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-ink bg-pop-yellow"><Check size={16} strokeWidth={3} /></span>
       </div>
@@ -235,6 +176,138 @@ function NetworkKitMock() {
         <p className="text-xs text-ink/80"><span className="font-semibold text-ink">Contact unlocked.</span> WhatsApp and email show only after you both say yes.</p>
       </div>
     </div>
+  );
+}
+
+/** The trouble: an editing screen at 1 a.m. */
+function NightMock() {
+  return (
+    <div className="relative mx-auto w-full max-w-md pt-10" aria-hidden>
+      <span className="absolute top-0 right-4 h-16 w-16 rounded-full shadow-[inset_-14px_-6px_0_0_var(--brand)]" />
+      <Star className="absolute top-2 left-6 h-6 w-6 text-brand" />
+      <Sparks className="absolute top-14 right-28 h-6 w-6 text-white/70" />
+      <div className="rounded-2xl border-2 border-white/80 bg-[#1c1c1c] p-4 shadow-[6px_6px_0_var(--brand)]">
+        <div className="flex items-center gap-1.5 pb-3">
+          <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
+          <span className="ml-3 truncate font-mono text-xs text-white/60">final_v7_REAL_final.mp4</span>
+        </div>
+        <div className="flex aspect-video items-end justify-center overflow-hidden rounded-lg bg-pop-yellow">
+          <Peep who="riya" size={170} className="h-[90%] w-auto" />
+        </div>
+        <div className="relative mt-3 flex flex-col gap-1.5">
+          <div className="flex gap-1"><span className="h-3 w-1/3 rounded bg-pop-sky" /><span className="h-3 w-1/4 rounded bg-pop-sky/70" /><span className="h-3 w-1/3 rounded bg-pop-sky" /></div>
+          <div className="flex gap-1"><span className="h-3 w-1/5 rounded bg-pop-pink" /><span className="h-3 w-1/2 rounded bg-pop-pink/70" /></div>
+          <div className="flex gap-1"><span className="h-3 w-2/3 rounded bg-pop-mint/80" /></div>
+          <span className="absolute -top-1 bottom-[-4px] left-[58%] w-0.5 bg-[#ff5f57]" />
+        </div>
+        <div className="mt-4 flex items-center gap-3 text-xs text-white/70">
+          <span>Exporting…</span>
+          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/15"><span className="block h-full w-[23%] rounded-full bg-brand" /></span>
+          <span>23%</span>
+        </div>
+      </div>
+      <Bubble className="-bottom-5 -left-2 -rotate-3 text-ink sm:-left-8">one more export… 😴</Bubble>
+    </div>
+  );
+}
+
+/** Scene 3: the two of them on a shoot. */
+function ShootMock() {
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="h-6 rounded-t-xl border-2 border-ink bg-[repeating-linear-gradient(135deg,var(--ink)_0_14px,#fff_14px_28px)]" />
+      <div className="-mt-4 flex flex-col gap-4 rounded-b-2xl border-2 border-t-0 border-ink bg-card p-5">
+        <span className="flex items-center gap-1.5 self-start rounded-full bg-ink px-3 py-1 text-xs font-bold text-white">
+          <CollabIcon size={13} /> Creative Project
+        </span>
+        <p className="text-xl leading-snug font-semibold tracking-tight">Street food reel, Sunday morning</p>
+        <div className="flex items-end justify-center gap-4">
+          {([["riya", "bg-pop-yellow", "Food creator"], ["kabir", "bg-pop-mint", "Editor"]] as [Who, string, string][]).map(([w, bg, role]) => (
+            <div key={w} className="flex flex-col items-center gap-2">
+              <span className={`overflow-hidden rounded-2xl border-2 border-ink ${bg}`}>
+                <Peep who={w} size={120} className="h-auto w-28" />
+              </span>
+              <span className="rounded-full border-2 border-ink bg-card px-2.5 py-0.5 text-xs font-bold">{role}</span>
+            </div>
+          ))}
+        </div>
+        <p className="flex items-center justify-center gap-1.5 text-sm font-semibold">
+          <Check size={16} strokeWidth={3} className="text-[#16a34a]" /> Both said I&apos;m in
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** Scene 4: asleep by 11, the edit done by someone else. */
+function SleepMock() {
+  return (
+    <div className="relative flex flex-col items-center gap-4 rounded-2xl bg-[#1c1c1c] p-6 text-white">
+      <span className="absolute top-5 right-6 h-10 w-10 rounded-full shadow-[inset_-9px_-4px_0_0_var(--brand)]" aria-hidden />
+      <p className="flex items-center gap-2 font-hand text-4xl font-bold text-brand"><Clock size={26} /> 10:58 p.m.</p>
+      <div className="relative">
+        <span className="flex items-end justify-center overflow-hidden rounded-full border-2 border-white/80 bg-pop-lilac">
+          <Peep who="riya" size={140} className="h-auto w-32" />
+        </span>
+        <span className="absolute -top-2 -right-8 font-hand text-3xl font-bold text-white/80">z z z</span>
+      </div>
+      <div className="flex w-full items-center gap-3 rounded-2xl border-2 border-ink bg-card p-3 text-ink">
+        <Face who="kabir" size={40} bg="bg-pop-mint" />
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-1 text-xs font-semibold text-muted"><MessageCircle size={12} /> Peerpop chat</p>
+          <p className="text-sm font-semibold">Final cut is done ✓ Sleep, I&apos;ll send it.</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The brand side of the story: a brand posts, creators who fit say I'm in. */
+function BrandSceneMock() {
+  return (
+    <div className="flex flex-col gap-4 rounded-2xl border-2 border-ink bg-card p-5">
+      <span className="flex items-center gap-1.5 self-start rounded-full bg-brand px-3 py-1 text-xs font-bold">
+        <BriefcaseBusiness size={13} /> Brand Deal
+      </span>
+      <p className="text-xl leading-snug font-semibold tracking-tight">5 food creators for a snack launch</p>
+      <div className="flex flex-wrap gap-1.5">
+        {["Mumbai", "Food", "10K+ followers", "Paid", "By Friday"].map((c) => (
+          <span key={c} className="rounded-full border-2 border-ink bg-card px-3 py-0.5 text-xs font-bold">{c}</span>
+        ))}
+      </div>
+      <div className="flex items-center justify-between border-t-2 border-dashed border-ink/30 pt-3">
+        <div className="flex -space-x-3">
+          {(["riya", "meera", "rohan", "sana", "dev"] as Who[]).map((w, i) => (
+            <Face key={w} who={w} size={38} bg={["bg-pop-yellow", "bg-pop-sky", "bg-pop-mint", "bg-pop-pink", "bg-pop-lilac"][i]} />
+          ))}
+        </div>
+        <span className="text-sm font-bold">5 said I&apos;m in</span>
+      </div>
+    </div>
+  );
+}
+
+/** One moment of the story: a time stamp, a short line, and what it looks like on Peerpop. */
+function StoryScene({ n, time, title, visual, flip = false }: { n: number; time: string; title: string; visual: ReactNode; flip?: boolean }) {
+  return (
+    <li className="relative grid grid-cols-[minmax(0,1fr)] items-center gap-8 lg:grid-cols-2 lg:gap-20">
+      <span className="absolute top-1/2 left-1/2 hidden h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-ink bg-brand lg:block" aria-hidden />
+      <Reveal from={flip ? "right" : "left"} className={`flex flex-col gap-3 ${flip ? "lg:order-2" : "lg:items-end lg:text-right"}`}>
+        <span className="font-hand text-2xl font-bold text-brand-ink">scene {n}</span>
+        <span className="flex items-center gap-1.5 self-start rounded-full bg-ink px-3 py-1 text-sm font-semibold text-brand lg:self-auto">
+          <Clock size={14} /> {time}
+        </span>
+        <h3 className="max-w-md text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">{title}</h3>
+      </Reveal>
+      <Reveal from={flip ? "left" : "right"} delay={120} className={flip ? "lg:order-1" : ""}>
+        <div className="relative" aria-hidden>
+          <div className={`absolute inset-0 rounded-[2rem] border-2 border-ink ${flip ? "rotate-2 bg-pop-yellow" : "-rotate-2 bg-pop-lilac"}`} />
+          <div className="relative rounded-[2rem] border-2 border-ink bg-card p-5 sm:p-7">{visual}</div>
+        </div>
+      </Reveal>
+    </li>
   );
 }
 
@@ -264,7 +337,7 @@ function HeroCollage() {
       ))}
       <Bubble className="top-[2%] left-[52%] rotate-3">let&apos;s shoot Sunday! 📸</Bubble>
       <Bubble className="top-[40%] left-[-2%] -rotate-6">I&apos;m in! 🙋</Bubble>
-      <Bubble className="right-0 -bottom-[6%] rotate-3 sm:top-[30%] sm:right-[-4%] sm:bottom-auto sm:rotate-6">still editing at 1 a.m. 😴</Bubble>
+      <Bubble className="top-[30%] right-[-4%] rotate-6">editor nearby? 👀</Bubble>
       <span className="absolute right-[18%] bottom-[22%] flex rotate-6 items-center gap-1 rounded-full border-2 border-ink bg-card px-3 py-1 text-xs font-bold shadow-[3px_3px_0_var(--ink)]">
         <BadgeCheck size={14} className="text-brand-ink" /> 128K verified
       </span>
@@ -297,8 +370,7 @@ export default function LandingPage() {
               </span>
             </h1>
             <p className="max-w-xl text-lg leading-relaxed text-muted">
-              Picture a food creator in Pune. She films all day and edits alone till 1 a.m. Then she meets an editor who lives ten minutes away.{" "}
-              <span className="font-semibold text-ink">Tonight, she&apos;s asleep by 11.</span>
+              Meet the creators who&apos;ll make your next one with you.
             </p>
             <div className="relative flex flex-wrap items-center gap-3">
               <Link href="/login" className="btn-primary btn-lg transition hover:-rotate-2">
@@ -362,30 +434,33 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section id="features" className="mx-auto flex w-full max-w-6xl scroll-mt-20 flex-col gap-28 px-4 py-20">
+      {/* The trouble. */}
+      <section id="features" className="scroll-mt-20 border-y-[3px] border-ink bg-ink text-white">
+        <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-14 px-4 py-24 lg:grid-cols-2">
+          <div className="flex flex-col gap-4">
+            <p className="font-hand text-3xl font-bold text-white/70">sound familiar?</p>
+            <p className="text-7xl leading-none font-semibold tracking-tight text-brand sm:text-8xl">1:07 a.m.</p>
+            <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">Still editing. Still alone.</h2>
+            <p className="max-w-md text-lg text-white/70">You shot it, edited it, wrote it and posted it. Every part, by yourself.</p>
+          </div>
+          <NightMock />
+        </div>
+      </section>
+
+      {/* What changes: one imagined creator's week, scene by scene. */}
+      <section className="mx-auto flex w-full max-w-6xl flex-col gap-16 px-4 py-24">
         <div className="relative mx-auto flex max-w-2xl flex-col items-center gap-3 text-center">
-          <Eyebrow>your creative career</Eyebrow>
-          <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">More than a follower count.</h2>
-          <p className="max-w-xl text-lg text-muted">Instagram is where people discover your content. Peerpop is where your industry discovers you.</p>
+          <Eyebrow>now picture this</Eyebrow>
+          <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">Same creator. A different week.</h2>
+          <p className="text-sm text-muted">An imagined story, to show how Peerpop works.</p>
           <Sparks className="absolute -top-2 -left-10 hidden h-10 w-10 animate-spin-slow text-pop-yellow sm:block" />
         </div>
-        <Feature
-          eyebrow="your profile"
-          title="Be known for what you do."
-          text="One professional profile for everything you do: your best work, your skills, your Instagram and YouTube, and the projects you've done. So creators and brands can see why they should work with you."
-          points={["Your best videos and photos, front and centre", "A Verified badge once Peerpop has checked your numbers", "Skills, niches, languages and projects in one place"]}
-          note="real numbers!"
-          visual={<ProfileMock />}
-        />
-        <Feature
-          flip
-          eyebrow="your people"
-          title="Find your kind of people."
-          text="Meet creators in your city, your niche and across the industry. Build relationships, not just followers."
-          points={["Search by city, niche, skill and language", "Connect with a short note and chat inside Peerpop", "See who viewed your profile"]}
-          note="new request!"
-          visual={<NetworkKitMock />}
-        />
+        <ol className="relative flex flex-col gap-20 lg:before:absolute lg:before:top-0 lg:before:bottom-0 lg:before:left-1/2 lg:before:border-l-[3px] lg:before:border-dashed lg:before:border-ink/25">
+          <StoryScene n={1} time="Monday, 7:00 p.m." title="She puts her work where the right people can see it." visual={<ProfileMock />} />
+          <StoryScene n={2} flip time="Monday, 7:20 p.m." title="An editor ten minutes away says hi." visual={<NetworkKitMock />} />
+          <StoryScene n={3} time="Sunday, 10:00 a.m." title="They shoot together." visual={<ShootMock />} />
+          <StoryScene n={4} flip time="Sunday, 10:58 p.m." title="Tonight, she's asleep by 11." visual={<SleepMock />} />
+        </ol>
       </section>
 
       <Suspense fallback={null}>
@@ -398,53 +473,36 @@ export default function LandingPage() {
       <div className="pt-20" aria-hidden />
 
       <section id="live-collabs" className="mx-auto flex w-full max-w-6xl scroll-mt-24 flex-col gap-10 px-4 pb-24">
-        <div className="grid items-end gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-          <div className="flex flex-col gap-3">
-            <Eyebrow>where your network leads</Eyebrow>
-            <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">Open your next door.</h2>
-            <p className="max-w-xl text-lg leading-relaxed text-muted">
-              Creative projects with other creators and paid brand deals, all on Peerpop. Say you&apos;re in with the profile and network you already have.
-            </p>
-            <div className="flex flex-wrap gap-3 pt-1">
-              <Link href={`/login?next=${encodeURIComponent("/collabs")}`} className="btn-primary btn-lg transition hover:-rotate-2">
-                See what&apos;s open <ArrowRight size={18} />
-              </Link>
-              <Link href="/brands/join" className="btn btn-lg border-2 border-ink bg-card shadow-[3px_3px_0_var(--ink)] transition hover:rotate-2">
-                Hiring creators? Join as a brand
-              </Link>
-            </div>
-          </div>
-          <div className="flex rotate-1 flex-col gap-2 rounded-2xl border-2 border-ink bg-pop-yellow p-5 shadow-[4px_4px_0_var(--ink)]">
-            <p className="font-semibold">For brands and agencies</p>
-            <p className="text-sm text-ink/80">Post what you need, with the city, niche and audience size you want. Creators say I&apos;m in, you see their profiles and chat on Peerpop.</p>
-          </div>
+        <div className="flex flex-col items-start gap-3">
+          <Eyebrow>your turn</Eyebrow>
+          <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">Open your next door.</h2>
+          <p className="max-w-xl text-lg leading-relaxed text-muted">Real projects creators have posted on Peerpop, open right now.</p>
+          <Link href={`/login?next=${encodeURIComponent("/collabs")}`} className="btn-primary btn-lg mt-1 transition hover:-rotate-2">
+            See what&apos;s open <ArrowRight size={18} />
+          </Link>
         </div>
         <Suspense fallback={null}>
           <LiveCollabs board />
         </Suspense>
       </section>
 
-      <section id="how-it-works" className="scroll-mt-20 border-y-[3px] border-ink bg-card">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-14 px-4 py-24">
-          <div className="mx-auto flex max-w-2xl flex-col items-center gap-3 text-center">
-            <Eyebrow>how it works</Eyebrow>
-            <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">From sign-up to your people</h2>
+      {/* The brand side of the story. */}
+      <section className="border-y-[3px] border-ink bg-pop-yellow">
+        <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-12 px-4 py-24 lg:grid-cols-2">
+          <div className="flex flex-col items-start gap-4">
+            <p className="font-hand text-2xl font-bold">meanwhile, in Mumbai…</p>
+            <h2 className="text-4xl leading-tight font-semibold tracking-tight sm:text-5xl">A brand needs five food creators by Friday.</h2>
+            <p className="max-w-md text-lg text-ink/75">They post it on Peerpop. Creators who fit say I&apos;m in. The whole chat stays on Peerpop.</p>
+            <Link href="/brands/join" className="btn-dark btn-lg transition hover:-rotate-2">
+              Hiring creators? Join as a brand <ArrowRight size={18} />
+            </Link>
           </div>
-          <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {STEPS.map((s, i) => (
-              <li key={s.title}>
-                <Reveal delay={i * 120} className="h-full">
-                  <div
-                    className={`flex h-full flex-col gap-3 rounded-2xl border-2 border-ink p-6 shadow-[5px_5px_0_var(--ink)] transition hover:rotate-0 ${s.bg} ${s.tilt}`}
-                  >
-                    <span className="font-hand text-5xl leading-none font-bold">{i + 1}.</span>
-                    <h3 className="text-lg font-semibold">{s.title}</h3>
-                    <p className="text-sm leading-relaxed text-ink/75">{s.text}</p>
-                  </div>
-                </Reveal>
-              </li>
-            ))}
-          </ol>
+          <div className="relative" aria-hidden>
+            <div className="absolute inset-0 rotate-2 rounded-[2rem] border-2 border-ink bg-card" />
+            <div className="relative -rotate-1 rounded-[2rem] border-2 border-ink bg-pop-sky p-5 sm:p-7">
+              <BrandSceneMock />
+            </div>
+          </div>
         </div>
       </section>
 
