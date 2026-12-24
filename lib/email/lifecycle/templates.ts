@@ -87,7 +87,7 @@ export function reminderEmail(name: string | null, links: Links): Rendered {
   const hey = name ? `Hey ${name},` : "Hey there,";
   const lines = [
     "Your Peerpop profile helps other creators and brands understand who you are and what you create.",
-    "Add your photo, tell us about yourself and showcase your work.",
+    "Add your city, what you create, and your Instagram or YouTube.",
     "It only takes a few minutes.",
   ];
   const reason = "You're getting this once because your Peerpop profile isn't finished yet.";
