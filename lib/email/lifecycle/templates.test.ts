@@ -10,6 +10,7 @@ describe("lifecycle emails", () => {
     expect(e.html).toContain("Hey Neha,");
     expect(e.html).toContain("Get Started on Peerpop");
     expect(e.html).toContain("#f0b100");
+    expect(e.text).toContain("Ek reel. Do audience.");
     expect(e.text).toContain("Whether you have 100 followers or 100,000, you belong here.");
     expect(welcomeEmail(null, links).subject).toBe("Welcome to Peerpop!");
   });
