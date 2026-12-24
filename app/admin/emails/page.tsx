@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { BackLink } from "@/components/back-link";
 import { RowsSkeleton } from "@/components/skeleton";
 import { isConfirmedAdmin } from "@/lib/admin/access";
-import { lifecycleStats, type LifecycleStats } from "@/lib/email/lifecycle/run";
+import { lifecycleStats, recentLifecycleSends, type LifecycleStats } from "@/lib/email/lifecycle/run";
 import { LIFECYCLE_MODE, type LifecycleKind } from "@/lib/email/lifecycle/rules";
 import { requireUser } from "@/lib/profile/data";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -33,7 +33,9 @@ export default function EmailsPage() {
 async function Emails() {
   const { supabase } = await requireUser("/admin/emails");
   if (!(await isConfirmedAdmin(supabase))) notFound();
-  const stats = await lifecycleStats(createAdminClient());
+  const db = createAdminClient();
+  const [stats, recent] = await Promise.all([lifecycleStats(db), recentLifecycleSends(db)]);
+  const when = (t: string) => new Date(t).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
   return (
     <>
       <div>
@@ -46,6 +48,26 @@ async function Emails() {
       {stats.map((s) => (
         <Card key={s.kind} s={s} />
       ))}
+      <section className="card flex flex-col gap-3 p-5">
+        <h2 className="text-lg font-semibold">Latest sends</h2>
+        {recent.length === 0 ? (
+          <p className="text-sm text-muted">None yet.</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-line text-sm">
+            {recent.map((r) => (
+              <li key={`${r.campaign}-${r.email}-${r.created_at}`} className="flex flex-wrap justify-between gap-2 py-2">
+                <span className="min-w-0 break-all">
+                  <b>{r.campaign}</b> → {r.email}
+                </span>
+                <span className="text-muted">
+                  {when(r.created_at)} · {r.status}
+                  {r.last_event ? ` · ${r.last_event}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <p className="text-sm text-muted">
         Opened and delivered come from Resend&apos;s webhook. Came back = signed in or did anything on Peerpop within 7 days after the email.
       </p>

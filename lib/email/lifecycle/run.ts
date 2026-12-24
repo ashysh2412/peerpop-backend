@@ -110,17 +110,19 @@ async function sendCampaign(db: Db, campaign: string, people: Person[], render: 
     const res = await fetch(`${RESEND}/emails/batch`, {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": `${tag}-${rows[0].id}` },
-      body: JSON.stringify(rows.map((r) => ({ from: FROM, to: r.email, ...render(r), tags: [{ name: "campaign", value: tag }] }))),
+      body: JSON.stringify(rows.map((r) => ({ from: FROM, to: r.email, ...render(r) }))),
     });
-    const body = (await res.json().catch(() => null)) as { data?: { id: string }[] } | null;
+    const body = (await res.json().catch(() => null)) as { data?: { id: string }[]; message?: string } | null;
     const ids = res.ok ? (body?.data ?? []) : [];
-    if (!res.ok) console.error(`Lifecycle email batch (${campaign}) failed with ${res.status}`);
+    // Resend's reason is kept on the row (it never contains the key), so Admin → Emails shows why a send failed.
+    const why = `send failed (${res.status}${body?.message ? `: ${String(body.message).slice(0, 120)}` : ""})`;
+    if (!res.ok) console.error(`Lifecycle email batch (${campaign}) ${why}`);
     const at = new Date().toISOString();
     await Promise.all(
       rows.map((r, j) =>
         db
           .from("campaign_sends")
-          .update(ids[j] ? { status: "sent", resend_id: ids[j].id, sent_at: at } : { status: "failed", last_event: `send failed (${res.status})` })
+          .update(ids[j] ? { status: "sent", resend_id: ids[j].id, sent_at: at } : { status: "failed", last_event: why })
           .eq("id", r.id),
       ),
     );
@@ -144,7 +146,10 @@ export async function sendWelcomeEmail(userId: string, now: number) {
     officialIds(db),
   ]);
   const email = auth?.user?.email;
-  if (!email || !auth.user || !profile || officials.has(userId) || !welcomeAllowed(auth.user.created_at, now) || !allowed("welcome", email)) return false;
+  if (!email || !auth.user || !profile || officials.has(userId) || !welcomeAllowed(auth.user.created_at, now) || !allowed("welcome", email)) {
+    console.log(`welcome email skipped: ${!email ? "no email" : !profile ? "no profile" : !allowed("welcome", email) ? "test mode" : "not a new account"}`);
+    return false;
+  }
   if ((await doneFor(db, WELCOME_CAMPAIGN, now)).has(userId)) return false;
   const settings = await settingsFor(db, [userId]);
   const { sent } = await sendCampaign(db, WELCOME_CAMPAIGN, [{ user_id: userId, email, first_name: firstName(profile.display_name as string | null) }], (r) =>
@@ -363,4 +368,15 @@ export async function lifecycleStats(db: Db): Promise<LifecycleStats[]> {
     };
   };
   return [make("welcome", (c) => c === WELCOME_CAMPAIGN), make("reminder", (c) => c === REMINDER_CAMPAIGN), make("weekly", (c) => c.startsWith(WEEKLY_PREFIX))];
+}
+
+/** The latest sends of the three emails, newest first, for Admin → Emails (to check a test quickly). */
+export async function recentLifecycleSends(db: Db, limit = 15) {
+  const { data } = await db
+    .from("campaign_sends")
+    .select("campaign, email, status, last_event, created_at, sent_at, opened_at, clicked_at")
+    .or(`campaign.eq.${WELCOME_CAMPAIGN},campaign.eq.${REMINDER_CAMPAIGN},campaign.like.${WEEKLY_PREFIX}%`)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  return (data ?? []) as { campaign: string; email: string; status: string; last_event: string | null; created_at: string; sent_at: string | null; opened_at: string | null; clicked_at: string | null }[];
 }
