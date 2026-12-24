@@ -75,9 +75,9 @@ export function welcomeEmail(name: string | null, links: Links): Rendered {
     p(escapeHtml(hey)),
     ...lines.map((l) => p(escapeHtml(l))),
     button("Get Started on Peerpop", links.cta),
-    p(`<b>Your talent. Your network. Your future.</b><br>Team Peerpop`),
+    p(`<b>Ek reel. Do audience.</b><br>Team Peerpop`),
   ].join("\n");
-  const text = [hey, "", ...lines.flatMap((l) => [l, ""]), `Get Started on Peerpop: ${links.cta}`, "", "Your talent. Your network. Your future.", "Team Peerpop", ...textFooter(links, reason)].join("\n");
+  const text = [hey, "", ...lines.flatMap((l) => [l, ""]), `Get Started on Peerpop: ${links.cta}`, "", "Ek reel. Do audience.", "Team Peerpop", ...textFooter(links, reason)].join("\n");
   return { subject, html: layout({ preheader: "Your creator network starts here.", body, links, reason }), text };
 }
 
