@@ -14,6 +14,7 @@ import { InterestForm } from "@/components/interest-form";
 import { secondaryButton } from "@/components/ui";
 import { updatedLabel } from "@/components/youtube-stats";
 import { CITIES, LANGUAGES, NICHES, SKILLS, labelFor } from "@/lib/catalog";
+import { getCollabGaps } from "@/lib/collabs/ready";
 import { getCollab, getInterests, getMyInterest, getOpenCollabsBy, isOpen, listCollabs } from "@/lib/collabs/data";
 import { AppShell, loadViewer } from "@/components/app-shell";
 import { CollabsRail } from "@/components/rail";
@@ -192,7 +193,7 @@ async function VisitorPanel({
   open: boolean;
 }) {
   const supabase = await createClient();
-  const mine = await getMyInterest(supabase, postId, me);
+  const [mine, missing] = await Promise.all([getMyInterest(supabase, postId, me), getCollabGaps(supabase, me)]);
   const contact = mine?.status === "accepted" ? await getContactFor(supabase, authorId) : null;
 
   if (mine) {
@@ -229,7 +230,7 @@ async function VisitorPanel({
     <section className="card flex flex-col gap-3 p-5 sm:p-6">
       <h2 className="text-lg font-semibold">Want in?</h2>
       <p className="-mt-2 text-sm text-muted">{authorName} will see your note and can accept you. Then you both get each other&apos;s contacts.</p>
-      <InterestForm postId={postId} />
+      <InterestForm postId={postId} missing={missing} />
     </section>
   );
 }

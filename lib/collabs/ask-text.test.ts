@@ -18,3 +18,14 @@ describe("one message", () => {
     expect(WELCOME_COLLAB_TEXT.split("\n")[0]).toBe("Hi {name}, welcome to Peerpop! Let's find your first collab partner.");
   });
 });
+
+import { WELCOME_2412_MARKER, welcomeText } from "./ask-text";
+describe("24 Dec welcome", () => {
+  it("uses the first name, or none, and carries the done-marker", () => {
+    expect(welcomeText("Riya Sharma").split("\n")[0]).toBe("Welcome to Peerpop, Riya! 👋");
+    expect(welcomeText(null).split("\n")[0]).toBe("Welcome to Peerpop! 👋");
+    expect(welcomeText("  ").split("\n")[0]).toBe("Welcome to Peerpop! 👋");
+    expect(welcomeText("A")).toContain(WELCOME_2412_MARKER);
+    expect(welcomeText("A").trim().endsWith("Team Peerpop")).toBe(true);
+  });
+});

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import {
   Bell,
+  BriefcaseBusiness,
   Check,
   Eye,
   Heart,
@@ -21,6 +22,7 @@ import { requireUser } from "@/lib/profile/data";
 import { AppShell, loadShell } from "@/components/app-shell";
 import { CollabsRail, RequestsRail } from "@/components/rail";
 import { listCollabs } from "@/lib/collabs/data";
+import { getOpenBrandCollabs } from "@/lib/brand-collabs/data";
 import { getWaitingRequests } from "@/lib/connections/data";
 import { MarkRead } from "./mark-read";
 import { ListPageSkeleton } from "@/components/skeleton";
@@ -42,7 +44,8 @@ type Notification = {
     | "new_member"
     | "spotlight_award"
     | "spotlight_live"
-    | "profile_view";
+    | "profile_view"
+    | "brand_deal";
   actor_id: string | null;
   entity_id: string | null;
   read_at: string | null;
@@ -80,6 +83,7 @@ const KIND_ICON: Record<
   spotlight_award: { icon: Star, tone: "bg-ink" },
   spotlight_live: { icon: Star, tone: "bg-ink" },
   profile_view: { icon: Eye, tone: "bg-ink" },
+  brand_deal: { icon: BriefcaseBusiness, tone: "bg-ink" },
 };
 
 const TEXT: Record<Notification["kind"], string> = {
@@ -97,6 +101,8 @@ const TEXT: Record<Notification["kind"], string> = {
   spotlight_award: "Congratulations! You've been featured in the Peerpop Spotlight. Your recognition badge is now live on your profile.",
   spotlight_live: "This week's Peerpop Spotlight is live! Discover and connect with our featured creators.",
   profile_view: "New people viewed your profile. Tap to see who.",
+  // Brand deal bells have no person on them: the brand's name goes in front (SQL 44).
+  brand_deal: "posted a brand deal that fits you. Tap to see it.",
 };
 
 /** Bells from the Peerpop account that read as whole sentences, with no name in front. */
@@ -140,6 +146,9 @@ async function Notifications() {
     .order("created_at", { ascending: false })
     .limit(50);
   const items = (data ?? []) as Notification[];
+  // Brand deal bells: the brand's name and logo come from the open deal. A deal that has closed shows as "A brand".
+  const brandDeals = items.some((n) => n.kind === "brand_deal") ? await getOpenBrandCollabs(supabase) : [];
+  const dealFor = new Map(brandDeals.map((d) => [d.id, d]));
   const actorIds = [
     ...new Set(items.map((n) => n.actor_id).filter((id): id is string => !!id)),
   ];
@@ -196,6 +205,7 @@ async function Notifications() {
   const seen = new Set<string>();
   const shown = items.filter((n) => {
     const key = `${n.kind}:${n.actor_id}:${n.kind.startsWith("post_") || n.kind.startsWith("group_") || n.kind.startsWith("spotlight_") || n.kind === "collab_new" ? n.entity_id : ""}`;
+    if (n.kind === "brand_deal") return !!n.entity_id;
     if (!n.actor_id || !byId.has(n.actor_id) || seen.has(key)) return false;
     seen.add(key);
     return true;
@@ -225,11 +235,17 @@ async function Notifications() {
       <ul className="card divide-y divide-line overflow-hidden">
         <MarkRead unread={unread} />
         {shown.map((n) => {
-          const actor = byId.get(n.actor_id!)!;
+          const deal = n.kind === "brand_deal" && n.entity_id ? dealFor.get(n.entity_id) : undefined;
+          const actor: Actor =
+            n.kind === "brand_deal"
+              ? { user_id: "", handle: "", display_name: deal?.org_name ?? "A brand", photo_path: deal?.org_logo ?? null }
+              : byId.get(n.actor_id!)!;
           const { icon: Icon, tone } = KIND_ICON[n.kind];
           const href =
             n.kind === "profile_view"
               ? "/profile-views"
+              : n.kind === "brand_deal"
+              ? `/brands#deal-${n.entity_id}`
               : n.kind === "connection_request" && requestStatus.get(actor.user_id) === "pending"
               ? "/network"
               : n.kind.startsWith("spotlight_") && n.entity_id && editionFor.get(n.entity_id)?.kind === "edition" && editionFor.get(n.entity_id)?.edition

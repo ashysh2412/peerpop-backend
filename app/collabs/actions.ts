@@ -126,6 +126,15 @@ export async function expressInterest(_prev: FormState, form: FormData): Promise
   const { supabase, user } = await requireUser(`/collabs/${postId}`);
   if (!UUID.test(postId)) return { message: TRY_AGAIN };
   const message = str(form, "message").slice(0, 300) || null;
+  // Owner, 25 Dec: "I'm in" only with a complete profile (city, niche, Instagram or YouTube with followers),
+  // same as brand deals. The popup sends whatever is missing with the tap; it's saved first.
+  const gaps = await getCollabGaps(supabase, user.id);
+  if (gaps.length) {
+    const bits = readProfileBits(form, gaps);
+    if (!bits.ok) return { errors: { ...bits.errors, p_needed: "1" }, message: "Please complete your profile first." };
+    const saveError = await saveProfileBits(user.id, bits.data);
+    if (saveError) return { errors: { p_form: saveError, p_needed: "1" }, message: saveError };
+  }
   const { error } = await supabase.from("collab_interests").insert({ post_id: postId, user_id: user.id, message });
   if (error) {
     if (error.code === "23505") return { ok: true, message: "You've already shown interest." };

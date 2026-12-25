@@ -54,8 +54,8 @@ async function AdminNews() {
         <BackLink href="/admin">Admin</BackLink>
         <h1 className="page-title">Creator News</h1>
         <p className="mt-1 text-muted">
-          Every morning new drafts arrive here (news, events and brand deals, each with its source). Read them, hide any you don&apos;t want, then
-          publish. Members see them on Home and at{" "}
+          Every morning new items (news, events and brand deals, each with its source) go live by themselves, newest on top. Hide or
+          edit any you don&apos;t want. Members see them on Home and at{" "}
           <Link href="/news" target="_blank" className="font-semibold underline">
             peerpop.in/news
           </Link>
@@ -71,12 +71,12 @@ async function AdminNews() {
       ) : (
         <>
           <p className={`rounded-2xl px-4 py-3 text-sm ${quiet ? "bg-danger-soft font-semibold text-danger" : "bg-sunken"}`}>
-            {lastLabel ? `Last new draft from the daily helper: ${lastLabel}.` : "The daily helper hasn't added anything yet."}
+            {lastLabel ? `Last new item from the daily helper: ${lastLabel}.` : "The daily helper hasn't added anything yet."}
             {quiet && " Nothing new for over a day. Tell Claude in the Creator News thread so it can check the daily run."}
           </p>
           <section className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-3">
-              <h2 className="text-lg font-semibold">Waiting for you ({drafts.length})</h2>
+              <h2 className="text-lg font-semibold">Drafts, not live yet ({drafts.length})</h2>
               {drafts.length > 1 && (
                 <form action={publishAllDrafts}>
                   <button className="btn-primary btn-sm">
@@ -85,7 +85,7 @@ async function AdminNews() {
                 </form>
               )}
             </div>
-            {drafts.length === 0 ? <p className="text-sm text-muted">No drafts right now. New ones arrive every morning.</p> : <List items={drafts} now={now} />}
+            {drafts.length === 0 ? <p className="text-sm text-muted">No drafts. Daily items go live by themselves.</p> : <List items={drafts} now={now} />}
           </section>
 
           <section className="flex flex-col gap-3">

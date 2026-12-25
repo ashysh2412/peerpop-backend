@@ -20,11 +20,15 @@ export type NewsItem = {
   published_at: string | null;
   created_at?: string;
   added_by?: "admin" | "daily";
+  /** A brand deal posted on Peerpop itself (not from the daily helper): marked "On Peerpop", opens /brands. */
+  on_peerpop?: boolean;
 };
 
-/** News leaves the Home box after 14 days (it stays on /news for 60). */
+/** News leaves the Home box after 14 days. The weekly email looks back 60 days. */
 export const HOME_NEWS_DAYS = 14;
 export const PAGE_NEWS_DAYS = 60;
+/** /news keeps every older story (owner, 25 Dec: older news stays), newest on top. */
+export const ALL_NEWS_DAYS = 36_500;
 /** A brand deal with no last date to apply shows for 14 days after it was posted. */
 export const DEAL_DAYS = 14;
 /** The cookie that remembers when someone last opened /news, for the "NEW" count. */
@@ -69,10 +73,23 @@ export function sortEvents(items: NewsItem[], city: string | null) {
   return [...items].sort((a, b) => rank(a) - rank(b) || (a.item_date ?? "9").localeCompare(b.item_date ?? "9"));
 }
 
-/** Newest first: by the story's own date, then when we published it. */
+/** The Indian calendar day something was published on (YYYY-MM-DD), or "" if never. */
+function publishedDay(i: NewsItem) {
+  return i.published_at ? indiaToday(Date.parse(i.published_at)) : "";
+}
+
+/**
+ * Latest published first (owner, 25 Dec: today's items must be on top), so Home looks fresh every
+ * morning. Items published the same day go by the story's own date, newest first.
+ */
 export function sortNewest(items: NewsItem[]) {
-  const key = (i: NewsItem) => `${i.item_date ?? ""}|${i.published_at ?? ""}`;
+  const key = (i: NewsItem) => `${publishedDay(i)}|${i.item_date ?? ""}|${i.published_at ?? ""}`;
   return [...items].sort((a, b) => key(b).localeCompare(key(a)));
+}
+
+/** Published in the last 24 hours: gets a small "New" tag. */
+export function isNew(item: NewsItem, now: number) {
+  return !!item.published_at && now - Date.parse(item.published_at) < DAY;
 }
 
 /** How many news items and deals came out since the member last opened /news (no cookie: the last 3 days). */

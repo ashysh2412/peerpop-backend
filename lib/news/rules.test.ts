@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type NewsItem, countNew, dateRange, indiaToday, isCurrent, sortEvents } from "./rules";
+import { type NewsItem, countNew, dateRange, indiaToday, isCurrent, isNew, sortEvents, sortNewest } from "./rules";
 
 const now = Date.parse("2026-12-23T12:00:00Z");
 const item = (over: Partial<NewsItem>): NewsItem => ({
@@ -35,6 +35,18 @@ describe("creator news rules", () => {
     const items = [item({ published_at: "2026-12-23T10:00:00Z" }), item({ published_at: "2026-12-10T10:00:00Z" }), item({ kind: "event", published_at: "2026-12-23T10:00:00Z" })];
     expect(countNew(items, "2026-12-22T00:00:00Z", now)).toBe(1);
     expect(countNew(items, undefined, now)).toBe(1);
+  });
+  it("puts the latest published first, then the story's date", () => {
+    const list = sortNewest([
+      item({ id: "old-story-today", item_date: "2026-12-20", published_at: "2026-12-23T07:40:00Z" }),
+      item({ id: "yesterday", item_date: "2026-12-23", published_at: "2026-12-22T08:00:00Z" }),
+      item({ id: "new-story-today", item_date: "2026-12-22", published_at: "2026-12-23T07:40:00Z" }),
+    ]);
+    expect(list.map((i) => i.id)).toEqual(["new-story-today", "old-story-today", "yesterday"]);
+  });
+  it("tags items published in the last day as new", () => {
+    expect(isNew(item({ published_at: "2026-12-23T01:00:00Z" }), now)).toBe(true);
+    expect(isNew(item({ published_at: "2026-12-22T01:00:00Z" }), now)).toBe(false);
   });
   it("writes date ranges", () => {
     expect(dateRange("2027-01-08", "2027-01-10")).toBe("8-10 Jan");

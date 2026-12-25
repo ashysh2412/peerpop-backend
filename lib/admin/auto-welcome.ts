@@ -4,13 +4,14 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { personalise, pickRecipients, WELCOME_TEXT } from "./broadcast";
 import { planStarterJodis, sendStarterJodis, STARTER_JODI_ON } from "@/lib/jodi/auto";
 import { COLLAB_ASK_ON, MERGED_WELCOME_ON, sendCollabAsks } from "@/lib/collabs/ask";
-import { ONE_MESSAGE_MARKER, WELCOME_COLLAB_TEXT, WELCOME_HI } from "@/lib/collabs/ask-text";
+import { ONE_MESSAGE_MARKERS, WELCOME_HI, welcomeText } from "@/lib/collabs/ask-text";
 import { getAdminOverview, type AdminUser } from "./data";
 import { ASK_ALL_FROM } from "@/lib/collabs/ask-all";
 import { planOneMessage } from "@/lib/collabs/one-message";
 
 /** Also send the collab question to members who got an older welcome but never the question (the 6 Dec switchover gap). */
-export const CATCH_UP_ON = true; // user OK 6 Dec: send at 7:30 PM
+// OFF 24 Dec: the catch-up ran nightly since 6 Dec, and with the new welcome it could become a second message.
+export const CATCH_UP_ON = false;
 
 /** Gives new members a few hours to finish their profile first, so tonight's sign-ups still get it tonight. */
 const SETTLE = 3 * 60 * 60 * 1000;
@@ -35,11 +36,14 @@ export async function sendAutoWelcomes(now: number): Promise<number> {
     // One message for everyone: whoever has no collab question yet gets it, whatever their profile looks like.
     const askedSet = new Set<string>();
     // Paged, so the row cap (1,000 per request) can never make someone look "not asked yet".
-    for (let from = 0; ; from += 1000) {
-      const { data: asked, error: askedError } = await db.from("messages").select("recipient_id").eq("sender_id", official.id).ilike("body", `%${ONE_MESSAGE_MARKER}%`).order("id").range(from, from + 999);
-      if (askedError) throw askedError;
-      for (const m of asked ?? []) askedSet.add(m.recipient_id as string);
-      if (!asked || asked.length < 1000) break;
+    // Old wording (form link) and the 24 Dec wording (no link) both count as "already got it".
+    for (const marker of ONE_MESSAGE_MARKERS) {
+      for (let from = 0; ; from += 1000) {
+        const { data: asked, error: askedError } = await db.from("messages").select("recipient_id").eq("sender_id", official.id).ilike("body", `%${marker}%`).order("id").range(from, from + 999);
+        if (askedError) throw askedError;
+        for (const m of asked ?? []) askedSet.add(m.recipient_id as string);
+        if (!asked || asked.length < 1000) break;
+      }
     }
     // Who got any older Peerpop chat, read just for the few people still due (a full list can hit the row cap).
     const dueIds = planOneMessage(users, official.id, official.blocked, new Set(), askedSet, now).welcome.map((p) => p.id).slice(0, 300);
@@ -50,7 +54,7 @@ export async function sendAutoWelcomes(now: number): Promise<number> {
     const dueSet = new Set(dueIds);
     const plan = planOneMessage(users.filter((u) => dueSet.has(u.id)), official.id, official.blocked, new Set((old ?? []).map((m) => m.recipient_id as string)), askedSet, now);
     if (plan.welcome.length) {
-      const { error } = await db.from("messages").insert(plan.welcome.map((p) => ({ sender_id: official.id, recipient_id: p.id, body: personalise(WELCOME_COLLAB_TEXT, p.name) })));
+      const { error } = await db.from("messages").insert(plan.welcome.map((p) => ({ sender_id: official.id, recipient_id: p.id, body: welcomeText(p.name) })));
       if (error) throw error;
     }
     const asks = CATCH_UP_ON ? await sendCollabAsks(db, official.id, plan.ask.filter((p) => Date.parse(p.joined) >= ASK_ALL_FROM).map((p) => ({ id: p.id, name: p.name }))) : 0;

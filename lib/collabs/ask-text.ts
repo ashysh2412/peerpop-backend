@@ -33,3 +33,36 @@ Ek reel. Do audience.`;
 
 /** Every version of the one message (old and new wording) carries the form link, so "already got it" is read from that. */
 export const ONE_MESSAGE_MARKER = "peerpop.in/collabs/new";
+
+/** A line in every 24 Dec welcome (it has no form link), so "already got it" still works. */
+export const WELCOME_2412_MARKER = "You are now part of a growing community of creators.";
+/** The closing line of the first 24 Dec welcomes (sent ~12:01-2:00 PM IST), before it became the slogan. */
+const WELCOME_2412_OLD_CLOSE = "Your talent. Your network. Your future.";
+
+/** Every marker of the one automatic message, old and new. Someone with any of them is done. */
+export const ONE_MESSAGE_MARKERS = [ONE_MESSAGE_MARKER, WELCOME_2412_MARKER, WELCOME_2412_OLD_CLOSE] as const;
+
+/**
+ * The one automatic welcome chat, in the owner's own words (24 Dec 2026). Sent once, to new members only.
+ * With no name, the first line is just "Welcome to Peerpop! 👋".
+ */
+export function welcomeText(name: string | null): string {
+  const first = name?.trim().split(/\s+/)[0];
+  return `Welcome to Peerpop${first ? `, ${first}` : ""}! 👋
+${WELCOME_2412_MARKER}
+
+• Meet and connect with other creators.
+• Share your work and celebrate your achievements.
+• Find brand deals and creative projects.
+• Discover creator news and upcoming events.
+• Learn from others and grow together.
+
+No matter how many followers you have, you belong here.
+
+Start building your network today.
+
+Get Started: www.peerpop.in/start
+
+Ek reel. Do audience.
+Team Peerpop`;
+}

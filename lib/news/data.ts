@@ -15,13 +15,13 @@ const EMPTY: NewsBundle = { news: [], events: [], deals: [], past: [] };
  * Published Creator News that is still current, for Home and /news. Anyone can read published items.
  * If SQL 40 hasn't been run yet, this quietly returns nothing, so Home never breaks.
  */
-export async function getCreatorNews(supabase: Client, now: number, city: string | null, newsDays = PAGE_NEWS_DAYS): Promise<NewsBundle> {
+export async function getCreatorNews(supabase: Client, now: number, city: string | null, newsDays = PAGE_NEWS_DAYS, pastLimit = 10): Promise<NewsBundle> {
   const { data, error } = await supabase
     .from("creator_news")
     .select(COLUMNS)
     .eq("status", "published")
     .order("published_at", { ascending: false })
-    .limit(200);
+    .limit(1000);
   if (error || !data) return EMPTY;
   const current = (data as NewsItem[]).filter((i) => isCurrent(i, now, newsDays));
   return {
@@ -31,6 +31,6 @@ export async function getCreatorNews(supabase: Client, now: number, city: string
       city,
     ),
     deals: sortNewest(current.filter((i) => i.kind === "deal")),
-    past: pastEvents(data as NewsItem[], now).slice(0, 10),
+    past: pastEvents(data as NewsItem[], now, newsDays).slice(0, pastLimit),
   };
 }
