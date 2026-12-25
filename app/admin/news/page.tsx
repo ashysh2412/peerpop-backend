@@ -76,7 +76,7 @@ async function AdminNews() {
           </p>
           <section className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-3">
-              <h2 className="text-lg font-semibold">Waiting for you ({drafts.length})</h2>
+              <h2 className="text-lg font-semibold">Drafts, not live yet ({drafts.length})</h2>
               {drafts.length > 1 && (
                 <form action={publishAllDrafts}>
                   <button className="btn-primary btn-sm">
@@ -85,7 +85,7 @@ async function AdminNews() {
                 </form>
               )}
             </div>
-            {drafts.length === 0 ? <p className="text-sm text-muted">No drafts right now. New ones arrive every morning.</p> : <List items={drafts} now={now} />}
+            {drafts.length === 0 ? <p className="text-sm text-muted">No drafts. Daily items go live by themselves.</p> : <List items={drafts} now={now} />}
           </section>
 
           <section className="flex flex-col gap-3">
