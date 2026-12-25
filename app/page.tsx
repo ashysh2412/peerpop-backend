@@ -10,7 +10,6 @@ import { MeetYourIndustry } from "@/components/meet-your-industry";
 import { Arrow, Heart, Scribble, Sparks, Squiggle, Star, Zigzag } from "@/components/doodles";
 import { Reveal } from "@/components/reveal";
 import { SiteFooter } from "@/components/site-footer";
-import { NICHES, POPULAR_NICHES, SKILLS } from "@/lib/catalog";
 
 // The characters in /public/characters are Open Peeps by Pablo Stanley (CC0), drawn with DiceBear.
 // Names and numbers on this page are made-up examples, not real accounts.
@@ -414,25 +413,19 @@ export default function LandingPage() {
       </section>
 
       <section className="mx-auto flex w-full max-w-6xl flex-col items-center gap-5 px-4 pt-12 pb-6 text-center sm:pt-20">
-        <Eyebrow>whatever you create, you belong here</Eyebrow>
-        <div className="flex max-w-3xl flex-wrap justify-center gap-2">
-          {SKILLS.map(([v, l], i) => (
+        <h2 className="font-hand text-[40px] leading-none font-bold text-brand-ink sm:text-6xl">whatever you create, you belong here</h2>
+        <p className="max-w-xl text-[17px] leading-[1.6] text-muted sm:text-lg">In front of the camera or behind it. Just starting out or already established.</p>
+        <div className="flex max-w-3xl flex-wrap justify-center gap-1.5 pt-2 sm:gap-2">
+          {["Actors", "Editors", "Animators", "Comedians", "Dancers", "Photographers", "Musicians", "Scriptwriters", "Podcasters", "Videographers", "Fashion creators", "Makeup artists", "Food creators", "Directors", "Content creators"].map((l, i) => (
             <span
-              key={v}
-              className={`rounded-full border-2 border-ink px-4 py-1.5 text-sm font-bold ${i >= 8 ? "hidden sm:inline-block" : ""} ${["bg-pop-yellow", "bg-pop-sky", "bg-pop-mint", "bg-pop-pink", "bg-pop-lilac"][i % 5]} ${i % 2 ? "rotate-2" : "-rotate-2"}`}
-            >
-              {l}s
-            </span>
-          ))}
-          {NICHES.filter(([v]) => (POPULAR_NICHES as readonly string[]).includes(v)).map(([v, l], i) => (
-            <span
-              key={v}
-              className={`hidden rounded-full border-2 border-ink bg-card px-4 py-1.5 text-sm font-semibold sm:inline-block ${i % 3 === 0 ? "rotate-1" : i % 3 === 1 ? "-rotate-1" : ""}`}
+              key={l}
+              className={`rounded-full border-2 border-ink px-3 py-1 text-[13px] font-bold sm:px-4 sm:py-1.5 sm:text-sm ${["bg-pop-yellow", "bg-pop-sky", "bg-pop-mint", "bg-pop-pink", "bg-pop-lilac"][i % 5]} ${i % 2 ? "rotate-2" : "-rotate-2"}`}
             >
               {l}
             </span>
           ))}
         </div>
+        <p className="pt-2 text-xl font-semibold tracking-[-0.02em]">Different talents. One creative world.</p>
       </section>
 
       {/* The trouble. */}
