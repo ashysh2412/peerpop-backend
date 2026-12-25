@@ -4,6 +4,7 @@ import { NewsList, type NewsPart } from "@/components/creator-news";
 import { NewsSeen } from "@/components/news-seen";
 import { RowsSkeleton } from "@/components/skeleton";
 import { getCreatorNews } from "@/lib/news/data";
+import { ALL_NEWS_DAYS } from "@/lib/news/rules";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
 
@@ -41,7 +42,7 @@ async function News({ searchParams }: Pick<PageProps<"/news">, "searchParams">) 
     ? ((await supabase.from("creator_profiles").select("city_slug").eq("user_id", user.id).maybeSingle()).data?.city_slug ?? null)
     : null;
   const now = currentTime();
-  const bundle = await getCreatorNews(supabase, now, city);
+  const bundle = await getCreatorNews(supabase, now, city, ALL_NEWS_DAYS, 50);
   return (
     <>
       <NewsSeen />

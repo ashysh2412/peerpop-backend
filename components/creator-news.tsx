@@ -2,7 +2,7 @@ import { ArrowUpRight, BadgeIndianRupee, CalendarDays, Newspaper } from "lucide-
 import type { ReactNode } from "react";
 import { InstagramIcon, YouTubeIcon } from "./brand-icons";
 import Link from "next/link";
-import { type NewsItem, countFresh, dateBox, dateRange, shortDate } from "@/lib/news/rules";
+import { type NewsItem, countFresh, dateBox, dateRange, isNew, shortDate } from "@/lib/news/rules";
 
 /** The square on the left of every row: a date for events, ₹ for brand deals, the platform for news. Same size everywhere. */
 function Lead({ item }: { item: NewsItem }) {
@@ -49,6 +49,12 @@ export function DealMarks({ tag }: { tag: string | null }) {
   );
 }
 
+/** Small yellow "New" tag for items published in the last 24 hours. */
+function NewTag({ item, now }: { item: NewsItem; now: number }) {
+  if (!isNew(item, now)) return null;
+  return <span className="shrink-0 rounded-full bg-ink px-1.5 py-px text-[10px] font-bold text-brand">New</span>;
+}
+
 /** One row: square on the left, grey line, title (2 lines max), source. */
 function Row({ item, now }: { item: NewsItem; now: number }) {
   return (
@@ -56,6 +62,7 @@ function Row({ item, now }: { item: NewsItem; now: number }) {
       <Lead item={item} />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5 truncate text-xs text-muted">
+          <NewTag item={item} now={now} />
           {item.kind === "deal" && <DealMarks tag={item.tag} />}
           <span className="truncate">{meta(item, now)}</span>
         </span>
@@ -136,6 +143,7 @@ function Card({ item, now, link }: { item: NewsItem; now: number; link: string }
       <Lead item={item} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="flex items-center gap-1.5 text-xs text-muted">
+          <NewTag item={item} now={now} />
           {item.kind === "deal" && <DealMarks tag={item.tag} />}
           <span>{meta(item, now)}</span>
         </p>
