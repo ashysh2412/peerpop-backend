@@ -8,7 +8,7 @@ import { Avatar } from "./avatar";
 const TILTS = ["-rotate-1", "rotate-1", "rotate-1", "-rotate-1"];
 
 /**
- * "Meet your industry." on the homepage: four real creators the admin picked in Admin → Website creators,
+ * "Meet your fellow creators." on the homepage: four real creators the admin picked in Admin → Website creators,
  * with only what visitors already see on Find creators. Hidden when fewer than two are picked.
  */
 export async function MeetYourIndustry() {
@@ -18,7 +18,7 @@ export async function MeetYourIndustry() {
     <section className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 py-24 lg:grid-cols-[0.9fr_1.1fr]">
       <div className="flex flex-col items-start gap-4">
         <p className="font-hand text-2xl font-bold text-brand-ink">the people behind the content</p>
-        <h2 className="text-[38px] leading-[1.05] font-bold tracking-[-0.035em] sm:text-[52px]">Meet your industry.</h2>
+        <h2 className="text-[38px] leading-[1.05] font-bold tracking-[-0.035em] sm:text-[52px]">Meet your fellow creators.</h2>
         <p className="max-w-md text-lg leading-relaxed text-muted">
           From your first reel to your next big project, find the people who understand the journey.
         </p>

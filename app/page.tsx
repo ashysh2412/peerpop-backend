@@ -572,7 +572,7 @@ export default function LandingPage() {
       <section id="live-collabs" className="mx-auto flex w-full max-w-6xl scroll-mt-24 flex-col gap-10 px-4 pt-4 pb-20 sm:pb-24">
         <div className="flex flex-col items-start gap-3">
           <Eyebrow>your turn</Eyebrow>
-          <h2 className="text-[38px] leading-[1.05] font-bold tracking-[-0.035em] sm:text-[52px]">Open your next door.</h2>
+          <h2 className="text-[38px] leading-[1.05] font-bold tracking-[-0.035em] sm:text-[52px]">Find your next project.</h2>
           <p className="max-w-xl text-[17px] leading-[1.6] text-muted sm:text-lg">Real projects creators have posted on Peerpop, open right now.</p>
           <div className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-3">
             <Link href={`/login?next=${encodeURIComponent("/collabs")}`} className="btn-primary btn-lg transition hover:-rotate-2">

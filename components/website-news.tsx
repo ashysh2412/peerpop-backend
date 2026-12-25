@@ -31,7 +31,7 @@ export async function WebsiteNews() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-3">
           <p className="font-hand text-2xl font-bold text-brand-ink">creator news and events</p>
-          <h2 className="text-[38px] leading-[1.05] font-bold tracking-[-0.035em] sm:text-[52px]">Stay in the know.</h2>
+          <h2 className="text-[38px] leading-[1.05] font-bold tracking-[-0.035em] sm:text-[52px]">Stay ahead of what&apos;s happening.</h2>
           <p className="max-w-md text-[17px] leading-[1.6] text-muted sm:text-lg">Instagram and YouTube updates, creator stories and events, every day.</p>
         </div>
         <Link href="/news" className="btn btn-lg border-2 border-ink bg-card shadow-[3px_3px_0_var(--ink)] transition hover:rotate-2">
