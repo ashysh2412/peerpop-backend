@@ -5,6 +5,7 @@ import { CITIES, SKILLS, labelFor } from "@/lib/catalog";
 import type { ProfileVideo } from "@/lib/profile/types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { supabaseEnv } from "@/lib/supabase/env";
+import { cityGroups, isCityEdition, type CityGroup } from "./cities";
 import { getSpotlightBlocks, type SpotlightBlock, type SpotlightCreator } from "./data";
 import { editionIntro } from "./rules";
 
@@ -18,7 +19,11 @@ export type EditionCreator = SpotlightCreator & {
   video: ProfileVideo | null;
 };
 
-export type Edition = Omit<SpotlightBlock, "creators"> & { creators: EditionCreator[] };
+export type Edition = Omit<SpotlightBlock, "creators"> & {
+  creators: EditionCreator[];
+  /** "Top creator cities" editions: creators grouped by city with each city's creator count. */
+  cities?: CityGroup<EditionCreator>[];
+};
 
 export type EditionSummary = {
   id: string;
@@ -113,7 +118,9 @@ export async function getPublishedEdition(number: number | null): Promise<{ edit
       photos: (blocks.get(e.id)?.creators ?? []).map((c) => ({ name: c.display_name, photo_path: c.photo_path })),
     }));
     const block = pick ? blocks.get(pick.id) : undefined;
-    return { edition: block ? await dress(db, block) : null, archive };
+    const edition = block ? await dress(db, block) : null;
+    if (edition && isCityEdition(edition.category)) edition.cities = await cityGroups(edition.creators, db).catch(() => undefined);
+    return { edition, archive };
   } catch {
     // The Spotlight page and the homepage must never break because of this.
     return { edition: null, archive: [] };

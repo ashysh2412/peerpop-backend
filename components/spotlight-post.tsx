@@ -1,6 +1,8 @@
-import { BadgeCheck, Pin } from "lucide-react";
+import { ArrowRight, BadgeCheck, MapPin, Pin } from "lucide-react";
+import Link from "next/link";
 import { getStates } from "@/lib/connections/data";
 import { NICHES, labelFor } from "@/lib/catalog";
+import { cityGroups, isCityEdition } from "@/lib/spotlight/cities";
 import type { SpotlightBlock, SpotlightCreator } from "@/lib/spotlight/data";
 import { PIN_DAYS, PLATFORM_LABEL, shortCount, shortTitle } from "@/lib/spotlight/rules";
 import { createClient } from "@/lib/supabase/server";
@@ -52,6 +54,8 @@ export async function SpotlightPost({
       </span>
     </span>
   );
+  // "Top creator cities" editions: one column per city with its clickable creator count, then its creators.
+  const groups = edition && isCityEdition(block.category) ? await cityGroups(block.creators).catch(() => null) : null;
   return (
     // The "black stage": an award-night look in Peerpop yellow and black only.
     <div className="relative overflow-hidden rounded-2xl bg-ink text-white" data-no-post-click>
@@ -65,10 +69,19 @@ export async function SpotlightPost({
           <SpotlightStar size={20} /> PEERPOP SPOTLIGHT
         </p>
         <p className="mt-3 text-2xl leading-tight font-black sm:text-[28px]">
-          Celebrating our
-          <br />
-          <span className="text-brand">{edition ? block.category : shortTitle(block.title)}</span>
+          {groups ? (
+            <>
+              This week&apos;s <span className="text-brand">Spotlight</span>
+            </>
+          ) : (
+            <>
+              Celebrating our
+              <br />
+              <span className="text-brand">{edition ? block.category : shortTitle(block.title)}</span>
+            </>
+          )}
         </p>
+        {groups && <p className="mt-1 text-sm font-semibold text-white/80">{block.category}</p>}
         {(day || pinned) && (
           <p className="mt-1.5 flex items-center justify-center gap-2 text-xs text-white/60">
             {day}
@@ -81,6 +94,60 @@ export async function SpotlightPost({
         )}
         {block.description.trim() && <p className="mx-auto mt-3 max-w-md text-sm text-white/80">{block.description}</p>}
       </div>
+      {groups ? (
+        <div className={`grid gap-2 px-2 pt-5 pb-4 sm:gap-3 sm:px-3 ${groups.length >= 3 ? "grid-cols-3" : groups.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
+          {groups.map((g) => (
+            <section key={g.slug ?? "none"} className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl border border-white/10 bg-white/[0.04] px-1.5 pt-3 pb-4 text-center">
+              <h3 className="flex max-w-full items-center gap-1 text-sm font-black sm:text-lg">
+                <MapPin size={15} className="shrink-0 text-brand" /> <span className="truncate">{g.name}</span>
+              </h3>
+              {g.href && g.count ? (
+                <Link href={g.href} className="inline-flex items-center gap-1 rounded-full bg-brand px-2 py-0.5 text-[11px] font-extrabold whitespace-nowrap text-ink transition hover:opacity-90 sm:px-2.5 sm:text-sm">
+                  {g.count} creators <ArrowRight size={13} />
+                </Link>
+              ) : null}
+              <ul className="mt-2 flex w-full flex-col gap-3">
+                {g.creators.map((c) => {
+                  const count = shortCount(c.follower_count);
+                  const href = `/creators/${c.handle}`;
+                  const face = (
+                    <span className="inline-block rounded-full bg-brand p-0.5">
+                      <span className="block rounded-full border-2 border-ink">
+                        <Avatar path={c.photo_path} name={c.display_name} size={56} />
+                      </span>
+                    </span>
+                  );
+                  return (
+                    <li key={c.award_id} className="flex min-w-0 flex-col items-center gap-0.5">
+                      {preview ? (
+                        face
+                      ) : (
+                        <SpotlightProfileLink eventId={block.id} userId={c.user_id} href={href} className="rounded-full">
+                          {face}
+                        </SpotlightProfileLink>
+                      )}
+                      {preview ? (
+                        <span className="mt-1 line-clamp-2 text-xs leading-tight font-extrabold sm:text-sm">{c.display_name}</span>
+                      ) : (
+                        <SpotlightProfileLink eventId={block.id} userId={c.user_id} href={href} className="mt-1 line-clamp-2 text-xs leading-tight font-extrabold hover:underline sm:text-sm">
+                          {c.display_name}
+                        </SpotlightProfileLink>
+                      )}
+                      {count && (
+                        <span className="inline-flex flex-wrap items-center justify-center gap-x-1 text-sm leading-tight font-black text-brand">
+                          {count}
+                          {c.count_source === "verified" && <BadgeCheck size={13} aria-label="Verified" />}
+                          <span className="text-[10px] font-semibold text-white/60">{c.platform ? PLATFORM_LABEL[c.platform] : ""}</span>
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
+      ) : (
       <ul className={`grid gap-x-2 gap-y-5 px-3 pt-5 pb-4 ${cols}`}>
         {block.creators.map((c) => {
           const niche = edition && c.specialisation ? c.specialisation : c.niches[0] ? labelFor(NICHES, c.niches[0]) : null;
@@ -122,6 +189,7 @@ export async function SpotlightPost({
           );
         })}
       </ul>
+      )}
       <div className="border-t border-white/10 px-4 py-3 text-center">
         <p className="text-sm text-white/85">Discover their work and connect. Your spotlight could be next ✨</p>
         {checked && <p className="mt-1 text-[11px] text-white/50">Counts checked by Peerpop on the day.</p>}
