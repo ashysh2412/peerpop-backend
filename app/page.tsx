@@ -603,7 +603,7 @@ export default function LandingPage() {
 
       <section className="mx-auto w-full max-w-6xl px-4 pt-6 pb-8">
         <div className="relative overflow-hidden rounded-[2rem] border-[3px] border-ink bg-brand p-8 pb-0 text-ink shadow-[8px_8px_0_var(--ink)] sm:p-14 sm:pb-0">
-          <Star className="absolute top-8 right-10 h-10 w-10 animate-spin-slow text-card" aria-hidden />
+          <Star className="absolute top-3 right-3 h-7 w-7 animate-spin-slow text-card sm:top-8 sm:right-10 sm:h-10 sm:w-10" aria-hidden />
           <Heart className="absolute top-24 right-36 hidden h-8 w-8 animate-wiggle text-pop-pink sm:block" aria-hidden />
           <div className="relative flex max-w-3xl flex-col gap-5">
             <h2 className="text-[52px] leading-[0.98] font-bold tracking-[-0.04em] sm:text-[80px]">Make your creativity your career.</h2>

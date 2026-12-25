@@ -118,7 +118,7 @@ function LiveBoard({ collabs, now }: { collabs: Collabs; now: number }) {
                       <span className="font-semibold">{c.author.first_name}</span>
                       <CollabTypeTag type={c.collab_type} />
                     </span>
-                    <span className="line-clamp-1 font-semibold tracking-tight">{c.title}</span>
+                    <span className="line-clamp-2 font-semibold sm:line-clamp-1 tracking-tight">{c.title}</span>
                   </span>
                 </span>
                 <span className="flex items-center gap-3 sm:shrink-0">
