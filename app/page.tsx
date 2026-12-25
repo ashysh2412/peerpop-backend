@@ -370,7 +370,7 @@ export default function LandingPage() {
               </span>
             </h1>
             <p className="max-w-xl text-lg leading-relaxed text-muted">
-              Meet the creators who&apos;ll make your next one with you.
+              <span className="font-semibold text-ink">Don&apos;t let an algorithm decide your talent and your future.</span> Meet creators to work with and brands who are looking for you.
             </p>
             <div className="relative flex flex-wrap items-center gap-3">
               <Link href="/login" className="btn-primary btn-lg transition hover:-rotate-2">
