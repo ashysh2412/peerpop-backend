@@ -20,16 +20,16 @@ export type Links = {
 
 type Rendered = { subject: string; html: string; text: string };
 
-const p = (html: string, extra = "") => `<p style="margin:0 0 16px;font-size:16px;line-height:1.55;color:${INK};${extra}">${html}</p>`;
+export const p = (html: string, extra = "") => `<p style="margin:0 0 16px;font-size:16px;line-height:1.55;color:${INK};${extra}">${html}</p>`;
 
-function button(text: string, url: string) {
+export function button(text: string, url: string) {
   return `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:8px 0 24px"><tr><td style="background:${YELLOW};border-radius:999px">
 <a href="${url}" style="display:inline-block;padding:14px 26px;font-family:${FONT};font-size:16px;font-weight:700;color:${INK};text-decoration:none;border-radius:999px">${escapeHtml(text)}</a>
 </td></tr></table>`;
 }
 
 /** White page, logo on top, black text, readable on phones; footer with preferences + unsubscribe. */
-function layout({ preheader, body, links, reason }: { preheader: string; body: string; links: Links; reason: string }) {
+export function layout({ preheader, body, links, reason }: { preheader: string; body: string; links: Links; reason: string }) {
   const unsub = links.unsubscribe ? ` · <a href="${links.unsubscribe}" style="color:${MUTED};text-decoration:underline">Unsubscribe</a>` : "";
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>Peerpop</title></head>
@@ -56,7 +56,7 @@ Peerpop · www.peerpop.in
 </body></html>`;
 }
 
-function textFooter(links: Links, reason: string) {
+export function textFooter(links: Links, reason: string) {
   return ["", "--", reason, `Email preferences: ${links.preferences}`, ...(links.unsubscribe ? [`Unsubscribe: ${links.unsubscribe}`] : [])];
 }
 

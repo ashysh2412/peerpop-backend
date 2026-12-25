@@ -39,11 +39,18 @@ function meta(item: NewsItem, now: number) {
   return [item.tag, shortDate(item.item_date, now)].filter(Boolean).join(" · ");
 }
 
-/** Brand deals in Creator Industry come from outside Peerpop: marked External, with the pay type as the source states it. */
-export function DealMarks({ tag }: { tag: string | null }) {
+/**
+ * Brand deal marks: "On Peerpop" (black and yellow) for deals brands posted on Peerpop, "External" for
+ * outside ones, then the pay type as the brand or source states it.
+ */
+export function DealMarks({ tag, onPeerpop }: { tag: string | null; onPeerpop?: boolean }) {
   return (
     <>
-      <span className="shrink-0 rounded-full border border-line px-1.5 py-px text-[10px] font-semibold text-ink/70">External</span>
+      {onPeerpop ? (
+        <span className="shrink-0 rounded-full bg-ink px-1.5 py-px text-[10px] font-bold text-brand">On Peerpop</span>
+      ) : (
+        <span className="shrink-0 rounded-full border border-line px-1.5 py-px text-[10px] font-semibold text-ink/70">External</span>
+      )}
       {tag && <span className={`shrink-0 rounded-full px-1.5 py-px text-[10px] font-bold ${/barter/i.test(tag) ? "bg-sunken text-ink" : "bg-brand text-ink"}`}>{tag}</span>}
     </>
   );
@@ -58,16 +65,16 @@ function NewTag({ item, now }: { item: NewsItem; now: number }) {
 /** One row: square on the left, grey line, title (2 lines max), source. */
 function Row({ item, now }: { item: NewsItem; now: number }) {
   return (
-    <Link href={`/news#${item.id}`} className="flex items-start gap-3 rounded-xl p-2 transition hover:bg-sunken">
+    <Link href={item.on_peerpop ? item.url : `/news#${item.id}`} className="flex items-start gap-3 rounded-xl p-2 transition hover:bg-sunken">
       <Lead item={item} />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5 truncate text-xs text-muted">
           <NewTag item={item} now={now} />
-          {item.kind === "deal" && <DealMarks tag={item.tag} />}
+          {item.kind === "deal" && <DealMarks tag={item.tag} onPeerpop={item.on_peerpop} />}
           <span className="truncate">{meta(item, now)}</span>
         </span>
         <span className="line-clamp-2 text-sm leading-snug font-semibold">{item.title}</span>
-        <span className="block truncate text-xs text-muted">Source: {item.source_name}</span>
+        <span className="block truncate text-xs text-muted">{item.on_peerpop ? `Posted on Peerpop by ${item.source_name}` : `Source: ${item.source_name}`}</span>
       </span>
     </Link>
   );
@@ -144,11 +151,16 @@ function Card({ item, now, link }: { item: NewsItem; now: number; link: string }
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="flex items-center gap-1.5 text-xs text-muted">
           <NewTag item={item} now={now} />
-          {item.kind === "deal" && <DealMarks tag={item.tag} />}
+          {item.kind === "deal" && <DealMarks tag={item.tag} onPeerpop={item.on_peerpop} />}
           <span>{meta(item, now)}</span>
         </p>
         <h3 className="text-base leading-snug font-semibold">{item.title}</h3>
         {item.summary && <p className="text-sm text-muted">{item.summary}</p>}
+        {item.on_peerpop ? (
+          <Link href={item.url} className="mt-1 flex w-fit items-center gap-1 text-sm font-semibold text-ink underline decoration-brand decoration-2 underline-offset-4">
+            {link} <ArrowUpRight size={14} />
+          </Link>
+        ) : (
         <a
           href={item.url}
           target="_blank"
@@ -157,6 +169,7 @@ function Card({ item, now, link }: { item: NewsItem; now: number; link: string }
         >
           {link} <ArrowUpRight size={14} />
         </a>
+        )}
       </div>
     </article>
   );
@@ -228,14 +241,16 @@ export function NewsList({
         </Section>
       )}
       {deals.length > 0 && (
-        <Section id="deals" icon={<BadgeIndianRupee size={15} />} label="Brand Deals (external)">
+        <Section id="deals" icon={<BadgeIndianRupee size={15} />} label="Brand Deals">
           {deals.map((d) => (
-            <Card key={d.id} item={d} now={now} link={`See it on ${d.source_name}`} />
+            <Card key={d.id} item={d} now={now} link={d.on_peerpop ? "See it and say I'm in" : `See it on ${d.source_name}`} />
           ))}
           <Link href="/brands" className="card flex items-center justify-between gap-3 p-4 text-sm font-semibold hover:bg-sunken">
-            Brand Deals posted on Peerpop <ArrowUpRight size={15} />
+            All Brand Deals posted on Peerpop <ArrowUpRight size={15} />
           </Link>
-          <p className="px-1 text-xs text-muted">External brand deals are posted by others. Peerpop hasn&apos;t checked these brands, so apply on their own page and never pay to apply.</p>
+          {deals.some((d) => !d.on_peerpop) && (
+            <p className="px-1 text-xs text-muted">External brand deals are posted by others. Peerpop hasn&apos;t checked these brands, so apply on their own page and never pay to apply.</p>
+          )}
         </Section>
       )}
       {events.length > 0 && (

@@ -7,6 +7,7 @@ import { after } from "next/server";
 import { BRAND_MESSAGE_MAX, validateBrandCollab } from "@/lib/brand-collabs/catalog";
 import { BRAND_MESSAGE_COLUMNS, type BrandMessage } from "@/lib/brand-collabs/data";
 import { emailBrandInterest, emailBrandMessage } from "@/lib/email/brand";
+import { emailNewBrandDeal } from "@/lib/email/brand-deal/run";
 import { readProfileBits } from "@/lib/collabs/profile-bits";
 import { getCollabGaps } from "@/lib/collabs/ready";
 import { saveProfileBits } from "@/lib/collabs/save-profile-bits";
@@ -48,6 +49,8 @@ export async function postBrandCollab(_prev: FormState, form: FormData): Promise
     console.error("brand collab", error);
     return { message: TRY_AGAIN };
   }
+  // Owner, 25 Dec: every new brand deal is emailed to all creators straight away (bell: SQL 44 trigger).
+  after(() => emailNewBrandDeal(data.id).catch((err) => console.error("brand deal email", err)));
   redirect(`/brand/collabs/${data.id}?posted=1`);
 }
 

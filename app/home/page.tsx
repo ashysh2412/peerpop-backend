@@ -9,6 +9,8 @@ import { getPeopleToKnow } from "@/lib/people/data";
 import { parseSeen, seenCookie } from "@/lib/people/seen";
 import { SeenPeople } from "@/components/seen-people";
 import { IndustryShortcuts, NewsBox } from "@/components/creator-news";
+import { getOpenBrandCollabs } from "@/lib/brand-collabs/data";
+import { withPeerpopDeals } from "@/lib/news/peerpop-deals";
 import { getCreatorNews } from "@/lib/news/data";
 import { HOME_NEWS_DAYS, SEEN_COOKIE, countNew } from "@/lib/news/rules";
 import { cookies } from "next/headers";
@@ -82,9 +84,10 @@ async function Home({
     official,
     waitingInterests,
     views,
-    creatorNews,
+    externalNews,
     jar,
     portfolio,
+    brandDeals,
   ] = await Promise.all([
     getFeed(supabase, cursor),
     // The newest open collabs for the small box on the right (laptops).
@@ -109,7 +112,10 @@ async function Home({
     cookies(),
     // Portfolio items: the videos of your work on your profile.
     supabase.from("profile_videos").select("id", { count: "exact", head: true }).eq("user_id", user.id),
+    // Brand deals posted on Peerpop go first in Creator Industry → Brand Deals, marked "On Peerpop".
+    cursor ? Promise.resolve([]) : getOpenBrandCollabs(supabase),
   ]);
+  const creatorNews = { ...externalNews, deals: withPeerpopDeals(externalNews.deals, brandDeals) };
   // Creator News: how many stories and deals came out since this member last opened /news.
   const newsProps = {
     ...creatorNews,

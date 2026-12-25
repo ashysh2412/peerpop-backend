@@ -20,6 +20,8 @@ export type NewsItem = {
   published_at: string | null;
   created_at?: string;
   added_by?: "admin" | "daily";
+  /** A brand deal posted on Peerpop itself (not from the daily helper): marked "On Peerpop", opens /brands. */
+  on_peerpop?: boolean;
 };
 
 /** News leaves the Home box after 14 days. The weekly email looks back 60 days. */

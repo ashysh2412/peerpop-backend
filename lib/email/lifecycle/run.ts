@@ -1,5 +1,6 @@
 import "server-only";
 import { isAdminEmail } from "@/lib/admin/access";
+import { BRAND_DEAL_PREFIX } from "@/lib/email/brand-deal/email";
 import { SITE_URL } from "@/lib/email/prefs";
 import { getCreatorNews } from "@/lib/news/data";
 import { missingBasics } from "@/lib/profile/basics";
@@ -72,6 +73,8 @@ async function recentNonEssential(db: Db, now: number) {
   const out = new Map<string, string>();
   for (const r of data ?? []) {
     if ((r.campaign as string).startsWith(TEST_PREFIX)) continue;
+    // Brand deal emails (owner, 25 Dec) go out whenever a brand posts; they don't hold back the welcome, reminder or weekly email.
+    if ((r.campaign as string).startsWith(BRAND_DEAL_PREFIX)) continue;
     const prev = out.get(r.user_id as string);
     if (!prev || prev < (r.sent_at as string)) out.set(r.user_id as string, r.sent_at as string);
   }
@@ -89,7 +92,7 @@ async function doneFor(db: Db, campaign: string, now: number) {
  * Claims each member in campaign_sends (unique per campaign and member, so a member is never emailed twice),
  * sends up to 100 per Resend batch, and logs sent / failed with Resend's id.
  */
-async function sendCampaign(db: Db, campaign: string, people: Person[], render: (row: Row) => Rendered) {
+export async function sendCampaign(db: Db, campaign: string, people: Person[], render: (row: Row) => Rendered) {
   const key = resendKey();
   if (!key || people.length === 0) return { sent: 0, failed: 0 };
   let sent = 0;

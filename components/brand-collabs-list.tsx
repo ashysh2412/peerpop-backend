@@ -62,11 +62,11 @@ function ImInButton() {
   );
 }
 
-function SaveButton() {
+function SaveButton({ label = "Save and say I'm in" }: { label?: string }) {
   const { pending } = useFormStatus();
   return (
     <button type="submit" data-popup disabled={pending} className="btn-dark h-12 w-full text-base">
-      {pending ? "Saving…" : "Save and say I'm in"}
+      {pending ? "Saving…" : label}
     </button>
   );
 }
@@ -104,7 +104,7 @@ function BrandCollabCard({ collab: c, now, missing }: { collab: OpenBrandCollab;
   }
 
   return (
-    <article className="card flex flex-col gap-3 p-5">
+    <article id={`deal-${c.id}`} className="card flex scroll-mt-24 flex-col gap-3 p-5">
       <div className="flex items-start gap-3">
         {c.org_handle ? (
           <Link href={`/b/${c.org_handle}`} className="shrink-0" aria-label={`${c.org_name}'s page`}>
@@ -200,7 +200,21 @@ function Pick({ label, name, options, error }: { label: string; name: string; op
 }
 
 /** "Complete your profile first": only the missing details, inside the I'm in form so saving also says I'm in. */
-function ProfileFirst({ popup, missing, errors: e }: { popup: React.RefObject<HTMLDialogElement | null>; missing: readonly string[]; errors: Record<string, string> }) {
+export function ProfileFirst({
+  popup,
+  missing,
+  errors: e,
+  why = "Brands check your profile before they pick you. Add these and your \"I'm in\" is sent right away.",
+  save,
+}: {
+  popup: React.RefObject<HTMLDialogElement | null>;
+  missing: readonly string[];
+  errors: Record<string, string>;
+  /** The grey line under the title. */
+  why?: string;
+  /** The save button's words. */
+  save?: string;
+}) {
   return (
     <dialog
       ref={popup}
@@ -211,7 +225,7 @@ function ProfileFirst({ popup, missing, errors: e }: { popup: React.RefObject<HT
       <div className="flex flex-col gap-4 p-5">
         <div>
           <p className="text-lg font-semibold">Complete your profile first</p>
-          <p className="text-sm text-muted">Brands check your profile before they pick you. Add these and your &quot;I&apos;m in&quot; is sent right away.</p>
+          <p className="text-sm text-muted">{why}</p>
         </div>
         {missing.includes("City") && <Pick label="Your city" name="p_city" options={CITIES} error={e.p_city} />}
         {missing.includes("Niche") && <Pick label="Your niche" name="p_niche" options={NICHES} error={e.p_niche} />}
@@ -234,7 +248,7 @@ function ProfileFirst({ popup, missing, errors: e }: { popup: React.RefObject<HT
           </>
         )}
         {e.p_form && <p className="text-sm text-danger">{e.p_form}</p>}
-        <SaveButton />
+        <SaveButton label={save} />
         <button type="button" onClick={() => popup.current?.close()} className="text-sm font-semibold text-muted underline underline-offset-4 hover:text-ink">
           Go back
         </button>
