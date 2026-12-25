@@ -11,6 +11,7 @@ import { Avatar } from "./avatar";
 import { LikeButton } from "./like-button";
 import { EditPostButton, PostText } from "./post-edit";
 import { FittedPhoto, PhotoCarousel } from "./photo-carousel";
+import { PostCreators } from "./post-creators";
 import { SpotlightPost } from "./spotlight-post";
 import { VideoEmbed } from "./video-embed";
 import { updatedLabel } from "./youtube-stats";
@@ -78,6 +79,9 @@ export function PostCard({
           </form>
         )}
       </header>
+
+      {/* A Peerpop post that lists creators opens with its category and Connect list. */}
+      {!post.spotlight && <PostCreators text={post.body} authorId={post.author_id} me={me} />}
 
       {post.spotlight ? (
         <SpotlightPost block={post.spotlight} postId={post.id} me={me} now={now} />
