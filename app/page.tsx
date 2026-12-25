@@ -584,7 +584,7 @@ export default function LandingPage() {
           </div>
         </div>
         <Suspense fallback={null}>
-          <LiveCollabs board />
+          <LiveCollabs header={false} more={false} />
         </Suspense>
       </section>
 
