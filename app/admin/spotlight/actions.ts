@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { isConfirmedAdmin } from "@/lib/admin/access";
 import { canPublishHere, getAwards, getEvent, nextEdition, profileCount, publishEvent } from "@/lib/spotlight/admin";
 import { SPOTLIGHT_TAG } from "@/lib/spotlight/editions";
+import { prepareWeeklyDraft } from "@/lib/spotlight/auto-draft";
 import { EDITION_BELL_FEATURED, NO_THEME, editionBellEveryone, postBody, recentSpotlightDays, slotTime, type Slot } from "@/lib/spotlight/rules";
 import { spotlightEmail } from "@/lib/email/spotlight";
 import { sendEmail } from "@/lib/email/send";
@@ -301,4 +302,13 @@ export async function fillCounts(form: FormData) {
     filled++;
   }
   back(id, filled ? `Filled ${filled} count${filled === 1 ? "" : "s"} from profiles.` : "No counts found on their profiles. Type them in.");
+}
+
+/** "Suggest creators now": the Wednesday draft, made straight away. Nothing is sent. */
+export async function suggestNow() {
+  await guard();
+  const r = await prepareWeeklyDraft(Date.now(), { force: true });
+  if (r.id && r.status === "exists") redirect(`/admin/spotlight/${r.id}?msg=${encodeURIComponent("There's already a draft with creators in it. Here it is.")}`);
+  if (r.id && r.added) redirect(`/admin/spotlight/${r.id}?msg=${encodeURIComponent(`Draft ready with ${r.added} suggested creators. Swap anyone you like, then Publish.`)}`);
+  redirect(`/admin/spotlight?msg=${encodeURIComponent("Couldn't find creators to suggest. Pick them by hand.")}`);
 }

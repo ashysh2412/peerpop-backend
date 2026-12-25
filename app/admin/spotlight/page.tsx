@@ -9,7 +9,7 @@ import { isConfirmedAdmin } from "@/lib/admin/access";
 import { requireUser } from "@/lib/profile/data";
 import { editionsReady, listEvents, nextEdition } from "@/lib/spotlight/admin";
 import { EDITION_CATEGORIES, editionLabel, spotlightDate } from "@/lib/spotlight/rules";
-import { createEdition, createSpotlight } from "./actions";
+import { createEdition, createSpotlight, suggestNow } from "./actions";
 
 export const metadata: Metadata = { title: "Peerpop Spotlight · Admin · Peerpop", robots: { index: false } };
 
@@ -41,8 +41,12 @@ async function SpotlightAdmin({ searchParams }: Pick<PageProps<"/admin/spotlight
         </h1>
         <p className="mt-1 text-muted">
           A weekly edition every Thursday: its own page at /spotlight, a homepage box, a badge on each featured creator&apos;s profile, a pinned
-          post in everyone&apos;s feed for 7 days, a bell for every member and one congratulations email to each featured creator. Nobody is
-          picked automatically.
+          post in everyone&apos;s feed for 7 days, a bell for every member and one congratulations email to each featured creator.
+        </p>
+        <p className="mt-2 text-sm text-muted">
+          <b className="text-ink">Every Wednesday at 11:30 AM</b> a draft with 4 suggested creators is made for you (Shortlist first, then the
+          biggest checked audiences, never featured before, different crafts and cities). Open it, swap anyone you like, and press Publish on
+          Thursday. Nothing goes out until you do.
         </p>
       </div>
       {typeof msg === "string" && <p className="rounded-xl bg-brand-soft px-4 py-3 text-sm font-medium">{msg}</p>}
@@ -52,6 +56,12 @@ async function SpotlightAdmin({ searchParams }: Pick<PageProps<"/admin/spotlight
         </p>
       ) : (
         <>
+          {ready && (
+            <form action={suggestNow} className="card flex flex-wrap items-center gap-3 p-5">
+              <p className="min-w-0 flex-1 text-sm">Want this week&apos;s suggestions now instead of waiting for Wednesday?</p>
+              <button className="btn-primary">Suggest 4 creators now</button>
+            </form>
+          )}
           {ready ? (
             <form action={createEdition} className="card flex flex-col gap-4 p-5">
               <h2 className="font-semibold">New weekly edition</h2>

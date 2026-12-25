@@ -3,6 +3,7 @@ import { sendAutoJodis } from "@/lib/jodi/auto";
 import { createMissingProfiles } from "@/lib/profile/backfill";
 import { sendCheckins } from "@/lib/jodi/checkin";
 import { publishDueSpotlights } from "@/lib/spotlight/admin";
+import { prepareWeeklyDraft } from "@/lib/spotlight/auto-draft";
 
 // Vercel Cron calls this every morning (see vercel.json) for a second Auto Jodi run.
 // The evening run is part of the email-digest cron. Also sends the 3-day "Jodi se baat hui?" check-ins.
@@ -33,7 +34,14 @@ export async function GET(request: Request) {
       console.error("spotlight", err);
       return 0;
     });
-    return Response.json({ backfilled, welcomes, jodis: await sendAutoJodis(now), checkins, spotlights });
+    // Wednesdays: next day's Spotlight draft with 4 suggested creators (the admin checks it and presses Publish).
+    const spotlightDraft = await prepareWeeklyDraft(now)
+      .then((r) => r.status)
+      .catch((err) => {
+        console.error("spotlight draft", err);
+        return "failed";
+      });
+    return Response.json({ backfilled, welcomes, jodis: await sendAutoJodis(now), checkins, spotlights, spotlightDraft });
   } catch (err) {
     console.error("auto jodi cron", err);
     return new Response("Auto Jodi run failed", { status: 500 });
