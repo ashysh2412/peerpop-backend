@@ -8,10 +8,10 @@ import type { Pay } from "@/lib/pay/pay";
 
 /**
  * off = never sent. test = sent for real, but only to admin and ashysh2412* logins (safe on the preview).
- * live = every creator. Stays on "test" until the owner says go live.
+ * live = every creator. Owner said go live 25 Dec 2026.
  */
 export type BrandDealMode = "off" | "test" | "live";
-export const BRAND_DEAL_EMAIL_MODE: BrandDealMode = "test";
+export const BRAND_DEAL_EMAIL_MODE: BrandDealMode = "live";
 
 /** campaign_sends.campaign for one deal: the unique (campaign, member) key means one email per member per deal. */
 export const BRAND_DEAL_PREFIX = "brand-deal-";
