@@ -310,6 +310,35 @@ function StoryScene({ n, time, title, visual, flip = false }: { n: number; time:
   );
 }
 
+/** Earlier "1 a.m." trouble scene, kept so it can come back easily. Not shown right now. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+function OneAmSection() {
+  return (
+    <>
+      {/* The trouble. */}
+      <section className="scroll-mt-20 border-y-[3px] border-ink bg-ink text-white">
+        <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-14 px-4 py-24 lg:grid-cols-2">
+          <div className="flex flex-col gap-4">
+            <p className="font-hand text-3xl font-bold text-white/70">sound familiar?</p>
+            <p className="text-7xl leading-none font-bold tracking-[-0.05em] text-brand sm:text-8xl">1:07 a.m.</p>
+            <h2 className="text-[38px] leading-[1.05] font-bold tracking-[-0.035em] sm:text-[52px]">Still editing. Still alone.</h2>
+            <p className="max-w-md text-lg text-white/70">You shot it, edited it, wrote it and posted it. Every part, by yourself.</p>
+          </div>
+          <NightMock />
+        </div>
+      </section>
+
+    </>
+  );
+}
+
+const ASKS: { role: string; quote: string; who: Who; bg: string }[] = [
+  { role: "The content creator", quote: "I've got a great reel idea. Who do I shoot it with?", who: "riya", bg: "bg-pop-yellow" },
+  { role: "The video editor", quote: "I've got the skills. How do I find people who need them?", who: "kabir-smile", bg: "bg-pop-pink" },
+  { role: "The photographer", quote: "I've planned a shoot. Where do I find a model?", who: "sana", bg: "bg-pop-sky" },
+  { role: "The musician", quote: "My song is ready. Who can help me make the video?", who: "arjun", bg: "bg-pop-lilac" },
+];
+
 /** The messy sticker collage in the hero. */
 function HeroCollage() {
   const cards: { who: Who; bg: string; pos: string; size: number; anim: string }[] = [
@@ -428,24 +457,36 @@ export default function LandingPage() {
         <p className="pt-2 text-xl font-semibold tracking-[-0.02em]">Different talents. One creative world.</p>
       </section>
 
-      {/* The trouble. */}
-      <section id="features" className="scroll-mt-20 border-y-[3px] border-ink bg-ink text-white">
-        <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-14 px-4 py-24 lg:grid-cols-2">
-          <div className="flex flex-col gap-4">
-            <p className="font-hand text-3xl font-bold text-white/70">sound familiar?</p>
-            <p className="text-7xl leading-none font-bold tracking-[-0.05em] text-brand sm:text-8xl">1:07 a.m.</p>
-            <h2 className="text-[38px] leading-[1.05] font-bold tracking-[-0.035em] sm:text-[52px]">Still editing. Still alone.</h2>
-            <p className="max-w-md text-lg text-white/70">You shot it, edited it, wrote it and posted it. Every part, by yourself.</p>
-          </div>
-          <NightMock />
-        </div>
+      {/* The trouble: four creators, one missing connection. */}
+      <section id="features" className="mx-auto flex w-full max-w-6xl scroll-mt-20 flex-col items-center gap-10 px-4 py-20 sm:py-24">
+        <h2 className="max-w-3xl text-center text-[34px] leading-[1.08] font-bold tracking-[-0.035em] sm:text-[52px]">
+          Finding the right people shouldn&apos;t be the hardest part of creating.
+        </h2>
+        <ul className="grid w-full max-w-4xl grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 sm:gap-5">
+          {ASKS.map((a, i) => (
+            <li key={a.role}>
+              <Reveal delay={i * 100} className="h-full">
+                <div className={`flex h-full items-start gap-4 rounded-2xl border-2 border-ink p-5 shadow-[4px_4px_0_var(--ink)] sm:p-6 ${a.bg} ${i % 2 ? "sm:rotate-1" : "sm:-rotate-1"}`}>
+                  <Face who={a.who} size={64} bg="bg-card" />
+                  <div className="flex min-w-0 flex-col gap-1.5">
+                    <p className="text-sm font-semibold text-ink/70">{a.role}</p>
+                    <p className="text-[19px] leading-[1.35] font-semibold tracking-[-0.015em] sm:text-[21px]">&ldquo;{a.quote}&rdquo;</p>
+                  </div>
+                </div>
+              </Reveal>
+            </li>
+          ))}
+        </ul>
+        <p className="text-center text-xl font-semibold tracking-[-0.02em] sm:text-2xl">
+          Different talents. Different dreams. <span className="bg-[linear-gradient(transparent_58%,var(--pop-yellow)_58%)] px-1">One missing connection.</span>
+        </p>
       </section>
 
       {/* What changes: one imagined creator's week, scene by scene. */}
       <section className="mx-auto flex w-full max-w-6xl flex-col gap-16 px-4 py-24">
         <div className="relative mx-auto flex max-w-2xl flex-col items-center gap-3 text-center">
           <Eyebrow>now picture this</Eyebrow>
-          <h2 className="text-[38px] leading-[1.05] font-bold tracking-[-0.035em] sm:text-[52px]">Same creator. A different week.</h2>
+          <h2 className="text-[38px] leading-[1.05] font-bold tracking-[-0.035em] sm:text-[52px]">One creator. One week on Peerpop.</h2>
           <p className="text-sm text-muted">An imagined story, to show how Peerpop works.</p>
           <Sparks className="absolute -top-2 -left-10 hidden h-10 w-10 animate-spin-slow text-pop-yellow sm:block" />
         </div>
