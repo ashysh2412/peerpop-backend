@@ -316,7 +316,7 @@ function HeroCollage() {
   const cards: { who: Who; bg: string; pos: string; size: number; anim: string }[] = [
     { who: "riya", bg: "bg-pop-yellow", pos: "left-[22%] top-[8%] w-[48%] -rotate-6", size: 220, anim: "animate-float" },
     { who: "arjun", bg: "bg-pop-sky", pos: "left-0 top-[46%] w-[36%] rotate-6", size: 170, anim: "animate-float-slow [animation-delay:-2s]" },
-    { who: "kabir", bg: "bg-pop-mint", pos: "right-0 top-[38%] w-[38%] -rotate-3", size: 180, anim: "animate-float [animation-delay:-4s]" },
+    { who: "kabir-smile", bg: "bg-pop-mint", pos: "right-0 top-[38%] w-[38%] -rotate-3", size: 180, anim: "animate-float [animation-delay:-4s]" },
     { who: "neha", bg: "bg-pop-pink", pos: "left-[30%] bottom-0 w-[34%] rotate-3", size: 160, anim: "animate-float-slow [animation-delay:-1s]" },
   ];
   return (
@@ -339,7 +339,7 @@ function HeroCollage() {
       <Bubble className="top-[40%] left-[-2%] -rotate-6">I&apos;m in! 🙋</Bubble>
       <Bubble className="top-[30%] right-[-4%] rotate-6">editor nearby? 👀</Bubble>
       <span className="absolute right-[18%] bottom-[22%] flex rotate-6 items-center gap-1 rounded-full border-2 border-ink bg-card px-3 py-1 text-xs font-bold shadow-[3px_3px_0_var(--ink)]">
-        <BadgeCheck size={14} className="text-brand-ink" /> 128K verified
+        <Users size={14} className="text-brand-ink" /> 128K followers
       </span>
     </div>
   );
@@ -369,12 +369,13 @@ export default function LandingPage() {
                 <Star className="absolute -top-4 -right-7 h-8 w-8 animate-spin-slow text-pop-pink" />
               </span>
             </h1>
-            <p className="max-w-xl text-lg leading-relaxed text-muted">
-              <span className="font-semibold text-ink">Meet people who share your creativity.</span> Turn conversations into collaborations, ideas into content and connections into opportunities.
-            </p>
+            <div className="flex max-w-xl flex-col gap-2">
+              <p className="text-xl leading-snug font-semibold text-ink">Somewhere, there&apos;s a creator looking for someone just like you.</p>
+              <p className="text-lg leading-relaxed text-muted">Meet fellow creators, work on new ideas, reach new audiences and discover opportunities together.</p>
+            </div>
             <div className="relative flex flex-wrap items-center gap-3">
               <Link href="/login" className="btn-primary btn-lg transition hover:-rotate-2">
-                Build your profile <ArrowRight size={18} />
+                Find your people <ArrowRight size={18} />
               </Link>
               <Link href="/creators" className="btn btn-lg border-2 border-ink bg-card shadow-[3px_3px_0_var(--ink)] transition hover:rotate-2">
                 Explore the network
@@ -384,7 +385,7 @@ export default function LandingPage() {
               </span>
             </div>
             <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
-              {["Free to join", "Open to every kind of creator", "Contact shared only on yes"].map((t) => (
+              {["Free to join", "Every kind of creator is welcome"].map((t) => (
                 <span key={t} className="flex items-center gap-1.5">
                   <Check size={14} className="text-brand-ink" /> {t}
                 </span>
