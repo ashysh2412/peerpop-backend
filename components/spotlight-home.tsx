@@ -66,7 +66,7 @@ export function SpotlightHomeBox({ e }: { e: Edition }) {
                 <ul className="mt-2 flex w-full flex-col gap-4 md:grid md:grid-cols-3 md:gap-2">
                   {g.creators.slice(0, 3).map((c) => {
                     const url = avatarUrl(c.photo_path);
-                    const count = [shortCount(c.follower_count), c.platform ? PLATFORM_LABEL[c.platform] : null].filter(Boolean).join(" ");
+                    const count = shortCount(c.follower_count);
                     return (
                       <li key={c.award_id} className="flex min-w-0 flex-col items-center gap-1.5">
                         <Link
@@ -80,7 +80,12 @@ export function SpotlightHomeBox({ e }: { e: Edition }) {
                           )}
                         </Link>
                         <span className="mt-1 w-full truncate text-[13px] leading-tight font-semibold">{c.display_name}</span>
-                        {count && <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold whitespace-nowrap text-ink">{count}</span>}
+                        {count && (
+                          <span className="flex flex-col items-center leading-tight">
+                            <span className="rounded-full bg-brand px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-ink">{count}</span>
+                            {c.platform && <span className="mt-1 text-[10px] text-white/55">{PLATFORM_LABEL[c.platform]}</span>}
+                          </span>
+                        )}
                       </li>
                     );
                   })}
