@@ -83,7 +83,8 @@ function orList(words: string[]) {
  * "Looking for a Food or Travel creator for one Collab reel", "Looking for an editor for my Food videos".
  */
 export function collabTitle(type: CollabType, niches: string[], roles: string[]) {
-  const n = orList(niches.map((v) => labelFor(NICHES, v)));
+  // "Other" says nothing to the reader, so it is left out ("Looking for a creator…", not "an Other creator").
+  const n = orList(niches.filter((v) => v !== "other").map((v) => labelFor(NICHES, v)));
   if (type === "helper") {
     const who = orList(roles.map((r) => labelFor(SKILLS, r).toLowerCase())) || "helper";
     const a = /^[aeiou]/i.test(who) ? "an" : "a";

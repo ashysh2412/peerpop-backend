@@ -53,12 +53,16 @@ export async function getPublicCollabs(nowIso: string): Promise<PublicCollab[]> 
       .filter((c) => c.author && c.author.is_listed && !c.author.is_private && speeds.get(c.id) !== "quiet")
       // Members' collabs first, then the Peerpop account's.
       .sort((a, b) => Number(skip.has(a.author_id)) - Number(skip.has(b.author_id)))
+      // One row per creator (their newest), so the board shows more people.
+      .filter((c, i, all) => all.findIndex((x) => x.author_id === c.author_id) === i)
       .slice(0, PUBLIC_MAX)
       .map((c) => {
         const { author, ...rest } = c;
         delete (rest as Partial<Row>).author_id;
         return {
           ...rest,
+          // Older titles were saved as "Looking for an Other creator…"; read them as "a creator".
+          title: rest.title.replace(/^Looking for an? Other creator\b/i, "Looking for a creator").replace(/\b(\w+) or Other creator\b/i, "$1 creator"),
           author: { first_name: author!.display_name.trim().split(/\s+/)[0] ?? "", photo_path: author!.photo_path },
           replies_fast: speeds.get(c.id) === "fast",
         };
