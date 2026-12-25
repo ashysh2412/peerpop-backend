@@ -222,7 +222,7 @@ function ShootMock() {
         <span className="flex items-center gap-1.5 self-start rounded-full bg-ink px-3 py-1 text-xs font-bold text-white">
           <CollabIcon size={13} /> Creative Project
         </span>
-        <p className="text-xl leading-snug font-semibold tracking-tight">Street food reel, Sunday morning</p>
+        <p className="text-xl leading-snug font-semibold tracking-[-0.02em]">Street food reel, Sunday morning</p>
         <div className="flex items-end justify-center gap-4">
           {([["riya", "bg-pop-yellow", "Food creator"], ["kabir-smile", "bg-pop-mint", "Editor"]] as [Who, string, string][]).map(([w, bg, role]) => (
             <div key={w} className="flex flex-col items-center gap-2">
@@ -271,7 +271,7 @@ function BrandSceneMock() {
       <span className="flex items-center gap-1.5 self-start rounded-full bg-brand px-3 py-1 text-xs font-bold">
         <BriefcaseBusiness size={13} /> Brand Deal
       </span>
-      <p className="text-xl leading-snug font-semibold tracking-tight">5 food creators for a snack launch</p>
+      <p className="text-xl leading-snug font-semibold tracking-[-0.02em]">5 food creators for a snack launch</p>
       <div className="flex flex-wrap gap-1.5">
         {["Mumbai", "Food", "10K+ followers", "Paid", "By Friday"].map((c) => (
           <span key={c} className="rounded-full border-2 border-ink bg-card px-3 py-0.5 text-xs font-bold">{c}</span>
@@ -299,7 +299,7 @@ function StoryScene({ n, time, title, visual, flip = false }: { n: number; time:
         <span className="flex w-fit items-center gap-1.5 rounded-full bg-ink px-3 py-1 text-sm font-semibold text-brand">
           <Clock size={14} /> {time}
         </span>
-        <h3 className="max-w-md text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">{title}</h3>
+        <h3 className="max-w-md text-[28px] leading-[1.12] font-bold tracking-[-0.03em] sm:text-[36px]">{title}</h3>
       </Reveal>
       <Reveal from={flip ? "left" : "right"} delay={120} className={flip ? "lg:order-1" : ""}>
         <div className="relative" aria-hidden>
@@ -359,7 +359,7 @@ export default function LandingPage() {
                 The professional network for creators
               </span>
             </div>
-            <h1 className="text-5xl leading-[1.02] font-semibold tracking-tight sm:text-7xl">
+            <h1 className="text-[52px] leading-[0.98] font-bold tracking-[-0.04em] sm:text-[80px]">
               Your talent. Your people.{" "}
               <span className="relative inline-block">
                 <span className="animate-shimmer bg-[linear-gradient(90deg,var(--grad-1),var(--grad-2),var(--grad-3),var(--grad-2),var(--grad-1))] bg-[length:200%_auto] bg-clip-text text-transparent">
@@ -369,9 +369,9 @@ export default function LandingPage() {
                 <Star className="absolute -top-4 -right-7 h-8 w-8 animate-spin-slow text-pop-pink" />
               </span>
             </h1>
-            <div className="flex max-w-xl flex-col gap-2">
-              <p className="text-xl leading-snug font-semibold text-ink">Somewhere, there&apos;s a creator looking for someone just like you.</p>
-              <p className="text-lg leading-relaxed text-muted">Meet fellow creators, work on new ideas, reach new audiences and discover opportunities together.</p>
+            <div className="flex max-w-xl flex-col gap-3">
+              <p className="text-[20px] leading-[1.35] font-semibold tracking-[-0.018em] text-ink sm:text-[22px]">Somewhere, there&apos;s a creator looking for someone just like you.</p>
+              <p className="text-[17px] leading-[1.6] text-muted sm:text-lg">Meet fellow creators, work on new ideas, reach new audiences and discover opportunities together.</p>
             </div>
             <div className="relative flex flex-wrap items-center gap-3">
               <Link href="/login" className="btn-primary btn-lg transition hover:-rotate-2">
@@ -440,8 +440,8 @@ export default function LandingPage() {
         <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-14 px-4 py-24 lg:grid-cols-2">
           <div className="flex flex-col gap-4">
             <p className="font-hand text-3xl font-bold text-white/70">sound familiar?</p>
-            <p className="text-7xl leading-none font-semibold tracking-tight text-brand sm:text-8xl">1:07 a.m.</p>
-            <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">Still editing. Still alone.</h2>
+            <p className="text-7xl leading-none font-bold tracking-[-0.05em] text-brand sm:text-8xl">1:07 a.m.</p>
+            <h2 className="text-[38px] leading-[1.05] font-bold tracking-[-0.035em] sm:text-[52px]">Still editing. Still alone.</h2>
             <p className="max-w-md text-lg text-white/70">You shot it, edited it, wrote it and posted it. Every part, by yourself.</p>
           </div>
           <NightMock />
@@ -452,7 +452,7 @@ export default function LandingPage() {
       <section className="mx-auto flex w-full max-w-6xl flex-col gap-16 px-4 py-24">
         <div className="relative mx-auto flex max-w-2xl flex-col items-center gap-3 text-center">
           <Eyebrow>now picture this</Eyebrow>
-          <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">Same creator. A different week.</h2>
+          <h2 className="text-[38px] leading-[1.05] font-bold tracking-[-0.035em] sm:text-[52px]">Same creator. A different week.</h2>
           <p className="text-sm text-muted">An imagined story, to show how Peerpop works.</p>
           <Sparks className="absolute -top-2 -left-10 hidden h-10 w-10 animate-spin-slow text-pop-yellow sm:block" />
         </div>
@@ -476,8 +476,8 @@ export default function LandingPage() {
       <section id="live-collabs" className="mx-auto flex w-full max-w-6xl scroll-mt-24 flex-col gap-10 px-4 pb-24">
         <div className="flex flex-col items-start gap-3">
           <Eyebrow>your turn</Eyebrow>
-          <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">Open your next door.</h2>
-          <p className="max-w-xl text-lg leading-relaxed text-muted">Real projects creators have posted on Peerpop, open right now.</p>
+          <h2 className="text-[38px] leading-[1.05] font-bold tracking-[-0.035em] sm:text-[52px]">Open your next door.</h2>
+          <p className="max-w-xl text-[17px] leading-[1.6] text-muted sm:text-lg">Real projects creators have posted on Peerpop, open right now.</p>
           <Link href={`/login?next=${encodeURIComponent("/collabs")}`} className="btn-primary btn-lg mt-1 transition hover:-rotate-2">
             See what&apos;s open <ArrowRight size={18} />
           </Link>
@@ -492,7 +492,7 @@ export default function LandingPage() {
         <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-12 px-4 py-24 lg:grid-cols-2">
           <div className="flex flex-col items-start gap-4">
             <p className="font-hand text-2xl font-bold">meanwhile, in Mumbai…</p>
-            <h2 className="text-4xl leading-tight font-semibold tracking-tight sm:text-5xl">A brand needs five food creators by Friday.</h2>
+            <h2 className="text-[38px] leading-[1.05] font-bold tracking-[-0.035em] sm:text-[52px]">A brand needs five food creators by Friday.</h2>
             <p className="max-w-md text-lg text-ink/75">They post it on Peerpop. Creators who fit say I&apos;m in. The whole chat stays on Peerpop.</p>
             <Link href="/brands/join" className="btn-dark btn-lg transition hover:-rotate-2">
               Hiring creators? Join as a brand <ArrowRight size={18} />
@@ -510,7 +510,7 @@ export default function LandingPage() {
       <section id="faq" className="mx-auto grid w-full max-w-6xl scroll-mt-20 gap-10 px-4 py-24 lg:grid-cols-[0.8fr_1.2fr]">
         <div className="flex flex-col gap-3">
           <Eyebrow>FAQ</Eyebrow>
-          <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">Questions? Answers.</h2>
+          <h2 className="text-[38px] leading-[1.05] font-bold tracking-[-0.035em] sm:text-[52px]">Questions? Answers.</h2>
           <p className="text-muted">
             Anything else? Write to{" "}
             <a href="mailto:hello@peerpop.in" className="font-semibold text-brand-ink hover:underline">
@@ -542,7 +542,7 @@ export default function LandingPage() {
       <div className="overflow-hidden py-6" aria-hidden>
         <div className="flex w-max animate-marquee items-center gap-10 [animation-duration:60s]">
           {Array.from({ length: 8 }).map((_, i) => (
-            <span key={i} className="flex items-center gap-10 text-6xl font-semibold tracking-tight whitespace-nowrap sm:text-8xl">
+            <span key={i} className="flex items-center gap-10 text-6xl font-bold tracking-[-0.045em] whitespace-nowrap sm:text-8xl">
               <span>Ek reel. Do audience.</span>
               <Star className="h-10 w-10 shrink-0 text-brand sm:h-14 sm:w-14" />
             </span>
@@ -555,7 +555,7 @@ export default function LandingPage() {
           <Star className="absolute top-8 right-10 h-10 w-10 animate-spin-slow text-card" aria-hidden />
           <Heart className="absolute top-24 right-36 hidden h-8 w-8 animate-wiggle text-pop-pink sm:block" aria-hidden />
           <div className="relative flex max-w-3xl flex-col gap-5">
-            <h2 className="text-5xl leading-[1.02] font-semibold tracking-tight sm:text-7xl">Make your creativity your career.</h2>
+            <h2 className="text-[52px] leading-[0.98] font-bold tracking-[-0.04em] sm:text-[80px]">Make your creativity your career.</h2>
             <p className="text-lg font-medium text-ink/80 sm:text-xl">Start with a profile. Build your network. See where it takes you.</p>
             <div className="flex flex-wrap gap-3">
               <Link href="/login" className="btn-dark btn-lg transition hover:-rotate-2">
