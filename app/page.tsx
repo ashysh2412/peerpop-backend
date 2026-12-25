@@ -7,6 +7,7 @@ import { Suspense, type ReactNode } from "react";
 import { SpotlightHome } from "@/components/spotlight-home";
 import { LiveCollabs } from "@/components/live-collabs";
 import { MeetYourIndustry } from "@/components/meet-your-industry";
+import { WebsiteNews } from "@/components/website-news";
 import { Arrow, Heart, Scribble, Sparks, Squiggle, Star, Zigzag } from "@/components/doodles";
 import { Reveal } from "@/components/reveal";
 import { SiteFooter } from "@/components/site-footer";
@@ -374,6 +375,90 @@ function HeroCollage() {
 }
 
 // Signed-in visitors are sent to /home by proxy.ts, so this page stays static.
+/** Sections the owner took off the homepage on 25 Dec (story scenes, brand scene, FAQ, slogan line). Kept so they can come back. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+function ParkedSections() {
+  return (
+    <>
+      {/* What changes: one imagined creator's week, scene by scene. */}
+      <section className="mx-auto flex w-full max-w-6xl flex-col gap-16 px-4 py-24">
+        <div className="relative mx-auto flex max-w-2xl flex-col items-center gap-3 text-center">
+          <Eyebrow>now picture this</Eyebrow>
+          <h2 className="text-[38px] leading-[1.05] font-bold tracking-[-0.035em] sm:text-[52px]">One creator. One week on Peerpop.</h2>
+          <p className="text-sm text-muted">An imagined story, to show how Peerpop works.</p>
+          <Sparks className="absolute -top-2 -left-10 hidden h-10 w-10 animate-spin-slow text-pop-yellow sm:block" />
+        </div>
+        <ol className="relative flex flex-col gap-20 lg:before:absolute lg:before:top-0 lg:before:bottom-0 lg:before:left-1/2 lg:before:border-l-[3px] lg:before:border-dashed lg:before:border-ink/25">
+          <StoryScene n={1} time="Monday, 7:00 p.m." title="She puts her work where the right people can see it." visual={<ProfileMock />} />
+          <StoryScene n={2} flip time="Monday, 7:20 p.m." title="An editor ten minutes away says hi." visual={<NetworkKitMock />} />
+          <StoryScene n={3} time="Sunday, 10:00 a.m." title="They shoot together." visual={<ShootMock />} />
+          <StoryScene n={4} flip time="Sunday, 10:58 p.m." title="Tonight, she's asleep by 11." visual={<SleepMock />} />
+        </ol>
+      </section>
+      {/* The brand side of the story. */}
+      <section className="border-y-[3px] border-ink bg-pop-yellow">
+        <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-12 px-4 py-24 lg:grid-cols-2">
+          <div className="flex flex-col items-start gap-4">
+            <p className="font-hand text-2xl font-bold">meanwhile, in Mumbai…</p>
+            <h2 className="text-[38px] leading-[1.05] font-bold tracking-[-0.035em] sm:text-[52px]">A brand needs five food creators by Friday.</h2>
+            <p className="max-w-md text-lg text-ink/75">They post it on Peerpop. Creators who fit say I&apos;m in. The whole chat stays on Peerpop.</p>
+            <Link href="/brands/join" className="btn-dark btn-lg transition hover:-rotate-2">
+              Hiring creators? Join as a brand <ArrowRight size={18} />
+            </Link>
+          </div>
+          <div className="relative" aria-hidden>
+            <div className="absolute inset-0 rotate-2 rounded-[2rem] border-2 border-ink bg-card" />
+            <div className="relative -rotate-1 rounded-[2rem] border-2 border-ink bg-pop-sky p-5 sm:p-7">
+              <BrandSceneMock />
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="faq" className="mx-auto grid w-full max-w-6xl scroll-mt-20 gap-10 px-4 py-24 lg:grid-cols-[0.8fr_1.2fr]">
+        <div className="flex flex-col gap-3">
+          <Eyebrow>FAQ</Eyebrow>
+          <h2 className="text-[38px] leading-[1.05] font-bold tracking-[-0.035em] sm:text-[52px]">Questions? Answers.</h2>
+          <p className="text-muted">
+            Anything else? Write to{" "}
+            <a href="mailto:hello@peerpop.in" className="font-semibold text-brand-ink hover:underline">
+              hello@peerpop.in
+            </a>
+            .
+          </p>
+          <div className="relative mt-4 hidden w-52 lg:block" aria-hidden>
+            <div className="-rotate-3 overflow-hidden rounded-[1.75rem] border-[3px] border-ink bg-pop-sky shadow-[6px_6px_0_var(--ink)]">
+              <Peep who="om" size={208} className="h-auto w-full" />
+            </div>
+            <Bubble className="-top-4 -right-16 rotate-6">ask away!</Bubble>
+          </div>
+        </div>
+        <div className="flex flex-col gap-3">
+          {FAQ.map((f) => (
+            <details key={f.q} className="group rounded-2xl border-2 border-ink bg-card p-5 transition open:shadow-[4px_4px_0_var(--ink)]">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden">
+                {f.q}
+                <ChevronDown size={18} className="shrink-0 transition group-open:rotate-180" />
+              </summary>
+              <p className="mt-3 leading-relaxed text-muted">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+      {/* A big moving slogan line before the closing box: plain giant text, unlike the hero's chip marquee. */}
+      <div className="overflow-hidden py-6" aria-hidden>
+        <div className="flex w-max animate-marquee items-center gap-10 [animation-duration:60s]">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <span key={i} className="flex items-center gap-10 text-6xl font-bold tracking-[-0.045em] whitespace-nowrap sm:text-8xl">
+              <span>Ek reel. Do audience.</span>
+              <Star className="h-10 w-10 shrink-0 text-brand sm:h-14 sm:w-14" />
+            </span>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
 export default function LandingPage() {
   return (
     <>
@@ -482,20 +567,25 @@ export default function LandingPage() {
         </p>
       </section>
 
-      {/* What changes: one imagined creator's week, scene by scene. */}
-      <section className="mx-auto flex w-full max-w-6xl flex-col gap-16 px-4 py-24">
-        <div className="relative mx-auto flex max-w-2xl flex-col items-center gap-3 text-center">
-          <Eyebrow>now picture this</Eyebrow>
-          <h2 className="text-[38px] leading-[1.05] font-bold tracking-[-0.035em] sm:text-[52px]">One creator. One week on Peerpop.</h2>
-          <p className="text-sm text-muted">An imagined story, to show how Peerpop works.</p>
-          <Sparks className="absolute -top-2 -left-10 hidden h-10 w-10 animate-spin-slow text-pop-yellow sm:block" />
+
+
+      <section id="live-collabs" className="mx-auto flex w-full max-w-6xl scroll-mt-24 flex-col gap-10 px-4 pt-4 pb-20 sm:pb-24">
+        <div className="flex flex-col items-start gap-3">
+          <Eyebrow>your turn</Eyebrow>
+          <h2 className="text-[38px] leading-[1.05] font-bold tracking-[-0.035em] sm:text-[52px]">Open your next door.</h2>
+          <p className="max-w-xl text-[17px] leading-[1.6] text-muted sm:text-lg">Real projects creators have posted on Peerpop, open right now.</p>
+          <div className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <Link href={`/login?next=${encodeURIComponent("/collabs")}`} className="btn-primary btn-lg transition hover:-rotate-2">
+              See what&apos;s open <ArrowRight size={18} />
+            </Link>
+            <Link href="/brands/join" className="text-sm font-semibold underline decoration-2 underline-offset-4 hover:decoration-brand">
+              Hiring creators? Join as a brand
+            </Link>
+          </div>
         </div>
-        <ol className="relative flex flex-col gap-20 lg:before:absolute lg:before:top-0 lg:before:bottom-0 lg:before:left-1/2 lg:before:border-l-[3px] lg:before:border-dashed lg:before:border-ink/25">
-          <StoryScene n={1} time="Monday, 7:00 p.m." title="She puts her work where the right people can see it." visual={<ProfileMock />} />
-          <StoryScene n={2} flip time="Monday, 7:20 p.m." title="An editor ten minutes away says hi." visual={<NetworkKitMock />} />
-          <StoryScene n={3} time="Sunday, 10:00 a.m." title="They shoot together." visual={<ShootMock />} />
-          <StoryScene n={4} flip time="Sunday, 10:58 p.m." title="Tonight, she's asleep by 11." visual={<SleepMock />} />
-        </ol>
+        <Suspense fallback={null}>
+          <LiveCollabs board />
+        </Suspense>
       </section>
 
       <Suspense fallback={null}>
@@ -503,86 +593,13 @@ export default function LandingPage() {
       </Suspense>
 
       <Suspense fallback={null}>
+        <WebsiteNews />
+      </Suspense>
+
+      <Suspense fallback={null}>
         <SpotlightHome />
       </Suspense>
       <div className="pt-20" aria-hidden />
-
-      <section id="live-collabs" className="mx-auto flex w-full max-w-6xl scroll-mt-24 flex-col gap-10 px-4 pb-24">
-        <div className="flex flex-col items-start gap-3">
-          <Eyebrow>your turn</Eyebrow>
-          <h2 className="text-[38px] leading-[1.05] font-bold tracking-[-0.035em] sm:text-[52px]">Open your next door.</h2>
-          <p className="max-w-xl text-[17px] leading-[1.6] text-muted sm:text-lg">Real projects creators have posted on Peerpop, open right now.</p>
-          <Link href={`/login?next=${encodeURIComponent("/collabs")}`} className="btn-primary btn-lg mt-1 transition hover:-rotate-2">
-            See what&apos;s open <ArrowRight size={18} />
-          </Link>
-        </div>
-        <Suspense fallback={null}>
-          <LiveCollabs board />
-        </Suspense>
-      </section>
-
-      {/* The brand side of the story. */}
-      <section className="border-y-[3px] border-ink bg-pop-yellow">
-        <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-12 px-4 py-24 lg:grid-cols-2">
-          <div className="flex flex-col items-start gap-4">
-            <p className="font-hand text-2xl font-bold">meanwhile, in Mumbai…</p>
-            <h2 className="text-[38px] leading-[1.05] font-bold tracking-[-0.035em] sm:text-[52px]">A brand needs five food creators by Friday.</h2>
-            <p className="max-w-md text-lg text-ink/75">They post it on Peerpop. Creators who fit say I&apos;m in. The whole chat stays on Peerpop.</p>
-            <Link href="/brands/join" className="btn-dark btn-lg transition hover:-rotate-2">
-              Hiring creators? Join as a brand <ArrowRight size={18} />
-            </Link>
-          </div>
-          <div className="relative" aria-hidden>
-            <div className="absolute inset-0 rotate-2 rounded-[2rem] border-2 border-ink bg-card" />
-            <div className="relative -rotate-1 rounded-[2rem] border-2 border-ink bg-pop-sky p-5 sm:p-7">
-              <BrandSceneMock />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="faq" className="mx-auto grid w-full max-w-6xl scroll-mt-20 gap-10 px-4 py-24 lg:grid-cols-[0.8fr_1.2fr]">
-        <div className="flex flex-col gap-3">
-          <Eyebrow>FAQ</Eyebrow>
-          <h2 className="text-[38px] leading-[1.05] font-bold tracking-[-0.035em] sm:text-[52px]">Questions? Answers.</h2>
-          <p className="text-muted">
-            Anything else? Write to{" "}
-            <a href="mailto:hello@peerpop.in" className="font-semibold text-brand-ink hover:underline">
-              hello@peerpop.in
-            </a>
-            .
-          </p>
-          <div className="relative mt-4 hidden w-52 lg:block" aria-hidden>
-            <div className="-rotate-3 overflow-hidden rounded-[1.75rem] border-[3px] border-ink bg-pop-sky shadow-[6px_6px_0_var(--ink)]">
-              <Peep who="om" size={208} className="h-auto w-full" />
-            </div>
-            <Bubble className="-top-4 -right-16 rotate-6">ask away!</Bubble>
-          </div>
-        </div>
-        <div className="flex flex-col gap-3">
-          {FAQ.map((f) => (
-            <details key={f.q} className="group rounded-2xl border-2 border-ink bg-card p-5 transition open:shadow-[4px_4px_0_var(--ink)]">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden">
-                {f.q}
-                <ChevronDown size={18} className="shrink-0 transition group-open:rotate-180" />
-              </summary>
-              <p className="mt-3 leading-relaxed text-muted">{f.a}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-
-      {/* A big moving slogan line before the closing box: plain giant text, unlike the hero's chip marquee. */}
-      <div className="overflow-hidden py-6" aria-hidden>
-        <div className="flex w-max animate-marquee items-center gap-10 [animation-duration:60s]">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <span key={i} className="flex items-center gap-10 text-6xl font-bold tracking-[-0.045em] whitespace-nowrap sm:text-8xl">
-              <span>Ek reel. Do audience.</span>
-              <Star className="h-10 w-10 shrink-0 text-brand sm:h-14 sm:w-14" />
-            </span>
-          ))}
-        </div>
-      </div>
 
       <section className="mx-auto w-full max-w-6xl px-4 pt-6 pb-8">
         <div className="relative overflow-hidden rounded-[2rem] border-[3px] border-ink bg-brand p-8 pb-0 text-ink shadow-[8px_8px_0_var(--ink)] sm:p-14 sm:pb-0">
