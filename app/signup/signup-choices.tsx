@@ -39,19 +39,27 @@ export function SignupChoices({ initial, next, carry }: { initial: Kind; next: s
       <KindSwitch kind={kind} onPick={pick} />
       <div className="flex flex-col gap-3">
         {/* Google sign-in makes a creator account, so brands and agencies join with their work email. */}
-        {kind === "creator" && <GoogleButton next={next} onError={setError} />}
+        {kind === "creator" && (
+          <>
+            <GoogleButton next={next} onError={setError} />
+            <div className="flex items-center gap-3 text-xs font-medium text-muted" aria-hidden>
+              <span className="h-px flex-1 bg-line" />
+              or
+              <span className="h-px flex-1 bg-line" />
+            </div>
+          </>
+        )}
         <button type="button" onClick={continueWithEmail} className="btn-primary h-12 w-full text-base">
           <Mail size={19} aria-hidden />
           Continue with email
         </button>
-        {kind === "brand" && <p className="text-center text-xs text-muted">Brands and agencies join with a work email.</p>}
+        <p className="text-center text-xs text-muted">{kind === "brand" ? "Free to join. Brands and agencies join with a work email." : "Free to join."}</p>
         {error && (
           <p role="alert" className="text-center text-sm text-danger">
             {error}
           </p>
         )}
       </div>
-      <p className="text-center text-sm font-semibold text-ink">Free to join.</p>
       <p className="text-center text-sm text-muted">
         Already a member?{" "}
         <Link href={authHref("/login", kind, next)} className="font-semibold text-ink underline decoration-brand decoration-2 underline-offset-4 hover:decoration-ink">
