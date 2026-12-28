@@ -26,11 +26,12 @@ export function AccountSwitch({ initial, next }: { initial: Kind; next: string }
       aria-selected={kind === k}
       onClick={() => pick(k)}
       className={`flex-1 rounded-full px-1 py-2 leading-tight text-[13px] font-semibold transition-colors sm:px-2 sm:text-sm ${
-        // Brand / Agency always wears Peerpop yellow so brands spot it (owner, 16 Dec).
-        k === "brand"
-          ? `bg-brand text-ink hover:bg-brand-hover ${kind === k ? "shadow-[0_1px_3px_rgba(16,15,25,0.25)] ring-2 ring-ink" : ""}`
-          : kind === k
-            ? "bg-card text-ink shadow-[0_1px_2px_rgba(16,15,25,0.12)]"
+        // The picked side turns Peerpop yellow, the other goes plain (owner, 28 Dec:
+        // Creator stayed white and looked unpicked). Brand keeps a thin yellow edge so brands still spot it.
+        kind === k
+          ? "bg-brand text-ink shadow-[0_1px_3px_rgba(16,15,25,0.25)] ring-2 ring-ink"
+          : k === "brand"
+            ? "text-ink ring-1 ring-inset ring-brand hover:bg-brand/20"
             : "text-muted hover:text-ink"
       }`}
     >
