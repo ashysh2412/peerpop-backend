@@ -17,8 +17,8 @@ export default function SignupPage({ searchParams }: PageProps<"/signup">) {
       <main className="relative flex flex-1 items-start justify-center px-4 py-6 sm:items-center sm:py-16">
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(50%_40%_at_50%_0%,var(--glow-1),transparent)]" />
         <div className="card flex w-full max-w-md flex-col gap-5 p-6 shadow-xl sm:gap-6 sm:p-8">
-          <AuthHeading title="Join Peerpop" />
-          <Suspense>
+          {/* The heading lives in SignupChoices, since it changes to "Verify your email" on the code step. */}
+          <Suspense fallback={<AuthHeading title="Join Peerpop" />}>
             <SignupBody searchParams={searchParams} />
           </Suspense>
         </div>
