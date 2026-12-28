@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { ChatThread } from "@/components/chat-thread";
 import { InboxPane } from "@/components/inbox-list";
 import { ChatSkeleton } from "@/components/skeleton";
-import { getConnection, involvesOfficial } from "@/lib/connections/data";
+import { getConnection, involvesOfficial, shareAGroup } from "@/lib/connections/data";
 import { getInbox, getThread } from "@/lib/messages/data";
 import { CITIES, SKILLS, labelFor } from "@/lib/catalog";
 import { getProfileByHandle, requireUser } from "@/lib/profile/data";
@@ -35,9 +35,10 @@ async function Chat({ params }: Pick<PageProps<"/messages/[handle]">, "params">)
 
   // Opening the chat reads everything they sent.
   await supabase.rpc("mark_messages_read", { other: other.user_id });
-  const [connection, official, thread, chats, mine, collab] = await Promise.all([
+  const [connection, official, groupMates, thread, chats, mine, collab] = await Promise.all([
     getConnection(supabase, user.id, other.user_id),
     involvesOfficial(supabase, user.id, other.user_id),
+    shareAGroup(supabase, user.id, other.user_id),
     getThread(supabase, user.id, other.user_id),
     getInbox(supabase),
     supabase.from("creator_profiles").select("display_name, city_slug, niches").eq("user_id", user.id).maybeSingle(),
@@ -66,7 +67,7 @@ async function Chat({ params }: Pick<PageProps<"/messages/[handle]">, "params">)
           sub: [other.city_slug ? labelFor(CITIES, other.city_slug) : null, ...other.skills.slice(0, 1).map((k) => labelFor(SKILLS, k))].filter(Boolean).join(", "),
         }}
         initial={thread}
-        canSend={connection?.status === "accepted" || official}
+        canSend={connection?.status === "accepted" || official || groupMates}
         starters={starters}
       />
     </div>

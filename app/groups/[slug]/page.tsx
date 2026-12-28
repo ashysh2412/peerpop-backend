@@ -13,6 +13,8 @@ import { GroupSkeleton } from "@/components/skeleton";
 import { CITIES, labelFor } from "@/lib/catalog";
 import { FEED_PAGE } from "@/lib/feed/data";
 import { getGroup, getGroupFeed, getMembers, getRequests } from "@/lib/groups/data";
+import { getGroupChat, getGroupChats } from "@/lib/groups/chat";
+import { GroupChat } from "@/components/group-chat";
 import { CountBadge } from "@/components/count-badge";
 import { requireUser } from "@/lib/profile/data";
 import { AppShell, loadShell } from "@/components/app-shell";
@@ -46,15 +48,20 @@ async function Group({ params, searchParams }: PageProps<"/groups/[slug]">) {
   const isMember = group.my_status === "member";
   const isAdmin = isMember && group.my_role === "admin";
   const canRead = isMember || group.join_type === "open";
-  const view = tab === "members" ? "members" : tab === "requests" && isAdmin ? "requests" : "posts";
+  const view =
+    tab === "members" ? "members" : tab === "requests" && isAdmin ? "requests" : tab === "chat" && isMember ? "chat" : "posts";
   const cursor = typeof before === "string" && !Number.isNaN(Date.parse(before)) ? before : null;
 
-  const [shell, posts, members, requests] = await Promise.all([
+  const [shell, posts, members, requests, chat, chats] = await Promise.all([
     loadShell(supabase, user),
     canRead && view === "posts" ? getGroupFeed(supabase, group.id, cursor) : Promise.resolve([]),
     canRead ? getMembers(supabase, group.id) : Promise.resolve([]),
     isAdmin ? getRequests(supabase, group.id) : Promise.resolve([]),
+    view === "chat" ? getGroupChat(supabase, group.id) : Promise.resolve(null),
+    // Unread count on the Chat tab. Empty until the group chat SQL is run.
+    isMember ? getGroupChats(supabase) : Promise.resolve([]),
   ]);
+  const chatUnread = view === "chat" ? 0 : (chats.find((c) => c.group_id === group.id)?.unread ?? 0);
   const { profile } = shell;
   const now = currentTime();
 
@@ -183,6 +190,11 @@ async function Group({ params, searchParams }: PageProps<"/groups/[slug]">) {
             <Link href={`/groups/${slug}`} className={view === "posts" ? "tab bg-brand font-semibold text-ink hover:text-ink" : "tab"}>
               Posts
             </Link>
+            {isMember && (
+              <Link href={`/groups/${slug}?tab=chat`} className={view === "chat" ? "tab bg-brand font-semibold text-ink hover:text-ink" : "tab"}>
+                Chat {chatUnread > 0 && <CountBadge count={chatUnread} className="ml-1" />}
+              </Link>
+            )}
             <Link href={`/groups/${slug}?tab=members`} className={view === "members" ? "tab bg-brand font-semibold text-ink hover:text-ink" : "tab"}>
               Members
             </Link>
@@ -222,6 +234,25 @@ async function Group({ params, searchParams }: PageProps<"/groups/[slug]">) {
             </div>
           )}
 
+          {view === "chat" &&
+            (chat ? (
+              <GroupChat
+                me={user.id}
+                groupId={group.id}
+                groupName={group.name}
+                isAdmin={isAdmin}
+                initial={chat}
+                people={Object.fromEntries(
+                  members.map((m) => [m.user_id, { handle: m.profile!.handle, name: m.profile!.display_name, photo: m.profile!.photo_path }]),
+                )}
+              />
+            ) : (
+              <div className="empty">
+                <EmptyIcon icon={MessageCircle} />
+                <p className="font-semibold text-ink">Group chat is coming soon</p>
+              </div>
+            ))}
+
           {view === "members" && (
             <ul className="card divide-y divide-line overflow-hidden">
               {members.map((m) => (
@@ -235,6 +266,12 @@ async function Group({ params, searchParams }: PageProps<"/groups/[slug]">) {
                       </span>
                     </span>
                   </Link>
+                  {/* Members can message each other privately, without connecting first. */}
+                  {isMember && m.user_id !== user.id && (
+                    <Link href={`/messages/${m.profile!.handle}`} className="btn-secondary btn-sm" aria-label={`Message ${m.profile!.display_name}`}>
+                      <MessageCircle size={14} aria-hidden /> Message
+                    </Link>
+                  )}
                   {isAdmin && m.user_id !== user.id && (
                     <form action={removeMember}>
                       <input type="hidden" name="group_id" value={group.id} />

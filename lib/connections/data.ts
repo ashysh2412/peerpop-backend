@@ -128,6 +128,13 @@ export async function involvesOfficial(supabase: Client, a: string, b: string) {
   return (data?.length ?? 0) > 0;
 }
 
+/** Whether two people are both members of the same group: group-mates can message each other without connecting.
+ * False until the group chat SQL (SQL 45) is run. */
+export async function shareAGroup(supabase: Client, a: string, b: string) {
+  const { data, error } = await supabase.rpc("share_a_group", { a, b });
+  return !error && data === true;
+}
+
 /** Requests waiting for my answer, newest first, with who sent them: the card at the top of Home. */
 export async function getWaitingRequests(supabase: Client, me: string, limit = 3) {
   const { data, count } = await supabase

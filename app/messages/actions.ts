@@ -16,6 +16,7 @@ export async function sendMessage(to: string, body: string): Promise<{ message?:
   const { data, error } = await supabase.from("messages").insert({ sender_id: user.id, recipient_id: to, body: text }).select(MESSAGE_COLUMNS).single();
   if (error) {
     if (error.message.includes("only message your connections")) return { error: "You can only message your connections." };
+    if (error.message.includes("new chat limit")) return { error: "You've started 10 new chats with group members today. Try again tomorrow, or connect first." };
     if (error.message.includes("daily message limit")) return { error: "You've sent a lot of messages today. Try again tomorrow." };
     return { error: "Couldn't send. Please try again." };
   }

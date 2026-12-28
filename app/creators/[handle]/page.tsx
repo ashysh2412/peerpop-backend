@@ -21,7 +21,7 @@ import { VideoEmbed } from "@/components/video-embed";
 import { YouTubeStats } from "@/components/youtube-stats";
 import { CITIES, LANGUAGES, NICHES, SKILLS, labelFor } from "@/lib/catalog";
 import { getMyCollabs, getOpenCollabsBy, isOpen } from "@/lib/collabs/data";
-import { getConnection, getContactFor, getMutuals, getWaitingRequests, involvesOfficial, stateFor } from "@/lib/connections/data";
+import { getConnection, getContactFor, getMutuals, getWaitingRequests, involvesOfficial, shareAGroup, stateFor } from "@/lib/connections/data";
 import { getFeedPostsBy, getStarterSteps } from "@/lib/feed/data";
 import { getInbox } from "@/lib/messages/data";
 import { removeConnection } from "@/app/network/actions";
@@ -100,7 +100,8 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
           getConnection(supabase, user.id, profile.user_id),
           getMutuals(supabase, profile.user_id),
           getContactFor(supabase, profile.user_id),
-          involvesOfficial(supabase, user.id, profile.user_id),
+          // The Peerpop account and group-mates can message without connecting.
+          Promise.all([involvesOfficial(supabase, user.id, profile.user_id), shareAGroup(supabase, user.id, profile.user_id)]).then(([o, g]) => o || g),
           // "Who viewed your profile": saved once a day per visitor (the database skips private browsers and blocked pairs).
           // Admin visits (ADMIN_EMAILS) aren't counted: checking members' profiles isn't a real view.
           admin || isAdminEmail(user.email) ? Promise.resolve() : logProfileVisit(supabase, profile.user_id),
