@@ -488,7 +488,7 @@ export default function LandingPage() {
               <p className="text-[17px] leading-[1.6] text-muted sm:text-lg">Meet fellow creators, work on new ideas, reach new audiences and discover opportunities together.</p>
             </div>
             <div className="relative flex flex-wrap items-center gap-3">
-              <Link href="/login" className="btn-primary btn-lg transition hover:-rotate-2">
+              <Link href="/signup" className="btn-primary btn-lg transition hover:-rotate-2">
                 Find your people <ArrowRight size={18} />
               </Link>
               <Link href="/creators" className="btn btn-lg border-2 border-ink bg-card shadow-[3px_3px_0_var(--ink)] transition hover:rotate-2">
@@ -618,7 +618,7 @@ export default function LandingPage() {
             <h2 className="text-[52px] leading-[0.98] font-bold tracking-[-0.04em] sm:text-[80px]">Make your creativity your career.</h2>
             <p className="text-lg font-medium text-ink/80 sm:text-xl">Start with a profile. Build your network. See where it takes you.</p>
             <div className="flex flex-wrap gap-3">
-              <Link href="/login" className="btn-dark btn-lg transition hover:-rotate-2">
+              <Link href="/signup" className="btn-dark btn-lg transition hover:-rotate-2">
                 Join Peerpop <ArrowRight size={18} />
               </Link>
               <Link href="/login" className="btn btn-lg border-2 border-ink bg-white text-ink shadow-[3px_3px_0_var(--ink)] transition hover:rotate-2">

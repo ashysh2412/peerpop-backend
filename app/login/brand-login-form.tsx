@@ -1,7 +1,6 @@
 "use client";
 
 import { Mail } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
 import { EmptyIcon } from "@/components/empty-icon";
 import { createClient } from "@/lib/supabase/client";
@@ -50,7 +49,7 @@ export function BrandLoginForm() {
     e.preventDefault();
     void run(async () => {
       const { error } = await createClient().auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
-      if (error && /signups not allowed|not found/i.test(error.message)) return "No account with this email yet. Register your brand or agency below.";
+      if (error && /signups not allowed|not found/i.test(error.message)) return "No account with this email yet. Join Peerpop as a Brand / Agency first.";
       if (error) return friendly(error.message);
       setCode("");
       go({ name: "code", email });
@@ -96,14 +95,6 @@ export function BrandLoginForm() {
   const errorLine = error && (
     <p role="alert" className="text-center text-sm text-danger">
       {error}
-    </p>
-  );
-  const register = (
-    <p className="text-center text-sm text-muted">
-      New here?{" "}
-      <Link href="/brands/join" className="font-semibold text-ink hover:underline">
-        Register your brand or agency →
-      </Link>
     </p>
   );
 
@@ -201,7 +192,6 @@ export function BrandLoginForm() {
         {submit("Log in as Brand / Agency", "Logging in…")}
         {errorLine}
       </form>
-      {register}
     </div>
   );
 }

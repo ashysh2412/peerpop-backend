@@ -30,7 +30,12 @@ const nextConfig: NextConfig = {
     ];
   },
   async redirects() {
-    return [{ source: "/onboarding", destination: "/settings/profile", permanent: false }];
+    // Old and easy-to-guess join addresses all land on the one sign-up page (their ?utm_… tags come along).
+    return [
+      { source: "/onboarding", destination: "/settings/profile", permanent: false },
+      { source: "/join", destination: "/signup", permanent: false },
+      { source: "/register", destination: "/signup", permanent: false },
+    ];
   },
   // The Instagram post images are drawn with these fonts at request time.
   outputFileTracingIncludes: { "/ig/[id]": ["./assets/fonts/*.ttf", "./public/logo.png", "./public/characters/*.svg"] },

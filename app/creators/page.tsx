@@ -121,7 +121,7 @@ async function Search({ searchParams }: Pick<PageProps<"/creators">, "searchPara
               <div className="card flex flex-col items-center gap-3 p-6 text-center">
                 <p className="text-lg font-semibold">Join Peerpop to see all creators</p>
                 <p className="text-sm text-muted">Sign up in 2 minutes to see every creator, their work, and connect.</p>
-                <Link href={`/login?next=${encodeURIComponent(`/creators${toQueryString(filters, {})}`)}`} className="btn-primary">
+                <Link href={`/signup?next=${encodeURIComponent(`/creators${toQueryString(filters, {})}`)}`} className="btn-primary">
                   Join Peerpop
                 </Link>
               </div>

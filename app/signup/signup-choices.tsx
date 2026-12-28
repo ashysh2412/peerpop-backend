@@ -1,0 +1,74 @@
+"use client";
+
+import { Mail } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+import { type Kind, KindSwitch, authHref, rememberKind } from "@/app/login/account-switch";
+import { GoogleButton, LoginForm } from "@/app/login/login-form";
+
+/**
+ * The first screen of joining: Creator or Brand / Agency, then Google or email.
+ * Creators' email join is the same code-then-password flow as before; brands go on to /brands/join.
+ */
+export function SignupChoices({ initial, next, carry }: { initial: Kind; next: string; carry: [string, string][] }) {
+  const [kind, setKind] = useState<Kind>(initial);
+  const [withEmail, setWithEmail] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  function pick(k: Kind) {
+    setKind(k);
+    setError(null);
+    rememberKind(k);
+  }
+
+  function continueWithEmail() {
+    if (kind === "creator") {
+      setWithEmail(true);
+      return;
+    }
+    const q = new URLSearchParams(carry).toString();
+    window.location.assign(q ? `/brands/join?${q}` : "/brands/join");
+  }
+
+  if (withEmail) {
+    return <LoginForm next={next} join onBack={() => setWithEmail(false)} />;
+  }
+
+  return (
+    <div className="flex flex-col gap-5">
+      <KindSwitch kind={kind} onPick={pick} />
+      <div className="flex flex-col gap-3">
+        {/* Google sign-in makes a creator account, so brands and agencies join with their work email. */}
+        {kind === "creator" && <GoogleButton next={next} onError={setError} />}
+        <button type="button" onClick={continueWithEmail} className="btn-primary h-12 w-full text-base">
+          <Mail size={19} aria-hidden />
+          Continue with email
+        </button>
+        {kind === "brand" && <p className="text-center text-xs text-muted">Brands and agencies join with a work email.</p>}
+        {error && (
+          <p role="alert" className="text-center text-sm text-danger">
+            {error}
+          </p>
+        )}
+      </div>
+      <p className="text-center text-sm font-semibold text-ink">Free to join.</p>
+      <p className="text-center text-sm text-muted">
+        Already a member?{" "}
+        <Link href={authHref("/login", kind, next)} className="font-semibold text-ink underline decoration-brand decoration-2 underline-offset-4 hover:decoration-ink">
+          Sign in
+        </Link>
+      </p>
+      <p className="text-center text-xs leading-relaxed text-muted">
+        You must be 18 or older, or have a parent or guardian&apos;s permission. By joining you agree to our{" "}
+        <Link href="/terms" className="underline underline-offset-2 hover:text-ink">
+          Terms
+        </Link>{" "}
+        and{" "}
+        <Link href="/privacy" className="underline underline-offset-2 hover:text-ink">
+          Privacy Policy
+        </Link>
+        .
+      </p>
+    </div>
+  );
+}

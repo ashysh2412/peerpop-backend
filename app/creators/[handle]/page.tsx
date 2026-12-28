@@ -421,7 +421,7 @@ async function Creator({ params, searchParams }: PageProps<"/creators/[handle]">
             <Lock size={18} /> Join Peerpop to see {firstName}&apos;s work
           </p>
           <p className="text-sm text-muted">Videos, posts and open projects are for Peerpop members. Sign up in 2 minutes to see them and connect.</p>
-          <Link href={`/login?next=${encodeURIComponent(`/creators/${profile.handle}`)}`} className="btn-primary">
+          <Link href={`/signup?next=${encodeURIComponent(`/creators/${profile.handle}`)}`} className="btn-primary">
             Join Peerpop
           </Link>
         </div>

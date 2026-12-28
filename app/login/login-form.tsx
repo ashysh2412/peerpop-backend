@@ -48,7 +48,7 @@ async function sha256Hex(text: string) {
  * Google's own button: the Google screen then says "Sign in to peerpop.in" instead of the
  * Supabase address. Falls back to the redirect flow when no client ID is set.
  */
-function GoogleButton({ next, onError }: { next: string; onError: (m: string) => void }) {
+export function GoogleButton({ next, onError }: { next: string; onError: (m: string) => void }) {
   const slot = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
 
@@ -176,8 +176,12 @@ export function PasswordInput({ value, onChange, isNew }: { value: string; onCha
 
 const linkButton = "font-semibold text-brand-ink hover:underline";
 
-export function LoginForm({ next }: { next: string }) {
-  const [step, setStep] = useState<Step>({ name: "password" });
+/**
+ * Creator log in. On /signup it opens straight on the "join" email step (`join`), and its
+ * Back button returns to the signup choices (`onBack`) instead of the log-in form.
+ */
+export function LoginForm({ next, join = false, onBack }: { next: string; join?: boolean; onBack?: () => void }) {
+  const [step, setStep] = useState<Step>(join ? { name: "email", reason: "join" } : { name: "password" });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -321,7 +325,8 @@ export function LoginForm({ next }: { next: string }) {
     return (
       <form onSubmit={sendCode(step.reason)} className="flex flex-col gap-3">
         <div className="text-center">
-          <p className="text-lg font-semibold">{step.reason === "forgot" ? "Forgot your password?" : "Join Peerpop"}</p>
+          {/* On /signup the page heading already says "Join Peerpop". */}
+          {!(join && step.reason === "join") && <p className="text-lg font-semibold">{step.reason === "forgot" ? "Forgot your password?" : "Join Peerpop"}</p>}
           <p className="mt-1 text-sm text-muted">
             {step.reason === "forgot" ? "We'll email you a code, then you can pick a new password." : "We'll email you a code. No password needed yet."}
           </p>
@@ -332,9 +337,15 @@ export function LoginForm({ next }: { next: string }) {
         {emailInput}
         {submit("Email me a code", "Sending…")}
         {errorLine}
-        <button type="button" onClick={() => go({ name: "password" })} className="text-sm font-medium text-muted hover:text-ink">
-          Back to log in
-        </button>
+        {join && onBack ? (
+          <button type="button" onClick={onBack} className="text-sm font-medium text-muted hover:text-ink">
+            Back
+          </button>
+        ) : (
+          <button type="button" onClick={() => go({ name: "password" })} className="text-sm font-medium text-muted hover:text-ink">
+            Back to log in
+          </button>
+        )}
       </form>
     );
   }
@@ -364,12 +375,6 @@ export function LoginForm({ next }: { next: string }) {
         {submit("Log in", "Logging in…")}
         {errorLine}
       </form>
-      <p className="text-center text-sm text-muted">
-        New to Peerpop?{" "}
-        <button type="button" onClick={() => go({ name: "email", reason: "join" })} className={linkButton}>
-          Join with your email
-        </button>
-      </p>
     </div>
   );
 }

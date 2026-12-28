@@ -79,7 +79,7 @@ async function AccountNav() {
         <Link href="/login" className="btn-sm btn hidden text-ink hover:bg-black/10 sm:inline-flex">
           Sign in
         </Link>
-        <Link href="/login" className="btn-dark btn-sm">
+        <Link href="/signup" className="btn-dark btn-sm">
           <span className="sm:hidden">Join</span>
           <span className="hidden sm:inline">Join Peerpop</span>
         </Link>
