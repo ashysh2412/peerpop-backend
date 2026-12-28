@@ -7,6 +7,7 @@ import {
   KeyRound,
   LayoutGrid,
   LogOut,
+  Menu,
   MessageCircle,
   Pencil,
   Search,
@@ -74,7 +75,8 @@ async function AccountNav() {
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#22c55e] opacity-75" />
             <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#22c55e] ring-1 ring-ink/30" />
           </span>
-          Live Projects
+          <span className="max-[379px]:hidden">Live Projects</span>
+          <span className="min-[380px]:hidden">Live</span>
         </Link>
         <Link href="/login" className="btn-sm btn hidden text-ink hover:bg-black/10 sm:inline-flex">
           Sign in
@@ -83,6 +85,30 @@ async function AccountNav() {
           <span className="sm:hidden">Join</span>
           <span className="hidden sm:inline">Join Peerpop</span>
         </Link>
+        {/* Phones have no room for the top links, so they sit behind a menu button. */}
+        <Dropdown
+          className="relative sm:hidden"
+          summaryClassName="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-full text-ink hover:bg-black/10 [&::-webkit-details-marker]:hidden"
+          summary={
+            <>
+              <Menu size={22} aria-hidden />
+              <span className="sr-only">Menu</span>
+            </>
+          }
+        >
+          <div className="card absolute right-0 mt-2 w-56 overflow-hidden p-1.5 shadow-xl">
+            <Link href="/creators" className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-sunken">
+              <Search size={16} className="text-muted" /> Find creators
+            </Link>
+            <Link href="/#features" className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-sunken">
+              <Handshake size={16} className="text-muted" /> Why Peerpop
+            </Link>
+            <div className="my-1 h-px bg-line" />
+            <Link href="/login" className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-sunken">
+              <KeyRound size={16} className="text-muted" /> Sign in
+            </Link>
+          </div>
+        </Dropdown>
       </>
     );
   }

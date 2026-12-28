@@ -489,10 +489,10 @@ export default function LandingPage() {
             </div>
             <div className="relative flex flex-wrap items-center gap-3">
               <Link href="/signup" className="btn-primary btn-lg transition hover:-rotate-2">
-                Find your people <ArrowRight size={18} />
+                Join Peerpop <ArrowRight size={18} />
               </Link>
               <Link href="/creators" className="btn btn-lg border-2 border-ink bg-card shadow-[3px_3px_0_var(--ink)] transition hover:rotate-2">
-                Explore the network
+                See creators
               </Link>
               <span className="hidden -rotate-6 items-center font-hand text-2xl font-bold text-brand-ink sm:flex">
                 <Arrow className="h-8 w-10 -scale-x-100 rotate-180" /> takes 2 mins!
