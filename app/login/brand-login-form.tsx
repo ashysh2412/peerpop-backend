@@ -8,7 +8,8 @@ import { GoogleButton, PasswordInput, friendly } from "./login-form";
 
 // Brands and agencies log in with their work email and password. A forgotten password gets a code
 // by email, then a new password. New brands register on /brands/join, never here.
-type Step = { name: "password" } | { name: "email" } | { name: "code"; email: string } | { name: "new-password" };
+// "signin": log in with a code instead of a password (brands who joined with Google or a code may have none).
+type Step = { name: "password" } | { name: "email"; signin?: boolean } | { name: "code"; email: string; signin?: boolean } | { name: "new-password" };
 
 const WELCOME = "/brand";
 
@@ -45,14 +46,16 @@ export function BrandLoginForm() {
     });
   };
 
+  const signinWithCode = step.name !== "password" && step.name !== "new-password" && !!step.signin;
+
   const sendCode = (e: React.FormEvent) => {
     e.preventDefault();
     void run(async () => {
       const { error } = await createClient().auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
-      if (error && /signups not allowed|not found/i.test(error.message)) return "No account with this email yet. Join Peerpop as a Brand / Agency first.";
+      if (error && /signups not allowed|not found/i.test(error.message)) return "No account with this email yet. Tap Join now below to join.";
       if (error) return friendly(error.message);
       setCode("");
-      go({ name: "code", email });
+      go({ name: "code", email, signin: signinWithCode });
     });
   };
 
@@ -61,6 +64,8 @@ export function BrandLoginForm() {
     void run(async () => {
       const { error } = await createClient().auth.verifyOtp({ email, token: code, type: "email" });
       if (error) return friendly(error.message);
+      // A code sign-in goes straight in; no password screen.
+      if (signinWithCode) return void window.location.assign(WELCOME);
       setPassword("");
       go({ name: "new-password" });
     });
@@ -146,7 +151,7 @@ export function BrandLoginForm() {
         />
         {submit("Continue", "Checking…")}
         {errorLine}
-        <button type="button" onClick={() => go({ name: "email" })} className="text-sm font-semibold text-muted hover:text-ink">
+        <button type="button" onClick={() => go({ name: "email", signin: step.signin })} className="text-sm font-semibold text-muted hover:text-ink">
           Use a different email or send a new code
         </button>
       </form>
@@ -157,8 +162,10 @@ export function BrandLoginForm() {
     return (
       <form onSubmit={sendCode} className="flex flex-col gap-3">
         <div className="text-center">
-          <p className="text-lg font-semibold">Forgot your password?</p>
-          <p className="mt-1 text-sm text-muted">We&apos;ll email you a code, then you can pick a new password.</p>
+          <p className="text-lg font-semibold">{step.signin ? "Sign in with a code" : "Forgot your password?"}</p>
+          <p className="mt-1 text-sm text-muted">
+            {step.signin ? "We'll email you a 6-digit code. No password needed." : "We'll email you a code, then you can pick a new password."}
+          </p>
         </div>
         <label htmlFor="email" className="label mt-2">
           Work email
@@ -199,6 +206,9 @@ export function BrandLoginForm() {
         {submit("Log in as Brand / Agency", "Logging in…")}
         {errorLine}
       </form>
+      <button type="button" onClick={() => go({ name: "email", signin: true })} className="btn-secondary -mt-2 h-12 w-full text-base">
+        <Mail size={18} aria-hidden /> Email me a code instead
+      </button>
     </div>
   );
 }

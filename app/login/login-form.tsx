@@ -7,7 +7,9 @@ import { createClient } from "@/lib/supabase/client";
 
 // "password": the usual email + password. "code": new people and forgotten passwords get a code by email,
 // then pick a password so next time it's just email + password.
-type Step = { name: "password" } | { name: "email"; reason: "join" | "forgot" } | { name: "code"; email: string; reason: "join" | "forgot" } | { name: "new-password"; reason: "join" | "forgot" };
+// "signin": log in with a code instead of a password (for people who joined with a code and never set one).
+type Reason = "join" | "forgot" | "signin";
+type Step = { name: "password" } | { name: "email"; reason: Reason } | { name: "code"; email: string; reason: Reason } | { name: "new-password"; reason: "join" | "forgot" };
 
 /** Supabase's messages, in plainer words. */
 export function friendly(message: string) {
@@ -219,10 +221,13 @@ export function LoginForm({ next, join = false, onBack }: { next: string; join?:
     });
   };
 
-  const sendCode = (reason: "join" | "forgot") => (e: React.FormEvent) => {
+  const sendCode = (reason: Reason) => (e: React.FormEvent) => {
     e.preventDefault();
     void run(async () => {
       const { error } = await createClient().auth.signInWithOtp({ email, options: { shouldCreateUser: reason === "join" } });
+      if (error && reason === "signin" && /signups not allowed|not found/i.test(error.message)) {
+        return "No Peerpop account with this email yet. Tap Join now below to join.";
+      }
       // Someone who tapped "Forgot password?" without an account just gets a code to join instead.
       if (error && reason === "forgot" && /signups not allowed|not found/i.test(error.message)) {
         const retry = await createClient().auth.signInWithOtp({ email });
@@ -233,11 +238,13 @@ export function LoginForm({ next, join = false, onBack }: { next: string; join?:
     });
   };
 
-  const verify = (reason: "join" | "forgot") => (e: React.FormEvent) => {
+  const verify = (reason: Reason) => (e: React.FormEvent) => {
     e.preventDefault();
     void run(async () => {
       const { error } = await createClient().auth.verifyOtp({ email, token: code, type: "email" });
       if (error) return friendly(error.message);
+      // A code sign-in goes straight in; no password screen.
+      if (reason === "signin") return void window.location.assign(next);
       setPassword("");
       go({ name: "new-password", reason });
     });
@@ -332,9 +339,13 @@ export function LoginForm({ next, join = false, onBack }: { next: string; join?:
       <form onSubmit={sendCode(step.reason)} className="flex flex-col gap-3">
         <div className="text-center">
           {/* On /signup the page heading already says "Join Peerpop". */}
-          {!(join && step.reason === "join") && <p className="text-lg font-semibold">{step.reason === "forgot" ? "Forgot your password?" : "Join Peerpop"}</p>}
+          {!(join && step.reason === "join") && <p className="text-lg font-semibold">{step.reason === "forgot" ? "Forgot your password?" : step.reason === "signin" ? "Sign in with a code" : "Join Peerpop"}</p>}
           <p className="mt-1 text-sm text-muted">
-            {step.reason === "forgot" ? "We'll email you a code, then you can pick a new password." : "We'll email you a code. No password needed yet."}
+            {step.reason === "forgot"
+              ? "We'll email you a code, then you can pick a new password."
+              : step.reason === "signin"
+                ? "We'll email you a 6-digit code. No password needed."
+                : "We'll email you a code. No password needed yet."}
           </p>
         </div>
         <label htmlFor="email" className="label mt-2">
@@ -381,6 +392,9 @@ export function LoginForm({ next, join = false, onBack }: { next: string; join?:
         {submit("Log in", "Logging in…")}
         {errorLine}
       </form>
+      <button type="button" onClick={() => go({ name: "email", reason: "signin" })} className="btn-secondary -mt-2 h-12 w-full text-base">
+        <Mail size={18} aria-hidden /> Email me a code instead
+      </button>
     </div>
   );
 }
