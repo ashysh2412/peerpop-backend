@@ -70,6 +70,8 @@ export function authHref(path: "/signup" | "/login", kind: Kind, next: string) {
 /** The sign-in page body: the switch, that side's log in, and "New to Peerpop? Join now". */
 export function AccountSwitch({ initial, next }: { initial: Kind; next: string }) {
   const [kind, setKind] = useState<Kind>(initial);
+  // The email typed on one side stays when switching to the other.
+  const [email, setEmail] = useState("");
 
   function pick(k: Kind) {
     setKind(k);
@@ -79,7 +81,7 @@ export function AccountSwitch({ initial, next }: { initial: Kind; next: string }
   return (
     <>
       <KindSwitch kind={kind} onPick={pick} />
-      {kind === "creator" ? <LoginForm next={next} /> : <BrandLoginForm />}
+      {kind === "creator" ? <LoginForm next={next} email={email} onEmail={setEmail} /> : <BrandLoginForm email={email} onEmail={setEmail} />}
       <p className="text-center text-sm text-muted">
         New to Peerpop?{" "}
         <Link href={authHref("/signup", kind, next)} className="font-semibold text-ink underline decoration-brand decoration-2 underline-offset-4 hover:decoration-ink">

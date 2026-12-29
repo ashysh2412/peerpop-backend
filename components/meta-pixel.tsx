@@ -23,6 +23,20 @@ export function MetaPixel() {
     setEnabled(pixelAllowedHere());
   }, []);
 
+  // A new member sent straight back to a project after joining (?joined=1): count the sign-up here,
+  // like the Home welcome does, then take the mark off the address so a refresh doesn't count it again.
+  useEffect(() => {
+    if (!enabled) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("joined") !== "1") return;
+    url.searchParams.delete("joined");
+    window.history.replaceState(window.history.state, "", url);
+    const t = window.setTimeout(() => {
+      if (typeof (window as unknown as { fbq?: unknown }).fbq === "function") trackPixel("CompleteRegistration");
+    }, 1500);
+    return () => window.clearTimeout(t);
+  }, [enabled]);
+
   useEffect(() => {
     if (!enabled) return;
     if (lastPath.current === null) {

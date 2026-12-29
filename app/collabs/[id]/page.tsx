@@ -159,8 +159,8 @@ async function CollabDetail({ params }: Pick<PageProps<"/collabs/[id]">, "params
       {isAuthor ? (
         <AuthorPanel postId={collab.id} open={open} now={now} extend={canExtend(collab, now)} />
       ) : !user ? (
-        <Link href={`/login?next=/collabs/${collab.id}`} className="btn-primary btn-lg self-start">
-          Sign in to show interest
+        <Link href={`/signup?next=${encodeURIComponent(`/collabs/${collab.id}`)}`} className="btn-primary btn-lg self-start">
+          Join Peerpop to show interest
         </Link>
       ) : brand ? (
         <p className="rounded-2xl bg-sunken px-4 py-3 text-sm text-muted">

@@ -20,10 +20,25 @@ export function BrandDetailsForm({
   const [state, action, pending] = useActionState(saveBrandDetails, {} as DetailsState);
   const [type, setType] = useState(orgType ?? "brand");
   const noun = type === "agency" ? "Agency" : "Brand";
-  const invalid = (f: string) => (state.field === f ? true : undefined);
+  // Every missing field is marked at once, each with its own line (the server still checks everything).
+  const [missing, setMissing] = useState<Record<string, string>>({});
+  const invalid = (f: string) => (missing[f] || state.field === f ? true : undefined);
+  const note = (f: string) => missing[f] && <p className="text-sm text-danger">{missing[f]}</p>;
+
+  function check(e: React.FormEvent<HTMLFormElement>) {
+    const v = (k: string) => String(new FormData(e.currentTarget).get(k) ?? "").trim();
+    const found: Record<string, string> = {};
+    if (v("org_name").length < 2) found.org_name = `Add your ${noun.toLowerCase()} name.`;
+    if (v("contact_name").length < 2) found.contact_name = "Add your name.";
+    if (!v("industry")) found.industry = "Pick your industry.";
+    if (!v("city_slug")) found.city_slug = "Pick your city.";
+    if (!v("website") && !v("instagram")) found.website = "Add your website or Instagram (at least one).";
+    setMissing(found);
+    if (Object.keys(found).length) e.preventDefault();
+  }
 
   return (
-    <form action={action} noValidate className="flex flex-col gap-4">
+    <form action={action} onSubmit={check} noValidate className="flex flex-col gap-4">
       <input type="hidden" name="next" value={next} />
       {!orgType && (
         <fieldset className="flex flex-col gap-2">
@@ -53,12 +68,14 @@ export function BrandDetailsForm({
           {noun} name
         </label>
         <input id="org_name" name="org_name" required maxLength={80} autoComplete="organization" aria-invalid={invalid("org_name")} className="input" />
+        {note("org_name")}
       </div>
       <div className="flex flex-col gap-1.5">
         <label htmlFor="contact_name" className="label">
           Your name
         </label>
         <input id="contact_name" name="contact_name" required maxLength={80} autoComplete="name" aria-invalid={invalid("contact_name")} className="input" />
+        {note("contact_name")}
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
@@ -73,6 +90,7 @@ export function BrandDetailsForm({
               </option>
             ))}
           </select>
+          {note("industry")}
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="city_slug" className="label">
@@ -86,6 +104,7 @@ export function BrandDetailsForm({
               </option>
             ))}
           </select>
+          {note("city_slug")}
         </div>
       </div>
       <div className="flex flex-col gap-2.5 rounded-2xl border border-dashed border-line p-3">
@@ -97,6 +116,7 @@ export function BrandDetailsForm({
           <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-muted">@</span>
           <input name="instagram" aria-label="Instagram" autoCapitalize="none" autoCorrect="off" placeholder="yourbrand" aria-invalid={invalid("instagram")} className="input pl-8" />
         </div>
+        {note("website")}
       </div>
       <button type="submit" disabled={pending} className="btn-primary mt-1 h-12 w-full text-base">
         {pending ? "Saving…" : "Save and continue"}

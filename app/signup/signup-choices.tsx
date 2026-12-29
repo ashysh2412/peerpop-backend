@@ -31,6 +31,8 @@ export function SignupChoices({
   carry: [string, string][];
 }) {
   const [kind, setKind] = useState<Kind>(initial);
+  // Brands can look at projects too, so a project link brings them back there after joining.
+  const brandNext = next.startsWith("/collabs") ? next : "/brand";
   // Must be ticked before Google, Send code or brand registration. Not saved anywhere.
   const [adult, setAdult] = useState(false);
   const [email, setEmail] = useState("");
@@ -90,7 +92,7 @@ export function SignupChoices({
         source,
       });
       if (!joined.ok) return joined.error;
-      window.location.assign("/brand");
+      window.location.assign(brandNext);
       return null;
     }
     const { error } = await createClient().auth.verifyOtp({
@@ -114,7 +116,12 @@ export function SignupChoices({
       />
     );
   }
-  const heading = <AuthHeading title="Join Peerpop" />;
+  const heading = (
+    <div>
+      <AuthHeading title="Join Peerpop" />
+      {next.startsWith("/collabs") && <p className="mt-1 text-center text-sm text-muted">Join to see open projects. We&apos;ll bring you right back.</p>}
+    </div>
+  );
 
   const ageBox = (
     <label className="flex cursor-pointer items-start gap-3 text-left text-sm leading-snug text-ink">
@@ -217,7 +224,7 @@ export function SignupChoices({
               next="/brand"
               onError={setError}
               brand
-              carry={new URLSearchParams(carry).toString()}
+              carry={new URLSearchParams([...carry, ...(brandNext === "/brand" ? [] : [["next", brandNext]])]).toString()}
             />
             {!adult && (
               <button

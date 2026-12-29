@@ -54,7 +54,7 @@ export async function LiveCollabs({ header = true, more = true, board = false }:
       )}
       <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {collabs.map((c, i) => {
-          const href = `/login?next=${encodeURIComponent(`/collabs/${c.id}`)}`;
+          const href = `/signup?next=${encodeURIComponent(`/collabs/${c.id}`)}`;
           return (
             <li key={c.id} className={i >= 3 ? "hidden sm:block" : ""}>
               <Link
@@ -83,7 +83,7 @@ export async function LiveCollabs({ header = true, more = true, board = false }:
       </ul>
       {more && (
       <div className="flex justify-center">
-        <Link href={`/login?next=${encodeURIComponent("/collabs")}`} className="btn btn-lg border-2 border-ink bg-card shadow-[3px_3px_0_var(--ink)] transition hover:rotate-2">
+        <Link href={`/signup?next=${encodeURIComponent("/collabs")}`} className="btn btn-lg border-2 border-ink bg-card shadow-[3px_3px_0_var(--ink)] transition hover:rotate-2">
           See all projects <ArrowRight size={18} />
         </Link>
       </div>
@@ -106,7 +106,7 @@ function LiveBoard({ collabs, now }: { collabs: Collabs; now: number }) {
       </div>
       <ul className="divide-y-2 divide-dashed divide-line">
         {collabs.map((c, i) => {
-          const href = `/login?next=${encodeURIComponent(`/collabs/${c.id}`)}`;
+          const href = `/signup?next=${encodeURIComponent(`/collabs/${c.id}`)}`;
           const closes = closesLabel(c.closes_at, now);
           return (
             <li key={c.id} className={i >= 4 ? "hidden sm:block" : ""}>

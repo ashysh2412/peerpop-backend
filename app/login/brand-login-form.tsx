@@ -13,9 +13,12 @@ type Step = { name: "password" } | { name: "email"; signin?: boolean } | { name:
 
 const WELCOME = "/brand";
 
-export function BrandLoginForm() {
+/** `email` / `onEmail`: shared with the creator form, so switching sides keeps what was typed. */
+export function BrandLoginForm({ email: sharedEmail, onEmail }: { email?: string; onEmail?: (v: string) => void } = {}) {
   const [step, setStep] = useState<Step>({ name: "password" });
-  const [email, setEmail] = useState("");
+  const [ownEmail, setOwnEmail] = useState("");
+  const email = sharedEmail ?? ownEmail;
+  const setEmail = onEmail ?? setOwnEmail;
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -37,8 +40,12 @@ export function BrandLoginForm() {
     }
   }
 
+  // Peerpop's own messages instead of the browser's popups (forms are noValidate).
+  const emailOk = () => /^\S+@\S+\.\S+$/.test(email.trim());
   const signIn = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!emailOk()) return setError("Please enter your email.");
+    if (!password) return setError("Please enter your password.");
     void run(async () => {
       const { error } = await createClient().auth.signInWithPassword({ email, password });
       if (error) return friendly(error.message);
@@ -50,6 +57,7 @@ export function BrandLoginForm() {
 
   const sendCode = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!emailOk()) return setError("Please enter your email.");
     void run(async () => {
       const { error } = await createClient().auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
       if (error && /signups not allowed|not found/i.test(error.message)) return "No account with this email yet. Tap Join now below to join.";
@@ -61,6 +69,7 @@ export function BrandLoginForm() {
 
   const verify = (e: React.FormEvent) => {
     e.preventDefault();
+    if (code.length < 6) return setError("Enter the 6-digit code from the email.");
     void run(async () => {
       const { error } = await createClient().auth.verifyOtp({ email, token: code, type: "email" });
       if (error) return friendly(error.message);
@@ -73,6 +82,7 @@ export function BrandLoginForm() {
 
   const savePassword = (e: React.FormEvent) => {
     e.preventDefault();
+    if (password.length < 8) return setError("Use a longer password, at least 8 characters.");
     void run(async () => {
       const { error } = await createClient().auth.updateUser({ password });
       if (error) return friendly(error.message);
@@ -105,11 +115,10 @@ export function BrandLoginForm() {
 
   if (step.name === "new-password") {
     return (
-      <form onSubmit={savePassword} className="flex flex-col gap-3">
-        <div className="text-center">
-          <p className="text-lg font-semibold">Pick a new password</p>
-          <p className="mt-1 text-sm text-muted">Next time, log in with your work email and this password.</p>
-        </div>
+      <form noValidate onSubmit={savePassword} className="flex flex-col gap-3">
+        <p className="text-center text-sm text-muted">
+          <strong className="text-ink">Pick a new password.</strong> Next time, log in with your work email and this password.
+        </p>
         <label htmlFor="password" className="label mt-2">
           Password
         </label>
@@ -125,7 +134,7 @@ export function BrandLoginForm() {
 
   if (step.name === "code") {
     return (
-      <form onSubmit={verify} className="flex flex-col gap-4 text-center">
+      <form noValidate onSubmit={verify} className="flex flex-col gap-4 text-center">
         <EmptyIcon icon={Mail} />
         <div>
           <p className="font-semibold">Check your email</p>
@@ -160,13 +169,12 @@ export function BrandLoginForm() {
 
   if (step.name === "email") {
     return (
-      <form onSubmit={sendCode} className="flex flex-col gap-3">
-        <div className="text-center">
-          <p className="text-lg font-semibold">{step.signin ? "Sign in with a code" : "Forgot your password?"}</p>
-          <p className="mt-1 text-sm text-muted">
-            {step.signin ? "We'll email you a 6-digit code. No password needed." : "We'll email you a code, then you can pick a new password."}
-          </p>
-        </div>
+      <form noValidate onSubmit={sendCode} className="flex flex-col gap-3">
+        {/* One heading per screen: the page already says "Welcome back", so the step is a bold lead-in. */}
+        <p className="text-center text-sm text-muted">
+          <strong className="text-ink">{step.signin ? "Sign in with a code." : "Forgot your password?"}</strong>{" "}
+          {step.signin ? "We'll email you a 6-digit code. No password needed." : "We'll email you a code, then you can pick a new password."}
+        </p>
         <label htmlFor="email" className="label mt-2">
           Work email
         </label>
@@ -189,7 +197,7 @@ export function BrandLoginForm() {
         or
         <span className="h-px flex-1 bg-line" />
       </div>
-      <form onSubmit={signIn} className="flex flex-col gap-3">
+      <form noValidate onSubmit={signIn} className="flex flex-col gap-3">
         <label htmlFor="email" className="label">
           Work email
         </label>

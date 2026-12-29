@@ -140,7 +140,8 @@ export const CITIES = [
   ["chandigarh", "Chandigarh"],
   ["chandrapur", "Chandrapur"],
   ["chennai", "Chennai"],
-  ["chhatrapati", "Chhatrapati"],
+  // Slug stays "sambhajinagar"; "chhatrapati" was the same city listed twice (SQL 47 merged them).
+  ["sambhajinagar", "Chhatrapati Sambhajinagar"],
   ["coimbatore", "Coimbatore"],
   ["cuddalore", "Cuddalore"],
   ["cuttack", "Cuttack"],
@@ -251,7 +252,6 @@ export const CITIES = [
   ["saharanpur", "Saharanpur"],
   ["salem", "Salem"],
   ["sambalpur", "Sambalpur"],
-  ["sambhajinagar", "Sambhajinagar"],
   ["sangli", "Sangli"],
   ["satara", "Satara"],
   ["shillong", "Shillong"],

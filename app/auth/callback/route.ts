@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { afterJoinPath } from "@/lib/auth/after-join";
 import { safeNextPath } from "@/lib/auth/safe-next";
 import { ensureProfile } from "@/lib/profile/ensure";
 import { createClient } from "@/lib/supabase/server";
@@ -23,7 +24,7 @@ export async function GET(request: NextRequest) {
       }
       // Brand-new people land on the feed with a welcome note; the profile can wait.
       const { created } = await ensureProfile(supabase, data.user);
-      return NextResponse.redirect(`${origin}${created ? "/home?welcome=1" : next}`);
+      return NextResponse.redirect(`${origin}${created ? afterJoinPath(next) : next}`);
     }
   }
 

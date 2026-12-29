@@ -188,9 +188,24 @@ const linkButton = "font-semibold text-brand-ink hover:underline";
  * Creator log in. On /signup it opens straight on the "join" email step (`join`), and its
  * Back button returns to the signup choices (`onBack`) instead of the log-in form.
  */
-export function LoginForm({ next, join = false, onBack }: { next: string; join?: boolean; onBack?: () => void }) {
+export function LoginForm({
+  next,
+  join = false,
+  onBack,
+  email: sharedEmail,
+  onEmail,
+}: {
+  next: string;
+  join?: boolean;
+  onBack?: () => void;
+  /** Shared with the Brand / Agency form, so switching sides keeps what was typed. */
+  email?: string;
+  onEmail?: (v: string) => void;
+}) {
   const [step, setStep] = useState<Step>(join ? { name: "email", reason: "join" } : { name: "password" });
-  const [email, setEmail] = useState("");
+  const [ownEmail, setOwnEmail] = useState("");
+  const email = sharedEmail ?? ownEmail;
+  const setEmail = onEmail ?? setOwnEmail;
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -212,8 +227,12 @@ export function LoginForm({ next, join = false, onBack }: { next: string; join?:
     }
   }
 
+  // Peerpop's own messages instead of the browser's popups (forms are noValidate).
+  const emailOk = () => /^\S+@\S+\.\S+$/.test(email.trim());
   const signIn = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!emailOk()) return setError("Please enter your email.");
+    if (!password) return setError("Please enter your password.");
     void run(async () => {
       const { error } = await createClient().auth.signInWithPassword({ email, password });
       if (error) return friendly(error.message);
@@ -223,6 +242,7 @@ export function LoginForm({ next, join = false, onBack }: { next: string; join?:
 
   const sendCode = (reason: Reason) => (e: React.FormEvent) => {
     e.preventDefault();
+    if (!emailOk()) return setError("Please enter your email.");
     void run(async () => {
       const { error } = await createClient().auth.signInWithOtp({ email, options: { shouldCreateUser: reason === "join" } });
       if (error && reason === "signin" && /signups not allowed|not found/i.test(error.message)) {
@@ -240,6 +260,7 @@ export function LoginForm({ next, join = false, onBack }: { next: string; join?:
 
   const verify = (reason: Reason) => (e: React.FormEvent) => {
     e.preventDefault();
+    if (code.length < 6) return setError("Enter the 6-digit code from the email.");
     void run(async () => {
       const { error } = await createClient().auth.verifyOtp({ email, token: code, type: "email" });
       if (error) return friendly(error.message);
@@ -252,6 +273,7 @@ export function LoginForm({ next, join = false, onBack }: { next: string; join?:
 
   const savePassword = (e: React.FormEvent) => {
     e.preventDefault();
+    if (password.length < 8) return setError("Use a longer password, at least 8 characters.");
     void run(async () => {
       const { error } = await createClient().auth.updateUser({ password });
       if (error) return friendly(error.message);
@@ -284,11 +306,11 @@ export function LoginForm({ next, join = false, onBack }: { next: string; join?:
 
   if (step.name === "new-password") {
     return (
-      <form onSubmit={savePassword} className="flex flex-col gap-3">
-        <div className="text-center">
-          <p className="text-lg font-semibold">{step.reason === "forgot" ? "Pick a new password" : "Create a password"}</p>
-          <p className="mt-1 text-sm text-muted">Next time, just log in with your email and this password.</p>
-        </div>
+      <form noValidate onSubmit={savePassword} className="flex flex-col gap-3">
+        {/* One heading per screen: the page already says "Welcome back", so the step is a bold lead-in. */}
+        <p className="text-center text-sm text-muted">
+          <strong className="text-ink">{step.reason === "forgot" ? "Pick a new password." : "Create a password."}</strong> Next time, just log in with your email and this password.
+        </p>
         <label htmlFor="password" className="label mt-2">
           Password
         </label>
@@ -304,7 +326,7 @@ export function LoginForm({ next, join = false, onBack }: { next: string; join?:
 
   if (step.name === "code") {
     return (
-      <form onSubmit={verify(step.reason)} className="flex flex-col gap-4 text-center">
+      <form noValidate onSubmit={verify(step.reason)} className="flex flex-col gap-4 text-center">
         <EmptyIcon icon={Mail} />
         <div>
           <p className="font-semibold">Check your email</p>
@@ -336,18 +358,18 @@ export function LoginForm({ next, join = false, onBack }: { next: string; join?:
 
   if (step.name === "email") {
     return (
-      <form onSubmit={sendCode(step.reason)} className="flex flex-col gap-3">
-        <div className="text-center">
-          {/* On /signup the page heading already says "Join Peerpop". */}
-          {!(join && step.reason === "join") && <p className="text-lg font-semibold">{step.reason === "forgot" ? "Forgot your password?" : step.reason === "signin" ? "Sign in with a code" : "Join Peerpop"}</p>}
-          <p className="mt-1 text-sm text-muted">
-            {step.reason === "forgot"
-              ? "We'll email you a code, then you can pick a new password."
-              : step.reason === "signin"
-                ? "We'll email you a 6-digit code. No password needed."
-                : "We'll email you a code. No password needed yet."}
-          </p>
-        </div>
+      <form noValidate onSubmit={sendCode(step.reason)} className="flex flex-col gap-3">
+        {/* One heading per screen: the page already has one, so the step is a bold lead-in. */}
+        <p className="text-center text-sm text-muted">
+          {!(join && step.reason === "join") && (
+            <strong className="text-ink">{step.reason === "forgot" ? "Forgot your password?" : step.reason === "signin" ? "Sign in with a code." : "Join Peerpop."} </strong>
+          )}
+          {step.reason === "forgot"
+            ? "We'll email you a code, then you can pick a new password."
+            : step.reason === "signin"
+              ? "We'll email you a 6-digit code. No password needed."
+              : "We'll email you a code. No password needed yet."}
+        </p>
         <label htmlFor="email" className="label mt-2">
           Email
         </label>
@@ -375,7 +397,7 @@ export function LoginForm({ next, join = false, onBack }: { next: string; join?:
         or
         <span className="h-px flex-1 bg-line" />
       </div>
-      <form onSubmit={signIn} className="flex flex-col gap-3">
+      <form noValidate onSubmit={signIn} className="flex flex-col gap-3">
         <label htmlFor="email" className="label">
           Email
         </label>

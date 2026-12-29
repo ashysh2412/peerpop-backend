@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Privacy policy · Peerpop" };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy" updated="6 November 2026">
+    <LegalPage title="Privacy policy" updated="29 December 2026">
       <p>
         Peerpop helps content creators in India find each other and collaborate. This page explains what we collect,
         why, and the choices you have. Questions? Write to <a className="text-brand-ink" href="mailto:hello@peerpop.in">hello@peerpop.in</a>.
@@ -22,6 +22,10 @@ export default function PrivacyPage() {
         </li>
         <li>Your connection requests and connections, and the notifications we send you about them.</li>
         <li>Your posts, comments, project posts, and the messages you send and receive on Peerpop.</li>
+        <li>
+          If you join as a brand or agency: your work email, company name, your name, industry, city, website or
+          Instagram, logo and the brand deals you post.
+        </li>
       </ul>
       <h2>How we use it</h2>
       <ul>

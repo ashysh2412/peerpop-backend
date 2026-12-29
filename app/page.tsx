@@ -584,7 +584,7 @@ export default function LandingPage() {
           <h2 className="text-[38px] leading-[1.05] font-bold tracking-[-0.035em] sm:text-[52px]">Find your next project.</h2>
           <p className="max-w-xl text-[17px] leading-[1.6] text-muted sm:text-lg">Real projects creators have posted on Peerpop, open right now.</p>
           <div className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-3">
-            <Link href={`/login?next=${encodeURIComponent("/collabs")}`} className="btn-primary btn-lg transition hover:-rotate-2">
+            <Link href={`/signup?next=${encodeURIComponent("/collabs")}`} className="btn-primary btn-lg transition hover:-rotate-2">
               See what&apos;s open <ArrowRight size={18} />
             </Link>
             <Link href="/brands/join" className="text-sm font-semibold underline decoration-2 underline-offset-4 hover:decoration-brand">

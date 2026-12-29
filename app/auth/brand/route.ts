@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { becomeOrganisation } from "@/app/brands/join/actions";
+import { safeNextPath } from "@/lib/auth/safe-next";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -22,5 +23,7 @@ export async function GET(request: NextRequest) {
     await supabase.auth.signOut();
     return NextResponse.redirect(`${origin}/login?as=brand&error=${joined.creator ? "creator" : "link"}`);
   }
-  return NextResponse.redirect(`${origin}/brand`);
+  // Back to the project they came from (brands can look at projects), else their home.
+  const next = safeNextPath(searchParams.get("next"));
+  return NextResponse.redirect(`${origin}${next.startsWith("/collabs") ? next : "/brand"}`);
 }
