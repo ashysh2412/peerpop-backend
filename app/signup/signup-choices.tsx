@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Mail } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -35,8 +35,6 @@ export function SignupChoices({
   const [adult, setAdult] = useState(false);
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
-  // Brand / Agency "Continue with email" opens the work-email box (the creator side shows it straight away).
-  const [brandEmail, setBrandEmail] = useState(false);
   const visit = useRef<string | null>(null);
   const source =
     new URLSearchParams(carry).get("utm_source") ??
@@ -238,24 +236,7 @@ export function SignupChoices({
             or
             <span className="h-px flex-1 bg-line" />
           </div>
-          {brandEmail ? (
-            emailForm
-          ) : (
-            <>
-              <button
-                type="button"
-                onClick={() =>
-                  adult ? setBrandEmail(true) : setError(TICK_FIRST)
-                }
-                className="btn-primary h-12 w-full text-base"
-              >
-                <Mail size={19} aria-hidden />
-                Continue with email
-              </button>
-              {ageBox}
-              {errorLine}
-            </>
-          )}
+          {emailForm}
         </div>
       )}
       <p className="text-center text-sm text-muted">
