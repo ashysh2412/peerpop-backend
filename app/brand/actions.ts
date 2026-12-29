@@ -11,8 +11,9 @@ import { emailNewBrandDeal } from "@/lib/email/brand-deal/run";
 import { readProfileBits } from "@/lib/collabs/profile-bits";
 import { getCollabGaps } from "@/lib/collabs/ready";
 import { saveProfileBits } from "@/lib/collabs/save-profile-bits";
-import { getOwnOrganisation } from "@/lib/org/data";
-import { validateBrandProfile } from "@/lib/org/validate";
+import { getOwnOrganisation, hasOrgDetails } from "@/lib/org/data";
+import { type OrgForm, validateBrandProfile, validateOrg } from "@/lib/org/validate";
+import { logOrgEvent } from "@/app/brands/join/actions";
 import { isOwnAvatarPath } from "@/lib/profile/avatar";
 import { requireUser } from "@/lib/profile/data";
 import type { FormState } from "@/lib/profile/types";
@@ -34,7 +35,9 @@ async function siteUrl() {
 /** Brand/agency: post a brand collab, then open it ("Brand collab posted"). */
 export async function postBrandCollab(_prev: FormState, form: FormData): Promise<FormState> {
   const { supabase, user } = await requireUser("/brand/new");
-  if (!(await getOwnOrganisation(supabase, user.id))) return { message: "Only brand and agency accounts can post brand deals." };
+  const org = await getOwnOrganisation(supabase, user.id);
+  if (!org) return { message: "Only brand and agency accounts can post brand deals." };
+  if (!hasOrgDetails(org)) redirect("/brand/details?next=/brand/new");
   const checked = validateBrandCollab({ requirement: form.get("requirement"), city: form.get("city"), niche: form.get("niche"), followers: form.get("followers"), pay_type: form.get("pay_type"), pay_amount: form.get("pay_amount") });
   if (!checked.ok) return { errors: checked.errors, message: "Please fix the highlighted fields." };
   const { count } = await supabase
@@ -170,4 +173,37 @@ export async function setBrandLogo(path: string | null): Promise<FormState> {
   if (org.logo_path && org.logo_path !== path) await supabase.storage.from("avatars").remove([org.logo_path]);
   refresh();
   return { ok: true, message: path ? "Logo updated." : "Logo removed." };
+}
+
+export type DetailsState = { error?: string; field?: string };
+
+/** Brand/agency: add the company details (asked before the first brand collab), then go on to `next`. */
+export async function saveBrandDetails(_prev: DetailsState, form: FormData): Promise<DetailsState> {
+  const { supabase, user } = await requireUser("/brand/details");
+  const org = await getOwnOrganisation(supabase, user.id);
+  if (!org) return { error: "Only brand and agency accounts can add company details." };
+  const values: OrgForm = {
+    org_type: org.org_type ?? str(form, "org_type"),
+    org_name: str(form, "org_name"),
+    contact_name: str(form, "contact_name"),
+    industry: str(form, "industry"),
+    city_slug: str(form, "city_slug"),
+    website: str(form, "website"),
+    instagram: str(form, "instagram"),
+  };
+  const checked = validateOrg(values);
+  if (!checked.ok) return { error: checked.error, field: checked.field };
+  // Brand vs agency is picked once: leave it out when it's already set.
+  const { org_type, ...rest } = checked.value;
+  const { error } = await supabase
+    .from("organisation_profiles")
+    .update(org.org_type ? rest : { org_type, ...rest })
+    .eq("user_id", user.id);
+  if (error) {
+    console.error("brand details", error);
+    return { error: TRY_AGAIN };
+  }
+  if (!hasOrgDetails(org)) await logOrgEvent("completed", { visitId: crypto.randomUUID(), orgType: org_type, userId: user.id });
+  const next = str(form, "next");
+  redirect(next.startsWith("/brand") && !next.startsWith("//") ? next : "/brand");
 }

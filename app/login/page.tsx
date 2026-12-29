@@ -30,6 +30,11 @@ async function LoginBody({ searchParams }: Pick<PageProps<"/login">, "searchPara
 
   return (
     <>
+      {params.error === "creator" && (
+        <p role="alert" className="text-center text-sm text-danger">
+          That Google account already has a creator account on Peerpop. Use a different Google account or a work email for your brand or agency.
+        </p>
+      )}
       {params.error === "link" && (
         <p role="alert" className="text-center text-sm text-danger">
           That sign-in link has expired or was already used. Try again.

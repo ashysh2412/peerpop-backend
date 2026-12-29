@@ -4,7 +4,7 @@ import { Mail } from "lucide-react";
 import { useState } from "react";
 import { EmptyIcon } from "@/components/empty-icon";
 import { createClient } from "@/lib/supabase/client";
-import { PasswordInput, friendly } from "./login-form";
+import { GoogleButton, PasswordInput, friendly } from "./login-form";
 
 // Brands and agencies log in with their work email and password. A forgotten password gets a code
 // by email, then a new password. New brands register on /brands/join, never here.
@@ -175,6 +175,13 @@ export function BrandLoginForm() {
 
   return (
     <div className="flex flex-col gap-6">
+      {/* Google for brands finishes on /auth/brand, which never makes a creator profile. */}
+      <GoogleButton next={WELCOME} onError={setError} brand />
+      <div className="flex items-center gap-3 text-xs font-medium text-muted">
+        <span className="h-px flex-1 bg-line" />
+        or
+        <span className="h-px flex-1 bg-line" />
+      </div>
       <form onSubmit={signIn} className="flex flex-col gap-3">
         <label htmlFor="email" className="label">
           Work email

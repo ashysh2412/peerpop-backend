@@ -28,7 +28,9 @@ export function isOrgType(v: unknown): v is OrgType {
   return v === "brand" || v === "agency";
 }
 
-export function orgTypeLabel(t: string) {
+export function orgTypeLabel(t: string | null) {
+  // A brand/agency that hasn't added its details yet hasn't said which it is.
+  if (t === null) return "Brand / Agency";
   return t === "agency" ? "Agency" : "Brand";
 }
 

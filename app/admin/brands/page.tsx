@@ -127,7 +127,7 @@ async function Brands() {
             <tbody>
               {orgs.map((o) => (
                 <tr key={o.user_id} className="border-t border-line align-top">
-                  <td className="py-2 pr-3 font-semibold">{o.org_name}</td>
+                  <td className="py-2 pr-3 font-semibold">{o.org_name ?? <span className="font-normal text-muted">Details not added yet</span>}</td>
                   <td className="py-2 pr-3">{orgTypeLabel(o.org_type)}</td>
                   <td className="py-2 pr-3">
                     {o.contact_name}

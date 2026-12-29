@@ -13,6 +13,14 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient();
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
+      // A Brand / Agency Google sign-in: never make a creator profile; /auth/brand sends them on.
+      if (searchParams.get("as") === "brand") {
+        const carry = new URLSearchParams(searchParams);
+        carry.delete("code");
+        carry.delete("as");
+        const q = carry.toString();
+        return NextResponse.redirect(`${origin}/auth/brand${q ? `?${q}` : ""}`);
+      }
       // Brand-new people land on the feed with a welcome note; the profile can wait.
       const { created } = await ensureProfile(supabase, data.user);
       return NextResponse.redirect(`${origin}${created ? "/home?welcome=1" : next}`);

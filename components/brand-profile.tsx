@@ -10,10 +10,11 @@ import { StickyRail } from "./sticky-rail";
 /** The brand fields these parts show. Works for the brand's own row and for its public page. */
 export type BrandLook = {
   handle: string | null;
-  org_type: string;
-  org_name: string;
-  industry: string;
-  city_slug: string;
+  /** Empty for a brand/agency that hasn't added its company details yet (SQL 46). */
+  org_type: string | null;
+  org_name: string | null;
+  industry: string | null;
+  city_slug: string | null;
   website_url: string | null;
   instagram_handle: string | null;
   youtube_url: string | null;
@@ -56,15 +57,23 @@ export function BrandSummary({
         <section className="card overflow-hidden text-center">
           <div className="h-16 bg-brand-gradient" />
           <div className="-mt-10 flex flex-col items-center px-5 pb-4">
-            <AvatarZoom path={brand.logo_path} name={brand.org_name} size={80} className="ring-4 ring-card" />
+            <AvatarZoom path={brand.logo_path} name={brand.org_name ?? "Brand"} size={80} className="ring-4 ring-card" />
             <Link href={brandHref(brand)} className="mt-2 max-w-full truncate text-lg font-semibold hover:underline">
-              {brand.org_name}
+              {brand.org_name ?? "Your brand"}
             </Link>
             <p className="flex items-center gap-1 text-xs text-muted">
               <span className="rounded-full bg-brand px-2 py-0.5 font-semibold text-ink">{orgTypeLabel(brand.org_type)}</span>
-              <MapPin size={12} className="ml-1 shrink-0" /> {labelFor(CITIES, brand.city_slug)}
+              {brand.city_slug && (
+                <>
+                  <MapPin size={12} className="ml-1 shrink-0" /> {labelFor(CITIES, brand.city_slug)}
+                </>
+              )}
             </p>
-            {brand.about ? (
+            {!brand.org_name ? (
+              <Link href="/brand/details" className="mt-2 text-sm font-medium text-brand-ink hover:underline">
+                + Add your company details
+              </Link>
+            ) : brand.about ? (
               <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-ink/80">{brand.about}</p>
             ) : (
               <Link href="/brand/profile" className="mt-2 text-sm font-medium text-brand-ink hover:underline">
@@ -122,9 +131,9 @@ export function BrandHero({ brand, actions }: { brand: BrandLook; actions?: Reac
       <div className="flex flex-col gap-4 px-5 pb-5 sm:px-6 md:flex-row md:items-start md:gap-8">
         <div className="min-w-0 flex-1">
           <div className="-mt-10 flex items-end gap-4">
-            <AvatarZoom path={brand.logo_path} name={brand.org_name} size={96} className="shrink-0 ring-4 ring-card" />
+            <AvatarZoom path={brand.logo_path} name={brand.org_name ?? "Brand"} size={96} className="shrink-0 ring-4 ring-card" />
             <div className="min-w-0 pb-1">
-              <h1 className="truncate text-2xl font-semibold tracking-tight">{brand.org_name}</h1>
+              <h1 className="truncate text-2xl font-semibold tracking-tight">{brand.org_name ?? "Your brand"}</h1>
               <p className="flex items-center gap-1.5 text-sm text-ink">
                 <span className="rounded-full bg-brand px-2 py-0.5 text-xs font-semibold text-ink">{orgTypeLabel(brand.org_type)}</span>
                 <BriefcaseBusiness size={14} className="text-muted" /> {industry}

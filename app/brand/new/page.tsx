@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BrandCollabForm } from "@/components/brand-collab-form";
+import { redirect } from "next/navigation";
 import { requireOrg } from "@/lib/brand-collabs/require";
+import { hasOrgDetails } from "@/lib/org/data";
 
 export const metadata: Metadata = { title: "Post a brand deal · Peerpop", robots: { index: false } };
 
@@ -22,6 +24,8 @@ export default function NewBrandCollabPage() {
 }
 
 async function NewBrandCollab() {
-  await requireOrg("/brand/new");
+  const { org } = await requireOrg("/brand/new");
+  // Company details first (owner, 29 Dec): brands get in with just Google or email.
+  if (!hasOrgDetails(org)) redirect("/brand/details?next=/brand/new");
   return <BrandCollabForm />;
 }

@@ -48,7 +48,12 @@ async function sha256Hex(text: string) {
  * Google's own button: the Google screen then says "Sign in to peerpop.in" instead of the
  * Supabase address. Falls back to the redirect flow when no client ID is set.
  */
-export function GoogleButton({ next, onError }: { next: string; onError: (m: string) => void }) {
+/**
+ * `brand`: a Brand / Agency Google sign-in. It finishes on /auth/brand (never makes a creator profile),
+ * carrying `carry` (ad tags like utm_source) on to the brand registration.
+ */
+export function GoogleButton({ next, onError, brand = false, carry = "" }: { next: string; onError: (m: string) => void; brand?: boolean; carry?: string }) {
+  const finish = brand ? `/auth/brand${carry ? `?${carry}` : ""}` : `/auth/finish?next=${encodeURIComponent(next)}`;
   const slot = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
 
@@ -76,7 +81,7 @@ export function GoogleButton({ next, onError }: { next: string; onError: (m: str
           if (error) onError(friendly(error.message));
           // A full page load: /auth/finish is a route handler that sets up the profile and redirects.
           // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-          else window.location.href = `/auth/finish?next=${encodeURIComponent(next)}`;
+          else window.location.href = finish;
         },
       });
       id.renderButton(slot.current, {
@@ -101,7 +106,7 @@ export function GoogleButton({ next, onError }: { next: string; onError: (m: str
     return () => {
       cancelled = true;
     };
-  }, [next, onError, useGoogleButton]);
+  }, [finish, onError, useGoogleButton]);
 
   if (useGoogleButton) {
     return (
@@ -111,14 +116,15 @@ export function GoogleButton({ next, onError }: { next: string; onError: (m: str
       </div>
     );
   }
-  return <GoogleRedirectButton next={next} onError={onError} />;
+  return <GoogleRedirectButton next={next} onError={onError} brand={brand} carry={carry} />;
 }
 
-function GoogleRedirectButton({ next, onError }: { next: string; onError: (m: string) => void }) {
+function GoogleRedirectButton({ next, onError, brand, carry }: { next: string; onError: (m: string) => void; brand: boolean; carry: string }) {
+  const back = brand ? `as=brand${carry ? `&${carry}` : ""}` : `next=${encodeURIComponent(next)}`;
   async function go() {
     const { error } = await createClient().auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}` },
+      options: { redirectTo: `${window.location.origin}/auth/callback?${back}` },
     });
     if (error) onError(friendly(error.message));
   }

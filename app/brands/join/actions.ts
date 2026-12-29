@@ -2,7 +2,6 @@
 
 import { getOwnOrganisation } from "@/lib/org/data";
 import { cleanSource } from "@/lib/org/catalog";
-import { type OrgForm, validateOrg } from "@/lib/org/validate";
 import { getProfileById } from "@/lib/profile/data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -12,9 +11,13 @@ const STEPS = new Set<string>(["opened", "started", "code_sent"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Track = { visitId: string; orgType?: string | null; source?: string | null; userId?: string | null };
+type Client = Awaited<ReturnType<typeof createClient>>;
 
-/** One step of the brand/agency registration, for Admin → Brands & agencies. Never blocks the person. */
-async function log(event: Step | "verified" | "completed", t: Track) {
+/**
+ * One step of joining as a brand/agency, for Admin → Brands & agencies. Never blocks the person.
+ * "verified" = got in (Google or email code); "completed" = added their company details.
+ */
+export async function logOrgEvent(event: Step | "verified" | "completed", t: Track) {
   if (!UUID.test(t.visitId)) return;
   try {
     await createAdminClient()
@@ -33,52 +36,37 @@ async function log(event: Step | "verified" | "completed", t: Track) {
 
 export async function trackSignupStep(step: Step, t: Track) {
   if (!STEPS.has(step)) return;
-  await log(step, { ...t, userId: null });
+  await logOrgEvent(step, { ...t, userId: null });
 }
 
-export type RegisterResult = { ok: true } | { ok: false; error: string; creator?: boolean };
+export type JoinResult = { ok: true } | { ok: false; error: string; creator?: boolean };
 
-/** Saves the brand/agency row for the signed-in login, unless it's a creator. */
-async function saveOrganisation(supabase: Awaited<ReturnType<typeof createClient>>, userId: string, form: OrgForm, source: string | null): Promise<RegisterResult> {
-  const checked = validateOrg(form);
-  if (!checked.ok) return { ok: false, error: checked.error };
+/**
+ * Makes the signed-in login a brand/agency account (company details come later, before their first
+ * brand collab). Refuses creator logins. Shared by the email code below and Google (/auth/brand).
+ */
+export async function becomeOrganisation(supabase: Client, userId: string, source: string | null, visitId: string): Promise<JoinResult> {
   if (await getOwnOrganisation(supabase, userId)) return { ok: true };
   if (await getProfileById(supabase, userId)) {
     return { ok: false, creator: true, error: "This email already has a creator account on Peerpop. Please use a different email for your brand or agency." };
   }
-  const { error } = await supabase.from("organisation_profiles").insert({ user_id: userId, ...checked.value, signup_source: cleanSource(source) });
+  const { error } = await supabase.from("organisation_profiles").insert({ user_id: userId, signup_source: cleanSource(source) });
   if (error) {
-    console.error("brand register", error);
+    console.error("brand join", error);
     return { ok: false, error: "Something went wrong. Please try again." };
   }
+  await logOrgEvent("verified", { visitId, source, userId });
   return { ok: true };
 }
 
-/** Checks the emailed code and registers the brand/agency in one step, so no creator profile can be made in between. */
-export async function verifyAndRegister(input: { email: string; code: string; form: OrgForm; visitId: string; source: string | null }): Promise<RegisterResult> {
-  const checked = validateOrg(input.form);
-  if (!checked.ok) return { ok: false, error: checked.error };
+/** Checks the emailed code and makes the brand/agency account in one step, so no creator profile can be made in between. */
+export async function verifyBrandCode(input: { email: string; code: string; visitId: string; source: string | null }): Promise<JoinResult> {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.verifyOtp({ email: input.email.trim(), token: input.code.replace(/\D/g, ""), type: "email" });
   if (error || !data.user) {
     return { ok: false, error: /rate|too many/i.test(error?.message ?? "") ? "Too many tries. Please wait a minute and try again." : "That code didn't work. Check it, or send a new one." };
   }
-  const track = { visitId: input.visitId, orgType: input.form.org_type, source: input.source, userId: data.user.id };
-  await log("verified", track);
-  const saved = await saveOrganisation(supabase, data.user.id, input.form, input.source);
-  if (!saved.ok && saved.creator) await supabase.auth.signOut();
-  if (saved.ok) await log("completed", track);
-  return saved;
-}
-
-/** For someone already logged in without any profile (for example a code verified earlier): just save the details. */
-export async function registerSignedIn(input: { form: OrgForm; visitId: string; source: string | null }): Promise<RegisterResult> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "Please start again." };
-  const saved = await saveOrganisation(supabase, user.id, input.form, input.source);
-  if (saved.ok) await log("completed", { visitId: input.visitId, orgType: input.form.org_type, source: input.source, userId: user.id });
-  return saved;
+  const joined = await becomeOrganisation(supabase, data.user.id, input.source, input.visitId);
+  if (!joined.ok && joined.creator) await supabase.auth.signOut();
+  return joined;
 }

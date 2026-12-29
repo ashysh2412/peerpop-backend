@@ -145,7 +145,7 @@ async function AccountNav() {
   // Brand and agency logins see only their own small menu, never the creator one.
   if (!profile) {
     const org = await getOwnOrganisation(supabase, user.id);
-    if (org) return <OrganisationNav name={org.org_name} logo={org.logo_path} handle={org.handle} unread={brandMessages} />;
+    if (org) return <OrganisationNav name={org.org_name ?? "Your brand"} logo={org.logo_path} handle={org.handle} unread={brandMessages} />;
   }
   if (!profile) {
     try {

@@ -290,6 +290,7 @@ export type Niche = (typeof NICHES)[number][0];
 export type Skill = (typeof SKILLS)[number][0];
 export type Language = (typeof LANGUAGES)[number][0];
 
-export function labelFor(list: readonly (readonly [string, string])[], value: string) {
+export function labelFor(list: readonly (readonly [string, string])[], value: string | null) {
+  if (value === null) return "";
   return list.find(([v]) => v === value)?.[1] ?? value;
 }

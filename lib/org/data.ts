@@ -5,11 +5,12 @@ type Client = Awaited<ReturnType<typeof createClient>>;
 
 export type Organisation = {
   user_id: string;
-  org_type: "brand" | "agency";
-  org_name: string;
-  contact_name: string;
-  industry: string;
-  city_slug: string;
+  /** From SQL 46 these five are empty until the brand adds its details (asked before its first brand collab). */
+  org_type: "brand" | "agency" | null;
+  org_name: string | null;
+  contact_name: string | null;
+  industry: string | null;
+  city_slug: string | null;
   website_url: string | null;
   instagram_handle: string | null;
   created_at: string;
@@ -24,6 +25,11 @@ export type Organisation = {
 const BASE = "user_id, org_type, org_name, contact_name, industry, city_slug, website_url, instagram_handle, created_at";
 const COLUMNS = `${BASE}, handle, logo_path, about, youtube_url, linkedin_url`;
 const NO_PROFILE = { handle: null, logo_path: null, about: null, youtube_url: null, linkedin_url: null };
+
+/** Has this brand/agency added its company details yet? Needed before posting a brand collab. */
+export function hasOrgDetails(org: Pick<Organisation, "org_type" | "org_name" | "contact_name" | "industry" | "city_slug">) {
+  return !!(org.org_type && org.org_name && org.contact_name && org.industry && org.city_slug);
+}
 
 /** The signed-in person's brand/agency row, or null for creators (and before SQL 30 is run). */
 export async function getOwnOrganisation(supabase: Client, userId: string): Promise<Organisation | null> {

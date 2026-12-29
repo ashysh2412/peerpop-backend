@@ -5,7 +5,9 @@ import { Suspense } from "react";
 import { BrandProfileForm } from "@/components/brand-profile-form";
 import { brandHref } from "@/components/brand-profile";
 import { RowsSkeleton } from "@/components/skeleton";
+import { redirect } from "next/navigation";
 import { requireOrg } from "@/lib/brand-collabs/require";
+import { hasOrgDetails } from "@/lib/org/data";
 
 export const metadata: Metadata = { title: "Edit profile · Peerpop", robots: { index: false } };
 
@@ -22,6 +24,7 @@ export default function BrandProfilePage() {
 
 async function BrandProfile() {
   const { user, org } = await requireOrg("/brand/profile");
+  if (!hasOrgDetails(org)) redirect("/brand/details?next=/brand/profile");
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-3">

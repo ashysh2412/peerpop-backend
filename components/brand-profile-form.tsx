@@ -63,10 +63,10 @@ export function BrandProfileForm({ userId, brand }: { userId: string; brand: Bra
   const [state, action] = useActionState(saveBrandProfile, {} as FormState);
   const [logo, setLogo] = useState(brand.logo_path);
   const [v, setV] = useState<Values>({
-    org_name: brand.org_name,
+    org_name: brand.org_name ?? "",
     about: brand.about ?? "",
-    industry: brand.industry,
-    city_slug: brand.city_slug,
+    industry: brand.industry ?? "",
+    city_slug: brand.city_slug ?? "",
     website: brand.website_url ?? "",
     instagram: brand.instagram_handle ? `@${brand.instagram_handle}` : "",
     youtube: brand.youtube_url ?? "",

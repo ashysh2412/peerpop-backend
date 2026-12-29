@@ -13,7 +13,7 @@ function today() {
 export async function requireOrg(next: string) {
   const { supabase, user } = await requireUser(next);
   const org = await getOwnOrganisation(supabase, user.id);
-  if (!org) redirect((await getProfileById(supabase, user.id)) ? "/home" : "/brands/join");
+  if (!org) redirect((await getProfileById(supabase, user.id)) ? "/home" : "/auth/brand");
   // One row per day they open Peerpop, so Admin can count returning brands and agencies.
   await createAdminClient()
     .from("organisation_visits")
