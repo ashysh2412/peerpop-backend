@@ -3,20 +3,21 @@
 import { CheckCircle2, Send } from "lucide-react";
 import { useActionState, useState } from "react";
 import { FormMessage, SubmitButton } from "@/components/ui";
-import { defaultText, personalise, type BroadcastAudience } from "@/lib/admin/broadcast";
+import { defaultText, parseHandles, personalise, type BroadcastAudience } from "@/lib/admin/broadcast";
 import type { FormState } from "@/lib/profile/types";
 import { sendBroadcast } from "./actions";
 
-export function BroadcastForm({ counts, sampleName }: { counts: Record<BroadcastAudience, number>; sampleName: string }) {
+export function BroadcastForm({ counts, sampleName }: { counts: Record<Exclude<BroadcastAudience, "picked">, number>; sampleName: string }) {
   const [audience, setAudience] = useState<BroadcastAudience>(counts.new > 0 ? "new" : "incomplete");
   const [text, setText] = useState(() => defaultText(counts.new > 0 ? "new" : "incomplete"));
   const [confirming, setConfirming] = useState(false);
+  const [handles, setHandles] = useState("");
   const [state, action] = useActionState<FormState, FormData>(async (prev, data) => {
     const result = await sendBroadcast(prev, data);
     setConfirming(false);
     return result;
   }, {});
-  const count = counts[audience];
+  const count = audience === "picked" ? parseHandles(handles).length : counts[audience];
 
   if (state.ok) {
     return (
@@ -37,6 +38,7 @@ export function BroadcastForm({ counts, sampleName }: { counts: Record<Broadcast
             ["basics", "Everyone missing their city or niche"],
             ["incomplete", "Everyone missing something in their profile"],
             ["everyone", "Every creator"],
+            ["picked", "Only creators I pick"],
           ] as const
         ).map(([value, label]) => (
           <label
@@ -57,10 +59,28 @@ export function BroadcastForm({ counts, sampleName }: { counts: Record<Broadcast
               className="h-4 w-4 accent-[var(--brand)]"
             />
             <span className="flex-1 text-sm font-medium">{label}</span>
-            <span className="chip">{counts[value]}</span>
+            {value !== "picked" && <span className="chip">{counts[value]}</span>}
           </label>
         ))}
       </fieldset>
+
+      {audience === "picked" && (
+        <label className="flex flex-col gap-2">
+          <span className="text-sm font-semibold">Their Peerpop handles</span>
+          <textarea
+            name="handles"
+            value={handles}
+            onChange={(e) => {
+              setHandles(e.target.value);
+              setConfirming(false);
+            }}
+            rows={4}
+            placeholder={"noorsabha\nneelamisrani"}
+            className="input resize-y py-2.5 leading-relaxed"
+          />
+          <span className="text-xs text-muted">One per line. Anyone who already got this exact message is skipped.</span>
+        </label>
+      )}
 
       <label className="flex flex-col gap-2">
         <span className="text-sm font-semibold">Message</span>
@@ -87,7 +107,7 @@ export function BroadcastForm({ counts, sampleName }: { counts: Record<Broadcast
         {confirming ? (
           <>
             <SubmitButton pendingText="Sending…">
-              <Send size={16} /> Yes, send to {count} now
+              <Send size={16} /> Yes, send to {count}{audience === "picked" ? " picked" : ""} now
             </SubmitButton>
             <button type="button" onClick={() => setConfirming(false)} className="btn-secondary">
               Cancel

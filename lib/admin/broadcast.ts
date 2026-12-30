@@ -1,5 +1,5 @@
 /** Who gets a message from the official Peerpop account. Pure, so it can be tested. */
-export type BroadcastAudience = "new" | "basics" | "incomplete" | "everyone";
+export type BroadcastAudience = "new" | "basics" | "incomplete" | "everyone" | "picked";
 
 export type BroadcastPerson = { id: string; name: string | null; handle: string | null; gaps: string[] };
 
@@ -9,14 +9,29 @@ export function pickRecipients(
   officialId: string,
   blocked: Set<string>,
   messaged: Set<string> = new Set(),
+  picked: Set<string> = new Set(),
 ): BroadcastPerson[] {
   return people.filter((p) => {
     if (p.id === officialId || !p.handle || blocked.has(p.id)) return false;
+    if (audience === "picked") return picked.has(p.handle.toLowerCase());
     if (audience === "everyone") return true;
     if (audience === "new") return p.gaps.length > 0 && !messaged.has(p.id);
     if (audience === "basics") return p.gaps.includes("City") || p.gaps.includes("Niches");
     return p.gaps.length > 0;
   });
+}
+
+/**
+ * Handles typed or pasted by the admin: one per line or separated by commas or spaces.
+ * Accepts "@name" and profile links like www.peerpop.in/c/name. Lower-case, no repeats, at most 50.
+ */
+export function parseHandles(text: string): string[] {
+  const out = new Set<string>();
+  for (const raw of text.split(/[\s,]+/)) {
+    const handle = raw.trim().replace(/\/+$/, "").split("/").pop()!.replace(/^@/, "").toLowerCase();
+    if (/^[a-z0-9_]{3,30}$/.test(handle)) out.add(handle);
+  }
+  return [...out].slice(0, 50);
 }
 
 /** Fills {name} with the person's first name ("there" when unknown). */
@@ -49,7 +64,13 @@ Yahan add karo: www.peerpop.in/settings/profile
 – Team Peerpop
 Ek reel. Do audience.`;
 
+/** A blank start for a message to hand-picked creators. */
+export const PICKED_TEXT = `Hi {name}!
+
+– Team Peerpop`;
+
 /** The message each audience starts with on Message members. */
 export function defaultText(audience: BroadcastAudience): string {
+  if (audience === "picked") return PICKED_TEXT;
   return audience === "basics" ? BASICS_TEXT : WELCOME_TEXT;
 }

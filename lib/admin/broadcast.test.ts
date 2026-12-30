@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { personalise, pickRecipients } from "./broadcast";
+import { parseHandles, personalise, pickRecipients } from "./broadcast";
 
 const people = [
   { id: "o", name: "Peerpop", handle: "peerpop", gaps: [] },
@@ -41,5 +41,20 @@ describe("personalise", () => {
   it("uses the first name, or 'there'", () => {
     expect(personalise("Hi {name}! {Name} again", "Asha Rao")).toBe("Hi Asha! Asha again");
     expect(personalise("Hi {name}", null)).toBe("Hi there");
+  });
+});
+
+describe("hand-picked creators", () => {
+  it("reads handles from lines, commas, @ and profile links", () => {
+    expect(parseHandles("noorsabha\n@NeelamIsrani, www.peerpop.in/c/sheebapathak/ x noorsabha")).toEqual(["noorsabha", "neelamisrani", "sheebapathak"]);
+  });
+  it("sends only to the picked handles, never to blocked people or the Peerpop account", () => {
+    const list = [
+      { id: "a", name: "A", handle: "amy", gaps: [] },
+      { id: "b", name: "B", handle: "Bob", gaps: ["City"] },
+      { id: "c", name: "C", handle: "cat", gaps: [] },
+      { id: "o", name: "P", handle: "peerpop", gaps: [] },
+    ];
+    expect(pickRecipients(list, "picked", "o", new Set(["c"]), new Set(), new Set(["bob", "cat", "peerpop"])).map((p) => p.id)).toEqual(["b"]);
   });
 });
